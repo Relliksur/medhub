@@ -1,0 +1,213 @@
+{
+  "name": "Contact",
+  "type": "object",
+  "properties": {
+    "clinic_id": {
+      "type": "string",
+      "title": "Clínica"
+    },
+    "name": {
+      "type": "string",
+      "title": "Nome"
+    },
+    "phone": {
+      "type": "string",
+      "title": "Telefone"
+    },
+    "instagram": {
+      "type": "string",
+      "title": "Instagram"
+    },
+    "email": {
+      "type": "string",
+      "title": "E-mail"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "lead",
+        "patient"
+      ],
+      "default": "lead",
+      "title": "Tipo"
+    },
+    "quality": {
+      "type": "string",
+      "enum": [
+        "gold",
+        "silver",
+        "bronze"
+      ],
+      "default": "bronze",
+      "title": "Qualidade"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "title": "Tags"
+    },
+    "source": {
+      "type": "string",
+      "title": "Origem"
+    },
+    "pipeline_id": {
+      "type": "string",
+      "title": "Funil"
+    },
+    "stage_id": {
+      "type": "string",
+      "title": "Etapa"
+    },
+    "owner_id": {
+      "type": "string",
+      "title": "Responsável"
+    },
+    "custom_fields": {
+      "type": "object",
+      "title": "Campos Customizados"
+    },
+    "birth_date": {
+      "type": "string",
+      "format": "date",
+      "title": "Data de Nascimento"
+    },
+    "notes": {
+      "type": "string",
+      "title": "Observações"
+    },
+    "last_contact": {
+      "type": "string",
+      "format": "date",
+      "title": "Último Contato"
+    },
+    "entered_date": {
+      "type": "string",
+      "format": "date",
+      "title": "Data de Entrada no Funil"
+    },
+    "history": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "event": {
+            "type": "string",
+            "title": "Evento"
+          },
+          "date": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Data"
+          },
+          "user_id": {
+            "type": "string",
+            "title": "Usuário (ID)"
+          },
+          "user_name": {
+            "type": "string",
+            "title": "Usuário"
+          },
+          "details": {
+            "type": "string",
+            "title": "Detalhes"
+          }
+        }
+      },
+      "title": "Histórico"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "inactive"
+      ],
+      "default": "active"
+    },
+    "deleted_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Excluído em"
+    },
+    "source_channel_id": {
+      "type": "string",
+      "title": "Canal de origem (ID)"
+    },
+    "source_channel_label": {
+      "type": "string",
+      "title": "Conta de origem"
+    },
+    "opted_out": {
+      "type": "boolean",
+      "default": false,
+      "title": "Pediu para não receber mensagens automáticas"
+    },
+    "opted_out_at": {
+      "type": "string",
+      "title": "Optou por sair em"
+    }
+  },
+  "required": [
+    "clinic_id",
+    "name"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    }
+  }
+}

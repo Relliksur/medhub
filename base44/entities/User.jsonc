@@ -1,0 +1,30 @@
+{
+  "properties": {
+    "role": {
+      "type": "string",
+      "description": "The role of the user in the app",
+      "enum": [
+        "master",
+        "admin",
+        "user"
+      ]
+    },
+    "holding_id": {
+      "type": "string",
+      "title": "Holding"
+    },
+    "clinic_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "title": "Cl\u00ednicas com acesso",
+      "default": []
+    }
+  },
+  "required": [
+    "role"
+  ],
+  "name": "User",
+  "type": "object"
+}

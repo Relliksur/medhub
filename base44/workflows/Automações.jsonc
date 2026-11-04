@@ -1,0 +1,47 @@
+{
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "automation_tick",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "run_automations": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "meta",
+            "args": {
+              "action": "automation_tick"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Executar automações",
+            "description": "Retoma esperas, dispara automações por tempo (conversa parada, lembretes de agendamento) e confere modelos do WhatsApp em análise"
+          }
+        }
+      }
+    ]
+  },
+  "name": "Automações",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "*/5 * * * *",
+      "one_time_date": null,
+      "timezone": "America/Sao_Paulo",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "description": "A cada 5 minutos executa as automações de mensagens: retoma esperas, lembretes de agendamento, conversas paradas e leads novos de formulários."
+}

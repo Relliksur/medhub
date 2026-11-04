@@ -1,0 +1,121 @@
+{
+  "name": "AutomationRun",
+  "type": "object",
+  "properties": {
+    "clinic_id": {
+      "type": "string",
+      "title": "Empresa"
+    },
+    "automation_id": {
+      "type": "string",
+      "title": "Automação"
+    },
+    "automation_name": {
+      "type": "string",
+      "title": "Nome da automação"
+    },
+    "contact_id": {
+      "type": "string",
+      "title": "Contato"
+    },
+    "contact_name": {
+      "type": "string",
+      "title": "Nome do contato"
+    },
+    "conversation_id": {
+      "type": "string",
+      "title": "Conversa"
+    },
+    "channel_id": {
+      "type": "string",
+      "title": "Canal"
+    },
+    "trigger_type": {
+      "type": "string",
+      "title": "Gatilho"
+    },
+    "trigger_key": {
+      "type": "string",
+      "title": "Chave única do disparo"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "running",
+        "waiting",
+        "completed",
+        "stopped",
+        "failed"
+      ],
+      "default": "running",
+      "title": "Status"
+    },
+    "step_index": {
+      "type": "number",
+      "default": 0,
+      "title": "Passo atual"
+    },
+    "attempts": {
+      "type": "number",
+      "default": 0,
+      "title": "Tentativas do passo"
+    },
+    "next_run_at": {
+      "type": "string",
+      "title": "Próxima execução"
+    },
+    "started_at": {
+      "type": "string",
+      "title": "Início"
+    },
+    "finished_at": {
+      "type": "string",
+      "title": "Fim"
+    },
+    "claimed_at": {
+      "type": "string",
+      "title": "Em processamento desde"
+    },
+    "context": {
+      "type": "object",
+      "additionalProperties": true,
+      "title": "Contexto do disparo"
+    },
+    "log": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true
+      },
+      "title": "Registro dos passos"
+    },
+    "error": {
+      "type": "string",
+      "title": "Erro"
+    }
+  },
+  "required": [
+    "clinic_id",
+    "automation_id",
+    "trigger_key"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "create": false,
+    "update": false,
+    "delete": false
+  }
+}

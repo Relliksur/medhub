@@ -1,0 +1,115 @@
+{
+  "name": "Conversation",
+  "type": "object",
+  "properties": {
+    "clinic_id": {
+      "type": "string",
+      "title": "Empresa"
+    },
+    "channel_id": {
+      "type": "string",
+      "title": "Canal"
+    },
+    "channel_type": {
+      "type": "string",
+      "title": "Tipo do canal",
+      "enum": [
+        "whatsapp",
+        "messenger",
+        "instagram"
+      ]
+    },
+    "contact_id": {
+      "type": "string",
+      "title": "Contato do CRM"
+    },
+    "external_user_id": {
+      "type": "string",
+      "title": "ID do usuário na Meta (wa_id / PSID / IGSID)"
+    },
+    "display_name": {
+      "type": "string",
+      "title": "Nome"
+    },
+    "username": {
+      "type": "string",
+      "title": "@usuário"
+    },
+    "last_message_at": {
+      "type": "string",
+      "title": "Última mensagem em"
+    },
+    "last_message_preview": {
+      "type": "string",
+      "title": "Prévia"
+    },
+    "last_inbound_at": {
+      "type": "string",
+      "title": "Última mensagem recebida do cliente em"
+    },
+    "last_direction": {
+      "type": "string",
+      "title": "Direção",
+      "enum": [
+        "in",
+        "out"
+      ]
+    },
+    "unread_count": {
+      "type": "number",
+      "title": "Não lidas",
+      "default": 0
+    },
+    "assigned_to": {
+      "type": "string",
+      "title": "Responsável (user id)"
+    },
+    "status": {
+      "type": "string",
+      "title": "Status",
+      "enum": [
+        "open",
+        "closed"
+      ],
+      "default": "open"
+    }
+  },
+  "required": [
+    "clinic_id",
+    "channel_id",
+    "channel_type",
+    "external_user_id"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "create": false,
+    "update": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "delete": false
+  }
+}

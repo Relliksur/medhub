@@ -1,0 +1,116 @@
+{
+  "name": "Template",
+  "type": "object",
+  "properties": {
+    "clinic_id": {
+      "type": "string",
+      "title": "Cl\u00ednica"
+    },
+    "name": {
+      "type": "string",
+      "title": "Nome do Template"
+    },
+    "channel": {
+      "type": "string",
+      "enum": [
+        "whatsapp",
+        "email",
+        "instagram",
+        "sms"
+      ],
+      "title": "Canal"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "quick_action",
+        "campaign"
+      ],
+      "default": "campaign",
+      "title": "Categoria"
+    },
+    "subject": {
+      "type": "string",
+      "title": "Assunto"
+    },
+    "description": {
+      "type": "string",
+      "title": "Descri\u00e7\u00e3o"
+    },
+    "body": {
+      "type": "string",
+      "title": "Corpo da Mensagem"
+    },
+    "variables": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "title": "Vari\u00e1veis"
+    }
+  },
+  "required": [
+    "clinic_id",
+    "name",
+    "channel",
+    "body"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    }
+  }
+}

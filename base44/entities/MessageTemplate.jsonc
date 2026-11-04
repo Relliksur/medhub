@@ -1,0 +1,141 @@
+{
+  "name": "MessageTemplate",
+  "type": "object",
+  "properties": {
+    "clinic_id": {
+      "type": "string",
+      "title": "Empresa"
+    },
+    "name": {
+      "type": "string",
+      "title": "Nome"
+    },
+    "description": {
+      "type": "string",
+      "title": "Descrição"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "text",
+        "whatsapp"
+      ],
+      "default": "text",
+      "title": "Tipo (texto livre ou modelo oficial do WhatsApp)"
+    },
+    "body": {
+      "type": "string",
+      "title": "Texto"
+    },
+    "header_text": {
+      "type": "string",
+      "title": "Cabeçalho (WhatsApp)"
+    },
+    "footer": {
+      "type": "string",
+      "title": "Rodapé (WhatsApp)"
+    },
+    "buttons": {
+      "type": "array",
+      "title": "Botões (WhatsApp)",
+      "items": {
+        "type": "object",
+        "additionalProperties": true
+      }
+    },
+    "samples": {
+      "type": "object",
+      "title": "Exemplos das variáveis (WhatsApp)",
+      "additionalProperties": true
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "utility",
+        "marketing"
+      ],
+      "default": "utility",
+      "title": "Categoria Meta"
+    },
+    "language": {
+      "type": "string",
+      "default": "pt_BR",
+      "title": "Idioma"
+    },
+    "channel_id": {
+      "type": "string",
+      "title": "Número do WhatsApp usado no envio à Meta"
+    },
+    "waba_id": {
+      "type": "string",
+      "title": "Conta do WhatsApp Business"
+    },
+    "wa_name": {
+      "type": "string",
+      "title": "Nome do modelo na Meta"
+    },
+    "meta_template_id": {
+      "type": "string",
+      "title": "ID na Meta"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "pending",
+        "approved",
+        "rejected",
+        "paused",
+        "disabled",
+        "archived"
+      ],
+      "default": "draft",
+      "title": "Status"
+    },
+    "rejection_reason": {
+      "type": "string",
+      "title": "Motivo da reprovação"
+    },
+    "quality": {
+      "type": "string",
+      "title": "Qualidade"
+    },
+    "submitted_at": {
+      "type": "string",
+      "title": "Enviado à Meta em"
+    },
+    "status_updated_at": {
+      "type": "string",
+      "title": "Status atualizado em"
+    },
+    "last_synced_at": {
+      "type": "string",
+      "title": "Última sincronização"
+    }
+  },
+  "required": [
+    "clinic_id",
+    "name",
+    "kind",
+    "body"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "create": false,
+    "update": false,
+    "delete": false
+  }
+}

@@ -1,0 +1,117 @@
+{
+  "name": "Segment",
+  "type": "object",
+  "properties": {
+    "clinic_id": {
+      "type": "string",
+      "title": "Cl\u00ednica"
+    },
+    "name": {
+      "type": "string",
+      "title": "Nome do Segmento"
+    },
+    "description": {
+      "type": "string",
+      "title": "Descri\u00e7\u00e3o"
+    },
+    "filters": {
+      "type": "object",
+      "title": "Filtros",
+      "properties": {
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "title": "Tags"
+        },
+        "quality": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "title": "Qualidade"
+        },
+        "type": {
+          "type": "string",
+          "title": "Tipo"
+        },
+        "min_age": {
+          "type": "number",
+          "title": "Idade M\u00ednima"
+        },
+        "max_age": {
+          "type": "number",
+          "title": "Idade M\u00e1xima"
+        }
+      }
+    },
+    "contact_count": {
+      "type": "number",
+      "default": 0,
+      "title": "Contatos"
+    }
+  },
+  "required": [
+    "clinic_id",
+    "name"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    }
+  }
+}

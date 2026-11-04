@@ -1,0 +1,47 @@
+{
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "sheet_sync",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "sync_sheets": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "sheetSync",
+            "args": {
+              "action": "pull_all"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Conferir planilhas conectadas",
+            "description": "L\u00ea as planilhas do Google conectadas e traz para a Triagem as linhas que ainda n\u00e3o entraram"
+          }
+        }
+      }
+    ]
+  },
+  "name": "Sincronizar Planilhas",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "*/15 * * * *",
+      "one_time_date": null,
+      "timezone": "America/Sao_Paulo",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "description": "A cada 15 minutos confere as planilhas do Google conectadas em Integra\u00e7\u00f5es (rede de seguran\u00e7a do push em tempo real)."
+}

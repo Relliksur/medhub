@@ -1,0 +1,173 @@
+{
+  "name": "Message",
+  "type": "object",
+  "properties": {
+    "clinic_id": {
+      "type": "string",
+      "title": "Clínica"
+    },
+    "contact_id": {
+      "type": "string",
+      "title": "Contato"
+    },
+    "contact_name": {
+      "type": "string",
+      "title": "Nome do Contato"
+    },
+    "channel": {
+      "type": "string",
+      "enum": [
+        "whatsapp",
+        "instagram",
+        "facebook"
+      ],
+      "title": "Canal"
+    },
+    "direction": {
+      "type": "string",
+      "enum": [
+        "in",
+        "out"
+      ],
+      "title": "Direção"
+    },
+    "body": {
+      "type": "string",
+      "title": "Mensagem"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Data/Hora"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "sent",
+        "delivered",
+        "read",
+        "failed",
+        "received"
+      ],
+      "default": "sent",
+      "title": "Status"
+    },
+    "conversation_id": {
+      "type": "string",
+      "title": "Conversa"
+    },
+    "channel_id": {
+      "type": "string",
+      "title": "Canal (ID)"
+    },
+    "external_id": {
+      "type": "string",
+      "title": "ID na Meta (wamid / mid)"
+    },
+    "msg_type": {
+      "type": "string",
+      "title": "Tipo",
+      "enum": [
+        "text",
+        "image",
+        "audio",
+        "video",
+        "document",
+        "sticker",
+        "location",
+        "template",
+        "reaction",
+        "unsupported"
+      ],
+      "default": "text"
+    },
+    "media": {
+      "type": "object",
+      "title": "Mídia",
+      "additionalProperties": true
+    },
+    "error": {
+      "type": "string",
+      "title": "Erro de envio"
+    },
+    "sender_id": {
+      "type": "string",
+      "title": "Enviado por (user id)"
+    },
+    "sender_name": {
+      "type": "string",
+      "title": "Enviado por"
+    },
+    "automation_id": {
+      "type": "string",
+      "title": "Automação"
+    },
+    "automation_name": {
+      "type": "string",
+      "title": "Nome da automação"
+    }
+  },
+  "required": [
+    "clinic_id",
+    "channel",
+    "direction"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    }
+  }
+}

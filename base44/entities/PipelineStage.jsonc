@@ -1,0 +1,112 @@
+{
+  "name": "PipelineStage",
+  "type": "object",
+  "properties": {
+    "pipeline_id": {
+      "type": "string",
+      "title": "Funil"
+    },
+    "clinic_id": {
+      "type": "string",
+      "title": "Clínica"
+    },
+    "name": {
+      "type": "string",
+      "title": "Nome da Etapa"
+    },
+    "order": {
+      "type": "number",
+      "default": 0
+    },
+    "color": {
+      "type": "string",
+      "default": "#6366f1"
+    },
+    "required_fields": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "title": "Campos Obrigatórios"
+    },
+    "holding_id": {
+      "type": "string",
+      "title": "Holding (modelo compartilhado)"
+    }
+  },
+  "required": [
+    "pipeline_id",
+    "name",
+    "order"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "data.holding_id": "{{user.data.holding_id}}"
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "data.holding_id": "{{user.data.holding_id}}"
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "data.holding_id": "{{user.data.holding_id}}"
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "data.holding_id": "{{user.data.holding_id}}"
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    }
+  }
+}

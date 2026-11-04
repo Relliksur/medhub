@@ -1,0 +1,149 @@
+{
+  "name": "Automation",
+  "type": "object",
+  "properties": {
+    "clinic_id": {
+      "type": "string",
+      "title": "Clínica"
+    },
+    "name": {
+      "type": "string",
+      "title": "Nome"
+    },
+    "trigger_type": {
+      "type": "string",
+      "enum": [
+        "stage_change",
+        "appointment_approaching",
+        "task_completed",
+        "new_lead",
+        "message_received",
+        "conversation_idle"
+      ],
+      "title": "Tipo de Gatilho"
+    },
+    "trigger_config": {
+      "type": "object",
+      "title": "Configuração do Gatilho",
+      "properties": {
+        "stage_id": {
+          "type": "string",
+          "title": "Etapa (para mudança de etapa)"
+        },
+        "days_before": {
+          "type": "number",
+          "default": 1,
+          "title": "Dias antes (para agendamento)"
+        },
+        "task_template_id": {
+          "type": "string",
+          "title": "Modelo de Tarefa (para conclusão)"
+        }
+      },
+      "additionalProperties": true
+    },
+    "action_type": {
+      "type": "string",
+      "enum": [
+        "create_task",
+        "move_stage",
+        "flow"
+      ],
+      "default": "create_task",
+      "title": "Tipo de Ação"
+    },
+    "action_config": {
+      "type": "object",
+      "title": "Configuração da Ação",
+      "properties": {
+        "task_title": {
+          "type": "string",
+          "title": "Título da Tarefa"
+        },
+        "task_description": {
+          "type": "string",
+          "title": "Descrição da Tarefa"
+        },
+        "assignee_id": {
+          "type": "string",
+          "title": "Responsável (ID)"
+        },
+        "stage_id": {
+          "type": "string",
+          "title": "Etapa de Destino (para mover)"
+        }
+      },
+      "additionalProperties": true
+    },
+    "enabled": {
+      "type": "boolean",
+      "default": true,
+      "title": "Ativa"
+    },
+    "runs": {
+      "type": "number",
+      "default": 0,
+      "title": "Execuções"
+    },
+    "description": {
+      "type": "string",
+      "title": "Descrição"
+    },
+    "filters": {
+      "type": "object",
+      "additionalProperties": true,
+      "title": "Filtros do gatilho"
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true
+      },
+      "title": "Passos"
+    },
+    "settings": {
+      "type": "object",
+      "additionalProperties": true,
+      "title": "Regras de execução"
+    },
+    "activated_at": {
+      "type": "string",
+      "title": "Ativada em"
+    },
+    "last_run_at": {
+      "type": "string",
+      "title": "Última execução"
+    },
+    "version": {
+      "type": "number",
+      "default": 2,
+      "title": "Versão do formato"
+    }
+  },
+  "required": [
+    "clinic_id",
+    "name",
+    "trigger_type",
+    "action_type"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "create": false,
+    "update": false,
+    "delete": false
+  }
+}

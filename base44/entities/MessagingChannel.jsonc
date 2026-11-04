@@ -1,0 +1,105 @@
+{
+  "name": "MessagingChannel",
+  "type": "object",
+  "properties": {
+    "clinic_id": {
+      "type": "string",
+      "title": "Empresa"
+    },
+    "meta_app_id": {
+      "type": "string",
+      "title": "MetaApp (ID interno)"
+    },
+    "type": {
+      "type": "string",
+      "title": "Canal",
+      "enum": [
+        "whatsapp",
+        "messenger",
+        "instagram"
+      ]
+    },
+    "name": {
+      "type": "string",
+      "title": "Nome de exibição"
+    },
+    "external_id": {
+      "type": "string",
+      "title": "ID externo (phone_number_id / page_id / ig_user_id)"
+    },
+    "waba_id": {
+      "type": "string",
+      "title": "WhatsApp Business Account ID"
+    },
+    "page_id": {
+      "type": "string",
+      "title": "ID da Página do Facebook"
+    },
+    "display_phone": {
+      "type": "string",
+      "title": "Telefone"
+    },
+    "username": {
+      "type": "string",
+      "title": "@usuário"
+    },
+    "status": {
+      "type": "string",
+      "title": "Status",
+      "enum": [
+        "connected",
+        "error",
+        "disconnected"
+      ],
+      "default": "connected"
+    },
+    "last_error": {
+      "type": "string",
+      "title": "Último erro"
+    },
+    "token_expires_at": {
+      "type": "string",
+      "title": "Token expira em"
+    },
+    "last_inbound_at": {
+      "type": "string",
+      "title": "Última mensagem recebida"
+    },
+    "alt_external_id": {
+      "type": "string",
+      "title": "ID alternativo (Instagram)"
+    },
+    "profile_picture": {
+      "type": "string",
+      "title": "Foto"
+    },
+    "label": {
+      "type": "string",
+      "title": "Apelido da conta"
+    }
+  },
+  "required": [
+    "clinic_id",
+    "type",
+    "external_id"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "create": false,
+    "update": false,
+    "delete": false
+  }
+}

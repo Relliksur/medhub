@@ -1,0 +1,118 @@
+{
+  "name": "CustomFieldDefinition",
+  "type": "object",
+  "properties": {
+    "holding_id": {
+      "type": "string",
+      "title": "Holding"
+    },
+    "entity_type": {
+      "type": "string",
+      "enum": [
+        "lead",
+        "patient",
+        "prontuario",
+        "consulta",
+        "user",
+        "empresa"
+      ],
+      "title": "Entidade"
+    },
+    "field_name": {
+      "type": "string",
+      "title": "Nome t\u00e9cnico do campo"
+    },
+    "field_label": {
+      "type": "string",
+      "title": "R\u00f3tulo do campo"
+    },
+    "field_type": {
+      "type": "string",
+      "enum": [
+        "text",
+        "number",
+        "date",
+        "dropdown",
+        "boolean",
+        "textarea"
+      ],
+      "title": "Tipo"
+    },
+    "options": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "title": "Op\u00e7\u00f5es (dropdown)"
+    },
+    "required": {
+      "type": "boolean",
+      "default": false
+    },
+    "show_on_card": {
+      "type": "boolean",
+      "default": false
+    },
+    "order": {
+      "type": "number",
+      "default": 0
+    }
+  },
+  "required": [
+    "holding_id",
+    "entity_type",
+    "field_name",
+    "field_label",
+    "field_type"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.holding_id": "{{user.data.holding_id}}"
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "data.holding_id": "{{user.data.holding_id}}"
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "data.holding_id": "{{user.data.holding_id}}"
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "data.holding_id": "{{user.data.holding_id}}"
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    }
+  }
+}

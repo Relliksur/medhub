@@ -1,0 +1,167 @@
+{
+  "name": "SheetIntegration",
+  "type": "object",
+  "properties": {
+    "clinic_id": {
+      "type": "string",
+      "title": "Empresa de destino"
+    },
+    "name": {
+      "type": "string",
+      "title": "Nome da integra\u00e7\u00e3o"
+    },
+    "sheet_url": {
+      "type": "string",
+      "title": "Link da planilha"
+    },
+    "sheet_id": {
+      "type": "string",
+      "title": "ID da planilha"
+    },
+    "gid": {
+      "type": "string",
+      "title": "ID da aba (gid)"
+    },
+    "method": {
+      "type": "string",
+      "enum": [
+        "push_pull",
+        "pull",
+        "push"
+      ],
+      "default": "push_pull",
+      "title": "M\u00e9todo de atualiza\u00e7\u00e3o"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "paused"
+      ],
+      "default": "active",
+      "title": "Status"
+    },
+    "mapping": {
+      "type": "object",
+      "title": "Mapeamento coluna \u2192 campo do CRM",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "headers": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "title": "Colunas da planilha"
+    },
+    "unique_key_column": {
+      "type": "string",
+      "title": "Coluna de identificador \u00fanico"
+    },
+    "default_source": {
+      "type": "string",
+      "title": "Origem registrada no lead"
+    },
+    "webhook_token": {
+      "type": "string",
+      "title": "Token do webhook (push)"
+    },
+    "last_sync_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "\u00daltima sincroniza\u00e7\u00e3o"
+    },
+    "last_sync_status": {
+      "type": "string",
+      "enum": [
+        "ok",
+        "error",
+        "private"
+      ],
+      "title": "Resultado da \u00faltima sincroniza\u00e7\u00e3o"
+    },
+    "last_error": {
+      "type": "string",
+      "title": "\u00daltimo erro"
+    },
+    "created_count": {
+      "type": "number",
+      "default": 0,
+      "title": "Leads criados"
+    },
+    "duplicate_count": {
+      "type": "number",
+      "default": 0,
+      "title": "Duplicados"
+    },
+    "error_count": {
+      "type": "number",
+      "default": 0,
+      "title": "Linhas com erro"
+    }
+  },
+  "required": [
+    "clinic_id",
+    "name",
+    "sheet_id"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    }
+  }
+}

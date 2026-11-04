@@ -1,0 +1,157 @@
+{
+  "name": "ClinicMember",
+  "type": "object",
+  "properties": {
+    "email": {
+      "type": "string",
+      "title": "E-mail"
+    },
+    "user_id": {
+      "type": "string",
+      "title": "Usuário (ID)"
+    },
+    "holding_id": {
+      "type": "string",
+      "title": "Holding"
+    },
+    "organization_id": {
+      "type": "string",
+      "title": "Clínica"
+    },
+    "role": {
+      "type": "string",
+      "enum": [
+        "admin",
+        "user"
+      ],
+      "default": "user",
+      "title": "Cargo"
+    },
+    "custom_role_id": {
+      "type": "string",
+      "title": "Função personalizada"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "invited",
+        "active"
+      ],
+      "default": "invited"
+    }
+  },
+  "required": [
+    "email",
+    "holding_id",
+    "organization_id"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.user_id": "{{user.id}}"
+        },
+        {
+          "data.email": "{{user.email}}"
+        },
+        {
+          "data.organization_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "$and": [
+            {
+              "data.holding_id": "{{user.data.holding_id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "data.user_id": "{{user.id}}"
+        },
+        {
+          "data.email": "{{user.email}}"
+        },
+        {
+          "$and": [
+            {
+              "data.holding_id": "{{user.data.holding_id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "data.user_id": "{{user.id}}"
+        },
+        {
+          "data.email": "{{user.email}}"
+        },
+        {
+          "$and": [
+            {
+              "data.holding_id": "{{user.data.holding_id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "data.holding_id": "{{user.data.holding_id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    }
+  }
+}

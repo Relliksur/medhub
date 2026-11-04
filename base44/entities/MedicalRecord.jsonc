@@ -1,0 +1,126 @@
+{
+  "name": "MedicalRecord",
+  "type": "object",
+  "properties": {
+    "clinic_id": {
+      "type": "string",
+      "title": "Cl\u00ednica"
+    },
+    "patient_id": {
+      "type": "string",
+      "title": "Paciente"
+    },
+    "patient_name": {
+      "type": "string",
+      "title": "Nome do Paciente"
+    },
+    "doctor_id": {
+      "type": "string",
+      "title": "Profissional"
+    },
+    "doctor_name": {
+      "type": "string",
+      "title": "Nome do Profissional"
+    },
+    "appointment_id": {
+      "type": "string",
+      "title": "Consulta"
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "title": "Data"
+    },
+    "chief_complaint": {
+      "type": "string",
+      "title": "Queixa Principal"
+    },
+    "history": {
+      "type": "string",
+      "title": "Hist\u00f3ria"
+    },
+    "physical_exam": {
+      "type": "string",
+      "title": "Exame F\u00edsico"
+    },
+    "diagnosis": {
+      "type": "string",
+      "title": "Diagn\u00f3stico"
+    },
+    "treatment_plan": {
+      "type": "string",
+      "title": "Plano de Tratamento"
+    },
+    "prescription": {
+      "type": "string",
+      "title": "Prescri\u00e7\u00e3o"
+    },
+    "notes": {
+      "type": "string",
+      "title": "Observa\u00e7\u00f5es"
+    }
+  },
+  "required": [
+    "clinic_id",
+    "patient_id",
+    "date"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    }
+  }
+}

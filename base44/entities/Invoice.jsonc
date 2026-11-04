@@ -1,0 +1,136 @@
+{
+  "name": "Invoice",
+  "type": "object",
+  "properties": {
+    "clinic_id": {
+      "type": "string",
+      "title": "Cl\u00ednica"
+    },
+    "patient_id": {
+      "type": "string",
+      "title": "Paciente"
+    },
+    "patient_name": {
+      "type": "string",
+      "title": "Nome do Paciente"
+    },
+    "number": {
+      "type": "string",
+      "title": "N\u00famero"
+    },
+    "amount": {
+      "type": "number",
+      "title": "Valor"
+    },
+    "issue_date": {
+      "type": "string",
+      "format": "date",
+      "title": "Data de Emiss\u00e3o"
+    },
+    "due_date": {
+      "type": "string",
+      "format": "date",
+      "title": "Vencimento"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "sent",
+        "paid",
+        "overdue",
+        "cancelled"
+      ],
+      "default": "draft",
+      "title": "Status"
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string",
+            "title": "Descri\u00e7\u00e3o"
+          },
+          "quantity": {
+            "type": "number",
+            "title": "Quantidade"
+          },
+          "unit_price": {
+            "type": "number",
+            "title": "Pre\u00e7o Unit\u00e1rio"
+          }
+        }
+      },
+      "title": "Itens"
+    },
+    "notes": {
+      "type": "string",
+      "title": "Observa\u00e7\u00f5es"
+    }
+  },
+  "required": [
+    "clinic_id",
+    "amount",
+    "due_date"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,1 @@
+{ "imports": { "npm:@base44/sdk@0.8.48": "./sdk_stub.ts" } }

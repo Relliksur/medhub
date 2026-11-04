@@ -1,0 +1,71 @@
+{
+  "name": "MetaApp",
+  "type": "object",
+  "properties": {
+    "clinic_id": {
+      "type": "string",
+      "title": "Empresa"
+    },
+    "app_id": {
+      "type": "string",
+      "title": "App ID"
+    },
+    "app_name": {
+      "type": "string",
+      "title": "Nome do app"
+    },
+    "verify_token": {
+      "type": "string",
+      "title": "Verify token do webhook"
+    },
+    "public_key": {
+      "type": "string",
+      "title": "Chave pública do webhook"
+    },
+    "status": {
+      "type": "string",
+      "title": "Status",
+      "enum": [
+        "draft",
+        "connected",
+        "error"
+      ],
+      "default": "draft"
+    },
+    "last_error": {
+      "type": "string",
+      "title": "Último erro"
+    },
+    "webhook_subscribed": {
+      "type": "boolean",
+      "title": "Webhook inscrito"
+    },
+    "business_id": {
+      "type": "string",
+      "title": "Business Manager ID"
+    },
+    "last_maintenance_at": {
+      "type": "string",
+      "title": "Última manutenção"
+    },
+    "token_info": {
+      "type": "object",
+      "title": "Resumo do token (sem segredo)",
+      "additionalProperties": true
+    },
+    "last_webhook_at": {
+      "type": "string",
+      "title": "Último webhook recebido"
+    }
+  },
+  "required": [
+    "clinic_id",
+    "app_id"
+  ],
+  "rls": {
+    "read": false,
+    "create": false,
+    "update": false,
+    "delete": false
+  }
+}
