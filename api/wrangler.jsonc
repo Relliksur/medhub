@@ -1,0 +1,19 @@
+// Configuração do Worker da API do MedHub (migração Base44 -> Cloudflare).
+// FASE 0: apenas desenvolvimento LOCAL. Nenhum recurso foi criado na conta Cloudflare.
+// Os IDs abaixo são marcadores: `wrangler dev` usa um D1 simulado em .wrangler/.
+// Na fase 1 (após aprovação) criamos o banco e o bucket reais e trocamos os IDs.
+{
+  "name": "medhub-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "medhub-db",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

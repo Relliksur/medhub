@@ -1,0 +1,3012 @@
+{
+  "AIAgent": {
+    "fields": {
+      "clinic_id": {
+        "kind": "text",
+        "required": true
+      },
+      "name": {
+        "kind": "text",
+        "required": true
+      },
+      "description": {
+        "kind": "text"
+      },
+      "channels": {
+        "kind": "json"
+      },
+      "status": {
+        "kind": "text",
+        "enum": [
+          "active",
+          "inactive"
+        ],
+        "default": "active"
+      },
+      "knowledge_base": {
+        "kind": "text"
+      },
+      "conversations": {
+        "kind": "number",
+        "default": 0
+      },
+      "resolution": {
+        "kind": "number",
+        "default": 0
+      }
+    },
+    "required": [
+      "clinic_id",
+      "name"
+    ],
+    "rls": {
+      "read": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "create": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "update": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "Appointment": {
+    "fields": {
+      "clinic_id": {
+        "kind": "text",
+        "required": true
+      },
+      "patient_id": {
+        "kind": "text",
+        "required": true
+      },
+      "patient_name": {
+        "kind": "text"
+      },
+      "doctor_id": {
+        "kind": "text"
+      },
+      "doctor_name": {
+        "kind": "text"
+      },
+      "date": {
+        "kind": "text",
+        "required": true
+      },
+      "start_time": {
+        "kind": "text",
+        "required": true
+      },
+      "duration": {
+        "kind": "number",
+        "default": 30
+      },
+      "type": {
+        "kind": "text",
+        "enum": [
+          "consultation",
+          "procedure",
+          "follow_up",
+          "exam",
+          "other"
+        ],
+        "default": "consultation"
+      },
+      "status": {
+        "kind": "text",
+        "enum": [
+          "scheduled",
+          "confirmed",
+          "completed",
+          "cancelled",
+          "no_show"
+        ],
+        "default": "scheduled"
+      },
+      "notes": {
+        "kind": "text"
+      }
+    },
+    "required": [
+      "clinic_id",
+      "patient_id",
+      "date",
+      "start_time"
+    ],
+    "rls": {
+      "read": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "create": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "update": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "Automation": {
+    "fields": {
+      "clinic_id": {
+        "kind": "text",
+        "required": true
+      },
+      "name": {
+        "kind": "text",
+        "required": true
+      },
+      "trigger_type": {
+        "kind": "text",
+        "enum": [
+          "stage_change",
+          "appointment_approaching",
+          "task_completed",
+          "new_lead",
+          "message_received",
+          "conversation_idle"
+        ],
+        "required": true
+      },
+      "trigger_config": {
+        "kind": "json"
+      },
+      "action_type": {
+        "kind": "text",
+        "enum": [
+          "create_task",
+          "move_stage",
+          "flow"
+        ],
+        "required": true,
+        "default": "create_task"
+      },
+      "action_config": {
+        "kind": "json"
+      },
+      "enabled": {
+        "kind": "bool",
+        "default": true
+      },
+      "runs": {
+        "kind": "number",
+        "default": 0
+      },
+      "description": {
+        "kind": "text"
+      },
+      "filters": {
+        "kind": "json"
+      },
+      "steps": {
+        "kind": "json"
+      },
+      "settings": {
+        "kind": "json"
+      },
+      "activated_at": {
+        "kind": "text"
+      },
+      "last_run_at": {
+        "kind": "text"
+      },
+      "version": {
+        "kind": "number",
+        "default": 2
+      }
+    },
+    "required": [
+      "clinic_id",
+      "name",
+      "trigger_type",
+      "action_type"
+    ],
+    "rls": {
+      "read": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "create": false,
+      "update": false,
+      "delete": false
+    }
+  },
+  "AutomationRun": {
+    "fields": {
+      "clinic_id": {
+        "kind": "text",
+        "required": true
+      },
+      "automation_id": {
+        "kind": "text",
+        "required": true
+      },
+      "automation_name": {
+        "kind": "text"
+      },
+      "contact_id": {
+        "kind": "text"
+      },
+      "contact_name": {
+        "kind": "text"
+      },
+      "conversation_id": {
+        "kind": "text"
+      },
+      "channel_id": {
+        "kind": "text"
+      },
+      "trigger_type": {
+        "kind": "text"
+      },
+      "trigger_key": {
+        "kind": "text",
+        "required": true
+      },
+      "status": {
+        "kind": "text",
+        "enum": [
+          "running",
+          "waiting",
+          "completed",
+          "stopped",
+          "failed"
+        ],
+        "default": "running"
+      },
+      "step_index": {
+        "kind": "number",
+        "default": 0
+      },
+      "attempts": {
+        "kind": "number",
+        "default": 0
+      },
+      "next_run_at": {
+        "kind": "text"
+      },
+      "started_at": {
+        "kind": "text"
+      },
+      "finished_at": {
+        "kind": "text"
+      },
+      "claimed_at": {
+        "kind": "text"
+      },
+      "context": {
+        "kind": "json"
+      },
+      "log": {
+        "kind": "json"
+      },
+      "error": {
+        "kind": "text"
+      }
+    },
+    "required": [
+      "clinic_id",
+      "automation_id",
+      "trigger_key"
+    ],
+    "rls": {
+      "read": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "create": false,
+      "update": false,
+      "delete": false
+    }
+  },
+  "Campaign": {
+    "fields": {
+      "clinic_id": {
+        "kind": "text",
+        "required": true
+      },
+      "name": {
+        "kind": "text",
+        "required": true
+      },
+      "channel": {
+        "kind": "text",
+        "enum": [
+          "whatsapp",
+          "email",
+          "instagram",
+          "sms"
+        ],
+        "required": true
+      },
+      "status": {
+        "kind": "text",
+        "enum": [
+          "draft",
+          "scheduled",
+          "active",
+          "completed",
+          "paused"
+        ],
+        "default": "draft"
+      },
+      "segment_id": {
+        "kind": "text"
+      },
+      "template_id": {
+        "kind": "text"
+      },
+      "message": {
+        "kind": "text"
+      },
+      "sent_count": {
+        "kind": "number",
+        "default": 0
+      },
+      "open_count": {
+        "kind": "number",
+        "default": 0
+      },
+      "click_count": {
+        "kind": "number",
+        "default": 0
+      },
+      "start_date": {
+        "kind": "text"
+      }
+    },
+    "required": [
+      "clinic_id",
+      "name",
+      "channel"
+    ],
+    "rls": {
+      "read": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "create": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "update": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "ChannelSecret": {
+    "fields": {
+      "clinic_id": {
+        "kind": "text",
+        "required": true
+      },
+      "owner_type": {
+        "kind": "text",
+        "enum": [
+          "app",
+          "channel"
+        ],
+        "required": true
+      },
+      "owner_id": {
+        "kind": "text",
+        "required": true
+      },
+      "kind": {
+        "kind": "text",
+        "enum": [
+          "app_secret",
+          "system_token",
+          "access_token"
+        ],
+        "required": true
+      },
+      "value": {
+        "kind": "text",
+        "required": true
+      },
+      "expires_at": {
+        "kind": "text"
+      }
+    },
+    "required": [
+      "clinic_id",
+      "owner_type",
+      "owner_id",
+      "kind",
+      "value"
+    ],
+    "rls": {
+      "read": false,
+      "create": false,
+      "update": false,
+      "delete": false
+    }
+  },
+  "ClinicMember": {
+    "fields": {
+      "email": {
+        "kind": "text",
+        "required": true
+      },
+      "user_id": {
+        "kind": "text"
+      },
+      "holding_id": {
+        "kind": "text",
+        "required": true
+      },
+      "organization_id": {
+        "kind": "text",
+        "required": true
+      },
+      "role": {
+        "kind": "text",
+        "enum": [
+          "admin",
+          "user"
+        ],
+        "default": "user"
+      },
+      "custom_role_id": {
+        "kind": "text"
+      },
+      "status": {
+        "kind": "text",
+        "enum": [
+          "invited",
+          "active"
+        ],
+        "default": "invited"
+      }
+    },
+    "required": [
+      "email",
+      "holding_id",
+      "organization_id"
+    ],
+    "rls": {
+      "read": {
+        "$or": [
+          {
+            "data.user_id": "{{user.id}}"
+          },
+          {
+            "data.email": "{{user.email}}"
+          },
+          {
+            "data.organization_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "$and": [
+              {
+                "data.holding_id": "{{user.data.holding_id}}"
+              },
+              {
+                "user_condition": {
+                  "role": "admin"
+                }
+              }
+            ]
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "create": {
+        "$or": [
+          {
+            "data.user_id": "{{user.id}}"
+          },
+          {
+            "data.email": "{{user.email}}"
+          },
+          {
+            "$and": [
+              {
+                "data.holding_id": "{{user.data.holding_id}}"
+              },
+              {
+                "user_condition": {
+                  "role": "admin"
+                }
+              }
+            ]
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "update": {
+        "$or": [
+          {
+            "data.user_id": "{{user.id}}"
+          },
+          {
+            "data.email": "{{user.email}}"
+          },
+          {
+            "$and": [
+              {
+                "data.holding_id": "{{user.data.holding_id}}"
+              },
+              {
+                "user_condition": {
+                  "role": "admin"
+                }
+              }
+            ]
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "$or": [
+          {
+            "$and": [
+              {
+                "data.holding_id": "{{user.data.holding_id}}"
+              },
+              {
+                "user_condition": {
+                  "role": "admin"
+                }
+              }
+            ]
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "Contact": {
+    "fields": {
+      "clinic_id": {
+        "kind": "text",
+        "required": true
+      },
+      "name": {
+        "kind": "text",
+        "required": true
+      },
+      "phone": {
+        "kind": "text"
+      },
+      "instagram": {
+        "kind": "text"
+      },
+      "email": {
+        "kind": "text"
+      },
+      "type": {
+        "kind": "text",
+        "enum": [
+          "lead",
+          "patient"
+        ],
+        "default": "lead"
+      },
+      "quality": {
+        "kind": "text",
+        "enum": [
+          "gold",
+          "silver",
+          "bronze"
+        ],
+        "default": "bronze"
+      },
+      "tags": {
+        "kind": "json"
+      },
+      "source": {
+        "kind": "text"
+      },
+      "pipeline_id": {
+        "kind": "text"
+      },
+      "stage_id": {
+        "kind": "text"
+      },
+      "owner_id": {
+        "kind": "text"
+      },
+      "custom_fields": {
+        "kind": "json"
+      },
+      "birth_date": {
+        "kind": "text"
+      },
+      "notes": {
+        "kind": "text"
+      },
+      "last_contact": {
+        "kind": "text"
+      },
+      "entered_date": {
+        "kind": "text"
+      },
+      "history": {
+        "kind": "json"
+      },
+      "status": {
+        "kind": "text",
+        "enum": [
+          "active",
+          "inactive"
+        ],
+        "default": "active"
+      },
+      "deleted_at": {
+        "kind": "text"
+      },
+      "source_channel_id": {
+        "kind": "text"
+      },
+      "source_channel_label": {
+        "kind": "text"
+      },
+      "opted_out": {
+        "kind": "bool",
+        "default": false
+      },
+      "opted_out_at": {
+        "kind": "text"
+      }
+    },
+    "required": [
+      "clinic_id",
+      "name"
+    ],
+    "rls": {
+      "read": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "create": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "update": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "Conversation": {
+    "fields": {
+      "clinic_id": {
+        "kind": "text",
+        "required": true
+      },
+      "channel_id": {
+        "kind": "text",
+        "required": true
+      },
+      "channel_type": {
+        "kind": "text",
+        "enum": [
+          "whatsapp",
+          "messenger",
+          "instagram"
+        ],
+        "required": true
+      },
+      "contact_id": {
+        "kind": "text"
+      },
+      "external_user_id": {
+        "kind": "text",
+        "required": true
+      },
+      "display_name": {
+        "kind": "text"
+      },
+      "username": {
+        "kind": "text"
+      },
+      "last_message_at": {
+        "kind": "text"
+      },
+      "last_message_preview": {
+        "kind": "text"
+      },
+      "last_inbound_at": {
+        "kind": "text"
+      },
+      "last_direction": {
+        "kind": "text",
+        "enum": [
+          "in",
+          "out"
+        ]
+      },
+      "unread_count": {
+        "kind": "number",
+        "default": 0
+      },
+      "assigned_to": {
+        "kind": "text"
+      },
+      "status": {
+        "kind": "text",
+        "enum": [
+          "open",
+          "closed"
+        ],
+        "default": "open"
+      }
+    },
+    "required": [
+      "clinic_id",
+      "channel_id",
+      "channel_type",
+      "external_user_id"
+    ],
+    "rls": {
+      "read": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "create": false,
+      "update": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "delete": false
+    }
+  },
+  "CustomFieldDefinition": {
+    "fields": {
+      "holding_id": {
+        "kind": "text",
+        "required": true
+      },
+      "entity_type": {
+        "kind": "text",
+        "enum": [
+          "lead",
+          "patient",
+          "prontuario",
+          "consulta",
+          "user",
+          "empresa"
+        ],
+        "required": true
+      },
+      "field_name": {
+        "kind": "text",
+        "required": true
+      },
+      "field_label": {
+        "kind": "text",
+        "required": true
+      },
+      "field_type": {
+        "kind": "text",
+        "enum": [
+          "text",
+          "number",
+          "date",
+          "dropdown",
+          "boolean",
+          "textarea"
+        ],
+        "required": true
+      },
+      "options": {
+        "kind": "json"
+      },
+      "required": {
+        "kind": "bool",
+        "default": false
+      },
+      "show_on_card": {
+        "kind": "bool",
+        "default": false
+      },
+      "order": {
+        "kind": "number",
+        "default": 0
+      }
+    },
+    "required": [
+      "holding_id",
+      "entity_type",
+      "field_name",
+      "field_label",
+      "field_type"
+    ],
+    "rls": {
+      "read": {
+        "$or": [
+          {
+            "data.holding_id": "{{user.data.holding_id}}"
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "create": {
+        "$or": [
+          {
+            "data.holding_id": "{{user.data.holding_id}}"
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "update": {
+        "$or": [
+          {
+            "data.holding_id": "{{user.data.holding_id}}"
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "$or": [
+          {
+            "data.holding_id": "{{user.data.holding_id}}"
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "Holding": {
+    "fields": {
+      "name": {
+        "kind": "text",
+        "required": true
+      },
+      "master_user_id": {
+        "kind": "text"
+      },
+      "customization": {
+        "kind": "json"
+      },
+      "status": {
+        "kind": "text",
+        "enum": [
+          "active",
+          "suspended"
+        ],
+        "default": "active"
+      }
+    },
+    "required": [
+      "name"
+    ],
+    "rls": {
+      "read": {
+        "$or": [
+          {
+            "id": "{{user.data.holding_id}}"
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "create": {
+        "$or": [
+          {
+            "data.master_user_id": "{{user.id}}"
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "update": {
+        "$or": [
+          {
+            "id": "{{user.data.holding_id}}"
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "user_condition": {
+          "role": "master"
+        }
+      }
+    }
+  },
+  "Invoice": {
+    "fields": {
+      "clinic_id": {
+        "kind": "text",
+        "required": true
+      },
+      "patient_id": {
+        "kind": "text"
+      },
+      "patient_name": {
+        "kind": "text"
+      },
+      "number": {
+        "kind": "text"
+      },
+      "amount": {
+        "kind": "number",
+        "required": true
+      },
+      "issue_date": {
+        "kind": "text"
+      },
+      "due_date": {
+        "kind": "text",
+        "required": true
+      },
+      "status": {
+        "kind": "text",
+        "enum": [
+          "draft",
+          "sent",
+          "paid",
+          "overdue",
+          "cancelled"
+        ],
+        "default": "draft"
+      },
+      "items": {
+        "kind": "json"
+      },
+      "notes": {
+        "kind": "text"
+      }
+    },
+    "required": [
+      "clinic_id",
+      "amount",
+      "due_date"
+    ],
+    "rls": {
+      "read": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "create": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "update": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "MedicalRecord": {
+    "fields": {
+      "clinic_id": {
+        "kind": "text",
+        "required": true
+      },
+      "patient_id": {
+        "kind": "text",
+        "required": true
+      },
+      "patient_name": {
+        "kind": "text"
+      },
+      "doctor_id": {
+        "kind": "text"
+      },
+      "doctor_name": {
+        "kind": "text"
+      },
+      "appointment_id": {
+        "kind": "text"
+      },
+      "date": {
+        "kind": "text",
+        "required": true
+      },
+      "chief_complaint": {
+        "kind": "text"
+      },
+      "history": {
+        "kind": "text"
+      },
+      "physical_exam": {
+        "kind": "text"
+      },
+      "diagnosis": {
+        "kind": "text"
+      },
+      "treatment_plan": {
+        "kind": "text"
+      },
+      "prescription": {
+        "kind": "text"
+      },
+      "notes": {
+        "kind": "text"
+      }
+    },
+    "required": [
+      "clinic_id",
+      "patient_id",
+      "date"
+    ],
+    "rls": {
+      "read": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "create": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "update": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "Message": {
+    "fields": {
+      "clinic_id": {
+        "kind": "text",
+        "required": true
+      },
+      "contact_id": {
+        "kind": "text"
+      },
+      "contact_name": {
+        "kind": "text"
+      },
+      "channel": {
+        "kind": "text",
+        "enum": [
+          "whatsapp",
+          "instagram",
+          "facebook"
+        ],
+        "required": true
+      },
+      "direction": {
+        "kind": "text",
+        "enum": [
+          "in",
+          "out"
+        ],
+        "required": true
+      },
+      "body": {
+        "kind": "text"
+      },
+      "timestamp": {
+        "kind": "text"
+      },
+      "status": {
+        "kind": "text",
+        "enum": [
+          "sent",
+          "delivered",
+          "read",
+          "failed",
+          "received"
+        ],
+        "default": "sent"
+      },
+      "conversation_id": {
+        "kind": "text"
+      },
+      "channel_id": {
+        "kind": "text"
+      },
+      "external_id": {
+        "kind": "text"
+      },
+      "msg_type": {
+        "kind": "text",
+        "enum": [
+          "text",
+          "image",
+          "audio",
+          "video",
+          "document",
+          "sticker",
+          "location",
+          "template",
+          "reaction",
+          "unsupported"
+        ],
+        "default": "text"
+      },
+      "media": {
+        "kind": "json"
+      },
+      "error": {
+        "kind": "text"
+      },
+      "sender_id": {
+        "kind": "text"
+      },
+      "sender_name": {
+        "kind": "text"
+      },
+      "automation_id": {
+        "kind": "text"
+      },
+      "automation_name": {
+        "kind": "text"
+      }
+    },
+    "required": [
+      "clinic_id",
+      "channel",
+      "direction"
+    ],
+    "rls": {
+      "read": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "create": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "update": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "MessageTemplate": {
+    "fields": {
+      "clinic_id": {
+        "kind": "text",
+        "required": true
+      },
+      "name": {
+        "kind": "text",
+        "required": true
+      },
+      "description": {
+        "kind": "text"
+      },
+      "kind": {
+        "kind": "text",
+        "enum": [
+          "text",
+          "whatsapp"
+        ],
+        "required": true,
+        "default": "text"
+      },
+      "body": {
+        "kind": "text",
+        "required": true
+      },
+      "header_text": {
+        "kind": "text"
+      },
+      "footer": {
+        "kind": "text"
+      },
+      "buttons": {
+        "kind": "json"
+      },
+      "samples": {
+        "kind": "json"
+      },
+      "category": {
+        "kind": "text",
+        "enum": [
+          "utility",
+          "marketing"
+        ],
+        "default": "utility"
+      },
+      "language": {
+        "kind": "text",
+        "default": "pt_BR"
+      },
+      "channel_id": {
+        "kind": "text"
+      },
+      "waba_id": {
+        "kind": "text"
+      },
+      "wa_name": {
+        "kind": "text"
+      },
+      "meta_template_id": {
+        "kind": "text"
+      },
+      "status": {
+        "kind": "text",
+        "enum": [
+          "draft",
+          "pending",
+          "approved",
+          "rejected",
+          "paused",
+          "disabled",
+          "archived"
+        ],
+        "default": "draft"
+      },
+      "rejection_reason": {
+        "kind": "text"
+      },
+      "quality": {
+        "kind": "text"
+      },
+      "submitted_at": {
+        "kind": "text"
+      },
+      "status_updated_at": {
+        "kind": "text"
+      },
+      "last_synced_at": {
+        "kind": "text"
+      }
+    },
+    "required": [
+      "clinic_id",
+      "name",
+      "kind",
+      "body"
+    ],
+    "rls": {
+      "read": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "create": false,
+      "update": false,
+      "delete": false
+    }
+  },
+  "MessagingChannel": {
+    "fields": {
+      "clinic_id": {
+        "kind": "text",
+        "required": true
+      },
+      "meta_app_id": {
+        "kind": "text"
+      },
+      "type": {
+        "kind": "text",
+        "enum": [
+          "whatsapp",
+          "messenger",
+          "instagram"
+        ],
+        "required": true
+      },
+      "name": {
+        "kind": "text"
+      },
+      "external_id": {
+        "kind": "text",
+        "required": true
+      },
+      "waba_id": {
+        "kind": "text"
+      },
+      "page_id": {
+        "kind": "text"
+      },
+      "display_phone": {
+        "kind": "text"
+      },
+      "username": {
+        "kind": "text"
+      },
+      "status": {
+        "kind": "text",
+        "enum": [
+          "connected",
+          "error",
+          "disconnected"
+        ],
+        "default": "connected"
+      },
+      "last_error": {
+        "kind": "text"
+      },
+      "token_expires_at": {
+        "kind": "text"
+      },
+      "last_inbound_at": {
+        "kind": "text"
+      },
+      "alt_external_id": {
+        "kind": "text"
+      },
+      "profile_picture": {
+        "kind": "text"
+      },
+      "label": {
+        "kind": "text"
+      }
+    },
+    "required": [
+      "clinic_id",
+      "type",
+      "external_id"
+    ],
+    "rls": {
+      "read": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "create": false,
+      "update": false,
+      "delete": false
+    }
+  },
+  "MetaApp": {
+    "fields": {
+      "clinic_id": {
+        "kind": "text",
+        "required": true
+      },
+      "app_id": {
+        "kind": "text",
+        "required": true
+      },
+      "app_name": {
+        "kind": "text"
+      },
+      "verify_token": {
+        "kind": "text"
+      },
+      "public_key": {
+        "kind": "text"
+      },
+      "status": {
+        "kind": "text",
+        "enum": [
+          "draft",
+          "connected",
+          "error"
+        ],
+        "default": "draft"
+      },
+      "last_error": {
+        "kind": "text"
+      },
+      "webhook_subscribed": {
+        "kind": "bool"
+      },
+      "business_id": {
+        "kind": "text"
+      },
+      "last_maintenance_at": {
+        "kind": "text"
+      },
+      "token_info": {
+        "kind": "json"
+      },
+      "last_webhook_at": {
+        "kind": "text"
+      }
+    },
+    "required": [
+      "clinic_id",
+      "app_id"
+    ],
+    "rls": {
+      "read": false,
+      "create": false,
+      "update": false,
+      "delete": false
+    }
+  },
+  "Organization": {
+    "fields": {
+      "name": {
+        "kind": "text",
+        "required": true
+      },
+      "holding_id": {
+        "kind": "text",
+        "required": true
+      },
+      "status": {
+        "kind": "text",
+        "enum": [
+          "active",
+          "suspended",
+          "onboarding"
+        ],
+        "default": "onboarding"
+      },
+      "onboarding_data": {
+        "kind": "json"
+      },
+      "settings": {
+        "kind": "json"
+      },
+      "logo_url": {
+        "kind": "text"
+      }
+    },
+    "required": [
+      "name",
+      "holding_id"
+    ],
+    "rls": {
+      "read": {
+        "$or": [
+          {
+            "data.holding_id": "{{user.data.holding_id}}"
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "create": {
+        "$or": [
+          {
+            "data.holding_id": "{{user.data.holding_id}}"
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "update": {
+        "$or": [
+          {
+            "data.holding_id": "{{user.data.holding_id}}"
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "user_condition": {
+          "role": "master"
+        }
+      }
+    }
+  },
+  "Pipeline": {
+    "fields": {
+      "clinic_id": {
+        "kind": "text"
+      },
+      "name": {
+        "kind": "text",
+        "required": true
+      },
+      "type": {
+        "kind": "text",
+        "enum": [
+          "sales",
+          "post_sale",
+          "custom"
+        ],
+        "default": "sales"
+      },
+      "is_default": {
+        "kind": "bool",
+        "default": false
+      },
+      "order": {
+        "kind": "number",
+        "default": 0
+      },
+      "holding_id": {
+        "kind": "text"
+      },
+      "is_triage": {
+        "kind": "bool",
+        "default": false
+      }
+    },
+    "required": [
+      "name"
+    ],
+    "rls": {
+      "read": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "data.holding_id": "{{user.data.holding_id}}"
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "create": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "data.holding_id": "{{user.data.holding_id}}"
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "update": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "data.holding_id": "{{user.data.holding_id}}"
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "data.holding_id": "{{user.data.holding_id}}"
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "PipelineStage": {
+    "fields": {
+      "pipeline_id": {
+        "kind": "text",
+        "required": true
+      },
+      "clinic_id": {
+        "kind": "text"
+      },
+      "name": {
+        "kind": "text",
+        "required": true
+      },
+      "order": {
+        "kind": "number",
+        "required": true,
+        "default": 0
+      },
+      "color": {
+        "kind": "text",
+        "default": "#6366f1"
+      },
+      "required_fields": {
+        "kind": "json"
+      },
+      "holding_id": {
+        "kind": "text"
+      }
+    },
+    "required": [
+      "pipeline_id",
+      "name",
+      "order"
+    ],
+    "rls": {
+      "read": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "data.holding_id": "{{user.data.holding_id}}"
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "create": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "data.holding_id": "{{user.data.holding_id}}"
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "update": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "data.holding_id": "{{user.data.holding_id}}"
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "data.holding_id": "{{user.data.holding_id}}"
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "Role": {
+    "fields": {
+      "clinic_id": {
+        "kind": "text",
+        "required": true
+      },
+      "name": {
+        "kind": "text",
+        "required": true
+      },
+      "is_custom": {
+        "kind": "bool",
+        "default": true
+      },
+      "permissions": {
+        "kind": "json"
+      },
+      "description": {
+        "kind": "text"
+      }
+    },
+    "required": [
+      "clinic_id",
+      "name"
+    ],
+    "rls": {
+      "read": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "create": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "update": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "Segment": {
+    "fields": {
+      "clinic_id": {
+        "kind": "text",
+        "required": true
+      },
+      "name": {
+        "kind": "text",
+        "required": true
+      },
+      "description": {
+        "kind": "text"
+      },
+      "filters": {
+        "kind": "json"
+      },
+      "contact_count": {
+        "kind": "number",
+        "default": 0
+      }
+    },
+    "required": [
+      "clinic_id",
+      "name"
+    ],
+    "rls": {
+      "read": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "create": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "update": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "SheetIntegration": {
+    "fields": {
+      "clinic_id": {
+        "kind": "text",
+        "required": true
+      },
+      "name": {
+        "kind": "text",
+        "required": true
+      },
+      "sheet_url": {
+        "kind": "text"
+      },
+      "sheet_id": {
+        "kind": "text",
+        "required": true
+      },
+      "gid": {
+        "kind": "text"
+      },
+      "method": {
+        "kind": "text",
+        "enum": [
+          "push_pull",
+          "pull",
+          "push"
+        ],
+        "default": "push_pull"
+      },
+      "status": {
+        "kind": "text",
+        "enum": [
+          "active",
+          "paused"
+        ],
+        "default": "active"
+      },
+      "mapping": {
+        "kind": "json"
+      },
+      "headers": {
+        "kind": "json"
+      },
+      "unique_key_column": {
+        "kind": "text"
+      },
+      "default_source": {
+        "kind": "text"
+      },
+      "webhook_token": {
+        "kind": "text"
+      },
+      "last_sync_at": {
+        "kind": "text"
+      },
+      "last_sync_status": {
+        "kind": "text",
+        "enum": [
+          "ok",
+          "error",
+          "private"
+        ]
+      },
+      "last_error": {
+        "kind": "text"
+      },
+      "created_count": {
+        "kind": "number",
+        "default": 0
+      },
+      "duplicate_count": {
+        "kind": "number",
+        "default": 0
+      },
+      "error_count": {
+        "kind": "number",
+        "default": 0
+      }
+    },
+    "required": [
+      "clinic_id",
+      "name",
+      "sheet_id"
+    ],
+    "rls": {
+      "read": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "create": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "update": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "SheetRecord": {
+    "fields": {
+      "integration_id": {
+        "kind": "text",
+        "required": true
+      },
+      "clinic_id": {
+        "kind": "text",
+        "required": true
+      },
+      "row_key": {
+        "kind": "text",
+        "required": true
+      },
+      "submitted_at": {
+        "kind": "text"
+      },
+      "data": {
+        "kind": "json"
+      },
+      "contact_id": {
+        "kind": "text"
+      },
+      "sync_status": {
+        "kind": "text",
+        "enum": [
+          "created",
+          "duplicate",
+          "error"
+        ],
+        "default": "created"
+      },
+      "error": {
+        "kind": "text"
+      }
+    },
+    "required": [
+      "integration_id",
+      "clinic_id",
+      "row_key"
+    ],
+    "rls": {
+      "read": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "create": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "update": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "Task": {
+    "fields": {
+      "clinic_id": {
+        "kind": "text",
+        "required": true
+      },
+      "lead_id": {
+        "kind": "text"
+      },
+      "patient_id": {
+        "kind": "text"
+      },
+      "title": {
+        "kind": "text",
+        "required": true
+      },
+      "description": {
+        "kind": "text"
+      },
+      "due_date": {
+        "kind": "text",
+        "required": true
+      },
+      "status": {
+        "kind": "text",
+        "enum": [
+          "pending",
+          "completed",
+          "overdue"
+        ],
+        "default": "pending"
+      },
+      "priority": {
+        "kind": "text",
+        "enum": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "default": "medium"
+      },
+      "assignee_id": {
+        "kind": "text"
+      },
+      "completed_by_id": {
+        "kind": "text"
+      },
+      "completed_by_name": {
+        "kind": "text"
+      },
+      "template_id": {
+        "kind": "text"
+      },
+      "stage_id": {
+        "kind": "text"
+      }
+    },
+    "required": [
+      "clinic_id",
+      "title",
+      "due_date"
+    ],
+    "rls": {
+      "read": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "create": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "update": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "TaskTemplate": {
+    "fields": {
+      "pipeline_id": {
+        "kind": "text",
+        "required": true
+      },
+      "stage_id": {
+        "kind": "text"
+      },
+      "clinic_id": {
+        "kind": "text"
+      },
+      "title": {
+        "kind": "text",
+        "required": true
+      },
+      "description": {
+        "kind": "text"
+      },
+      "priority": {
+        "kind": "text",
+        "enum": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "default": "medium"
+      },
+      "due_offset_days": {
+        "kind": "number",
+        "default": 0
+      },
+      "assignee_id": {
+        "kind": "text"
+      },
+      "holding_id": {
+        "kind": "text"
+      }
+    },
+    "required": [
+      "pipeline_id",
+      "title"
+    ],
+    "rls": {
+      "read": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "data.holding_id": "{{user.data.holding_id}}"
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "create": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "data.holding_id": "{{user.data.holding_id}}"
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "update": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "data.holding_id": "{{user.data.holding_id}}"
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "data.holding_id": "{{user.data.holding_id}}"
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "Template": {
+    "fields": {
+      "clinic_id": {
+        "kind": "text",
+        "required": true
+      },
+      "name": {
+        "kind": "text",
+        "required": true
+      },
+      "channel": {
+        "kind": "text",
+        "enum": [
+          "whatsapp",
+          "email",
+          "instagram",
+          "sms"
+        ],
+        "required": true
+      },
+      "category": {
+        "kind": "text",
+        "enum": [
+          "quick_action",
+          "campaign"
+        ],
+        "default": "campaign"
+      },
+      "subject": {
+        "kind": "text"
+      },
+      "description": {
+        "kind": "text"
+      },
+      "body": {
+        "kind": "text",
+        "required": true
+      },
+      "variables": {
+        "kind": "json"
+      }
+    },
+    "required": [
+      "clinic_id",
+      "name",
+      "channel",
+      "body"
+    ],
+    "rls": {
+      "read": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "create": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "update": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "Transaction": {
+    "fields": {
+      "clinic_id": {
+        "kind": "text",
+        "required": true
+      },
+      "patient_id": {
+        "kind": "text"
+      },
+      "patient_name": {
+        "kind": "text"
+      },
+      "type": {
+        "kind": "text",
+        "enum": [
+          "income",
+          "expense"
+        ],
+        "required": true
+      },
+      "category": {
+        "kind": "text"
+      },
+      "description": {
+        "kind": "text"
+      },
+      "amount": {
+        "kind": "number",
+        "required": true
+      },
+      "date": {
+        "kind": "text",
+        "required": true
+      },
+      "payment_method": {
+        "kind": "text",
+        "enum": [
+          "cash",
+          "credit_card",
+          "debit_card",
+          "pix",
+          "transfer",
+          "other"
+        ]
+      },
+      "status": {
+        "kind": "text",
+        "enum": [
+          "pending",
+          "paid",
+          "cancelled"
+        ],
+        "default": "pending"
+      }
+    },
+    "required": [
+      "clinic_id",
+      "type",
+      "amount",
+      "date"
+    ],
+    "rls": {
+      "read": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "create": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "update": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "User": {
+    "fields": {
+      "email": {
+        "kind": "text"
+      },
+      "full_name": {
+        "kind": "text"
+      },
+      "disabled": {
+        "kind": "bool"
+      },
+      "role": {
+        "kind": "text",
+        "enum": [
+          "master",
+          "admin",
+          "user"
+        ],
+        "required": true
+      },
+      "holding_id": {
+        "kind": "text"
+      },
+      "clinic_ids": {
+        "kind": "json",
+        "default": []
+      }
+    },
+    "required": [
+      "role"
+    ],
+    "rls": null
+  }
+}
