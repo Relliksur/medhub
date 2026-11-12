@@ -15,8 +15,10 @@
     "MFA_POLICY": "off",
     "ALLOW_SIGNUP": "true"
   },
-  // Limpeza diária de sessões/códigos vencidos (1 execução por dia: custo desprezível).
-  "triggers": { "crons": ["17 5 * * *"] },
+  // UM único agendador de 5 em 5 minutos: automações, planilhas (15 min), manutenção Meta (1 h),
+  // lembretes (08:00 Brasília) e limpeza do login (diária). O que rodar a cada horário é decidido em
+  // src/scheduled.ts. Antes eram 4 workflows na Base44.
+  "triggers": { "crons": ["*/5 * * * *"] },
   "d1_databases": [
     {
       "binding": "DB",

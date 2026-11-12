@@ -9,10 +9,11 @@ intactos até a virada.
 | Fase | Situação |
 |---|---|
 | 0 Preparação | Feita. Git iniciado, tag `baseline-base44` = código exatamente como veio da Base44 |
-| 1 Base | D1 `medhub-db` (ENAM, id `12e2bbc6-…`) criado, 29 tabelas + 117 índices aplicados. **R2 pendente** (usuário precisa ativar no painel). Domínio ainda não definido |
+| 1 Base | D1 `medhub-db` (ENAM, id `12e2bbc6-…`) criado, 29 tabelas + 117 índices aplicados (migração 0001). R2 habilitado na conta, **sem nenhum bucket** (custo). Domínio ainda não definido. Migrações 0002-0004 existem só localmente até a publicação |
 | 2 API de dados | Feita (local, 27 testes). Todas as rotas respondem 401 até existir login |
 | 3 Autenticação | Feita (local, 60 testes; login real verificado no runtime do Cloudflare). **Falta**: publicar o Worker, definir segredos, chave do Resend e credenciais do Google |
-| 4–8 | Não iniciadas |
+| 4 Funções e agendados | Feita (local: 192 execuções de teste + ponta a ponta no workerd). Falta publicar e testar com Meta/Google/Resend reais — ver "Pendências que dependem de você" no fim |
+| 5–8 | Não iniciadas |
 
 Nada em produção mudou: o sistema na Base44 continua sendo o oficial.
 
@@ -93,3 +94,66 @@ Sem `AUTH_PEPPER` o servidor recusa tudo (falha fechado).
 
 ## Próximo passo (fase 4)
 Portar as funções `meta` (WhatsApp/Instagram/Messenger + automações) e `sheetSync`, trocar os 4 workflows por Cron Triggers, arquivos no R2 (só então criar o bucket) e criptografar os tokens dos canais.
+
+## Fase 4 — funções, agendador e segredos
+
+**Portado** (`api/src/meta/`): `meta` (WhatsApp, Instagram, Messenger, automações, modelos), `sheetSync`
+(Google Sheets) e `checkAppointmentReminders`. O código de negócio é o mesmo; só as bordas mudaram:
+as funções recebem um contexto `{asServiceRole, auth.me, appUrl}` (antes vinha do SDK da Base44) e
+`asServiceRole` agora é o `DataService` em papel de serviço (`service-client.ts`).
+
+**Endereços** (mantidos para não quebrar webhooks e scripts já configurados):
+`/functions/meta` (webhook da Meta), `/functions/sheetSync` (scripts do Google Sheets),
+`/api/functions/:nome` (chamadas da tela) e `/api/media` (arquivos por link assinado).
+
+**Agendador único** (`src/scheduled.ts`): um Cron Trigger de 5 em 5 min no lugar dos 4 workflows.
+Automações a cada 5 min (só se houver trabalho), planilhas a cada 15, manutenção Meta a cada hora,
+lembretes às 08:00 de Brasília (11:00 UTC), limpeza do login às 05:15 UTC.
+
+### Problemas do sistema atual que a migração corrigiu
+1. `meta` aceitava as ações `automation_tick` e `maintenance` **sem login** (qualquer um com a URL).
+   Agora só o agendador interno as executa.
+2. O navegador escolhia a URL do webhook registrada na Meta (`origin`). Agora é fixa (`APP_URL`).
+3. App Secret e tokens da Meta ficavam em **texto simples** no banco. Agora AES-256-GCM
+   (`src/meta/secrets.ts`), amarrados ao dono do segredo, com a chave `SECRETS_KEY` fora do banco.
+4. O esquema de `ChannelSecret` não aceitava os valores que o agendador gravava (`system`/`lock`);
+   a trava do motor de automações falharia. Corrigido.
+5. `checkAppointmentReminders` deixava qualquer admin rodar para qualquer empresa. Agora só as suas.
+
+### Como foi testado
+- 58 testes portados da Base44 rodam em **dois modos**: banco simulado e banco real
+  (`DataService` + SQLite com as migrações). Isso provou a compatibilidade da camada nova; os
+  ajustes necessários foram só em dados de teste inválidos (campos obrigatórios) e no esquema do lock.
+- `npm test` roda tudo (192 execuções); `npm run e2e:local` sobe o Worker no **workerd** e confere
+  login, cookie, webhook assinado, cifra, RLS, CSRF, mídia e o gatilho agendado (19 verificações).
+- `npm run audit:sql` lista consultas que leem a tabela inteira (custo no D1).
+
+### Custo e desempenho
+- Índices da migração 0004 só onde há leitura repetida: acesso do usuário (toda requisição),
+  agendador (5 em 5 min) e listas "mais recentes". Cada índice custa uma escrita a mais por linha.
+- O agendador faz **1 consulta barata** quando não há automações/execuções/modelos pendentes.
+- Mídia usa R2 **apenas** se existir o binding `MEDIA`; sem bucket nada é gravado e nada é cobrado.
+- **Plano Workers**: o login (PBKDF2, cerca de 80 ms de relógio) e o motor de envio provavelmente
+  excedem os 10 ms de CPU do plano gratuito. O plano Workers Paid (US$ 5/mês) deve ser necessário;
+  medir o tempo de CPU real após a publicação antes de decidir.
+
+## Pendências que dependem de você (não bloqueiam o desenvolvimento)
+
+Nada disso foi feito; nenhuma é urgente para a próxima fase.
+
+1. **Decisão de plano**: aceitar o Workers Paid (US$ 5/mês) ou testar primeiro no gratuito e medir.
+2. **Chaves**: conta no Resend (e-mails) e credenciais OAuth do Google (login). Domínio do app.
+3. **Publicar o Worker** (eu faço, com sua autorização): aplicar migrações 0002-0004 no D1 real, gerar
+   e gravar os segredos (`AUTH_PEPPER`, `SECRETS_KEY`), subir o Worker em `workers.dev`, medir CPU.
+   Guarde uma cópia de `AUTH_PEPPER` e `SECRETS_KEY` em local seguro: sem elas, senhas e tokens
+   dos canais não podem ser recuperados.
+4. **R2** (só quando chegarmos nos uploads): criar o bucket `medhub-files` (privado) e ligar o
+   binding `MEDIA`. Custo: gratuito até 10 GB e 1M/10M operações por mês; sem taxa de saída.
+5. **Testes com a Meta de verdade** (precisam de contas/números reais): clicar em "Configurar
+   webhook" para registrar a URL nova, enviar e receber mensagem em WhatsApp, Instagram e Messenger,
+   aprovar um modelo do WhatsApp e rodar uma automação ao vivo.
+6. **Google Sheets**: o script colado em cada planilha usa a URL antiga; cada um precisa ser
+   atualizado para `/functions/sheetSync` do endereço novo.
+7. **Login com Google e e-mail reais**: testar cadastro com código, "esqueci a senha" e convite.
+8. **Comparação lado a lado** (fase 7): ordenação padrão sem `sort`, limite padrão de 50 e formato
+   das respostas de `delete/updateMany/deleteMany`.

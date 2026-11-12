@@ -6,10 +6,11 @@ import type { Db } from "../db.ts";
 import { DataService } from "../data.ts";
 import { SERVICE } from "../actor.ts";
 import { mediaIntegration, type MediaStore } from "./media.ts";
+import { SecretBox, secretEntity } from "./secrets.ts";
 
 type Rec = Record<string, unknown>;
 
-export function serviceClient(db: Db, media?: { store: MediaStore | null; appUrl: string; secret: string }, opts: { preserve?: boolean } = {}) {
+export function serviceClient(db: Db, media?: { store: MediaStore | null; appUrl: string; secret: string }, opts: { preserve?: boolean; secretsKey?: string } = {}) {
   const svc = new DataService(db);
   const entity = (name: string) => ({
     filter: (query: Rec = {}, sort?: string, limit?: number, skip?: number) => svc.list(SERVICE, name, { query, sort, limit, skip }),
@@ -23,8 +24,14 @@ export function serviceClient(db: Db, media?: { store: MediaStore | null; appUrl
     bulkCreate: (items: Rec[]) => svc.bulkCreate(SERVICE, name, items, { preserve: opts.preserve }),
     bulkUpdate: (items: Rec[]) => svc.bulkUpdate(SERVICE, name, items),
   });
-  const entities = new Proxy({} as Record<string, ReturnType<typeof entity>>, {
-    get: (_t, p) => (typeof p === "string" ? entity(p) : undefined),
+  // Segredos dos canais ficam cifrados no banco quando há chave (sempre, em produção).
+  const box = opts.secretsKey ? new SecretBox(opts.secretsKey) : null;
+  const entities = new Proxy({} as Record<string, any>, {
+    get: (_t, p) => {
+      if (typeof p !== "string") return undefined;
+      const e = entity(p);
+      return box && p === "ChannelSecret" ? secretEntity(e, box) : e;
+    },
   });
   return {
     entities,

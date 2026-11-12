@@ -15,6 +15,7 @@ export type Env = {
   MAIL_FROM?: string; // ex.: "MedHub <nao-responda@exemplo.com.br>"
   // segredos (wrangler secret put ...)
   AUTH_PEPPER?: string;
+  SECRETS_KEY?: string; // chave que cifra os tokens da Meta no banco (≥ 32 caracteres, aleatória)
   RESEND_API_KEY?: string;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
@@ -44,6 +45,8 @@ export const mediaSecret = (env: Env) => `media|${configFor(env).pepper}`;
 // Cliente de serviço (usado também pelo agendador): entidades sem RLS + mídia.
 export function serviceFor(env: Env) {
   const cfg = configFor(env);
-  return serviceClient(env.DB as unknown as Db, { store: mediaStore(env), appUrl: cfg.appUrl, secret: mediaSecret(env) });
+  // Sem SECRETS_KEY os tokens dos canais ficariam em texto simples: falha fechado.
+  if (!env.SECRETS_KEY) throw new Error("SECRETS_KEY não configurada");
+  return serviceClient(env.DB as unknown as Db, { store: mediaStore(env), appUrl: cfg.appUrl, secret: mediaSecret(env) }, { secretsKey: env.SECRETS_KEY });
 }
 

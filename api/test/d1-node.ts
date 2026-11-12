@@ -6,6 +6,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Db, Stmt } from "../src/db.ts";
 
+// Auditoria de custo: com SQL_AUDIT_FILE definido, cada consulta executada é registrada.
+const AUDIT = process.env.SQL_AUDIT_FILE;
+function audit(sql: string, params: unknown[]) {
+  if (AUDIT && /^\s*(SELECT|UPDATE|DELETE)/i.test(sql)) fs.appendFileSync(AUDIT, JSON.stringify({ sql, params }) + "\n");
+}
+
 const migrationsDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "migrations");
 
 class NodeStmt implements Stmt {
@@ -28,12 +34,15 @@ class NodeStmt implements Stmt {
     });
   }
   async all<T>() {
+    audit(this.sql, this.params);
     return { results: this.db.prepare(this.sql).all(...this.args()) as T[] };
   }
   async first<T>() {
+    audit(this.sql, this.params);
     return (this.db.prepare(this.sql).get(...this.args()) as T | undefined) ?? null;
   }
   async run() {
+    audit(this.sql, this.params);
     const r = this.db.prepare(this.sql).run(...this.args());
     return { meta: { changes: Number(r.changes) } };
   }

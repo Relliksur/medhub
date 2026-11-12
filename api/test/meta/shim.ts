@@ -7,10 +7,10 @@ import { fileURLToPath } from "node:url";
 
 export const test = nodeTest;
 export function assert(cond: unknown, msg?: string): asserts cond {
-  assertMod.ok(cond, msg);
+  if (!cond) assertMod.fail(msg ?? "asserção falhou");
 }
 export function assertEquals(actual: unknown, expected: unknown, msg?: string) {
-  assertMod.deepEqual(actual, expected, msg);
+  assertMod.deepEqual(actual, expected, msg as string);
 }
 export async function assertRejects(fn: () => Promise<unknown> | unknown, ...rest: unknown[]) {
   // aceita (fn), (fn, ErrorClass), (fn, ErrorClass, msgIncludes) e (fn, msg)
@@ -24,5 +24,5 @@ export async function assertRejects(fn: () => Promise<unknown> | unknown, ...res
   return thrown;
 }
 export const Deno = {
-  readTextFile: async (p: string | URL) => fs.promises.readFile(p instanceof URL ? fileURLToPath(p) : p, "utf8"),
+  readTextFile: async (p: string | URL) => fs.promises.readFile(typeof p === "string" ? p : fileURLToPath(p as any), "utf8"),
 };
