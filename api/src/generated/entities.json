@@ -2987,6 +2987,12 @@
       "disabled": {
         "kind": "bool"
       },
+      "display_name": {
+        "kind": "text"
+      },
+      "phone": {
+        "kind": "text"
+      },
       "role": {
         "kind": "text",
         "enum": [

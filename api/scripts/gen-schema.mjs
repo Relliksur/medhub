@@ -3,7 +3,7 @@
 //   - api/migrations/0001_init.sql        (esquema do D1)
 //   - api/src/generated/entities.json     (metadados de campos + regras RLS originais)
 //
-// Uso: node api/scripts/gen-schema.mjs
+// Uso: node api/scripts/gen-schema.mjs [--write-sql]
 // Não acessa rede nem a conta Cloudflare: só lê e escreve arquivos locais.
 import fs from "node:fs";
 import path from "node:path";
@@ -59,6 +59,9 @@ const USER_BUILTIN = {
   email: { type: "string", title: "E-mail" },
   full_name: { type: "string", title: "Nome completo" },
   disabled: { type: "boolean", title: "Desativado" },
+  // Campos de perfil que a Base44 guardava em user.data (updateMe).
+  display_name: { type: "string", title: "Nome de exibição" },
+  phone: { type: "string", title: "Telefone" },
 };
 
 function sqlType(p) {
@@ -131,10 +134,14 @@ for (const f of files) {
 
 fs.mkdirSync(path.dirname(outSql), { recursive: true });
 fs.mkdirSync(path.dirname(outMeta), { recursive: true });
-fs.writeFileSync(outSql, sql.join("\n"));
+// A migração 0001 já foi aplicada no D1 real e NUNCA deve ser reescrita por engano:
+// só gravamos o SQL com --write-sql. Mudanças de esquema depois dela entram como
+// migrações novas (0002, 0003...), escritas à mão.
+const writeSql = process.argv.includes("--write-sql");
+if (writeSql) fs.writeFileSync(outSql, sql.join("\n"));
 fs.writeFileSync(outMeta, JSON.stringify(meta, null, 2) + "\n");
 
 const nFields = Object.values(meta).reduce((a, m) => a + Object.keys(m.fields).length, 0);
 console.log(`Entidades: ${files.length} | campos: ${nFields}`);
-console.log(`SQL:  ${path.relative(root, outSql)}`);
+console.log(writeSql ? `SQL:  ${path.relative(root, outSql)}` : "SQL:  (não gravado; use --write-sql)");
 console.log(`Meta: ${path.relative(root, outMeta)}`);
