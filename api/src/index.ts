@@ -1,28 +1,13 @@
-import { Hono } from "hono";
-import entities from "./generated/entities.json";
+import type { Db } from "./db.ts";
+import { createApp } from "./routes.ts";
 
 export type Env = {
   DB: D1Database;
 };
 
-const app = new Hono<{ Bindings: Env }>();
-
-// Saúde do serviço: confere se o banco responde e lista as tabelas esperadas.
-app.get("/api/health", async (c) => {
-  const expected = Object.keys(entities);
-  const { results } = await c.env.DB.prepare(
-    "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name <> 'd1_migrations'",
-  ).all<{ name: string }>();
-  const present = new Set(results.map((r) => r.name));
-  const missing = expected.filter((n) => !present.has(n));
-  return c.json({
-    ok: missing.length === 0,
-    service: "medhub-api",
-    entities: expected.length,
-    missing,
-  });
+// FASE 2: a autenticação (fase 3) ainda não existe, então toda rota de dados responde 401.
+// Isso é proposital: nenhum dado fica acessível antes de o login estar pronto e testado.
+export default createApp<Env>({
+  db: (env) => env.DB as unknown as Db,
+  authenticate: async () => null,
 });
-
-app.notFound((c) => c.json({ error: "not_found" }, 404));
-
-export default app;

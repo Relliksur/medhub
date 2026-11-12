@@ -1,0 +1,86 @@
+// Rotas HTTP da API de dados. Espelham os métodos do SDK da Base44:
+//   POST /api/entities/:entidade/:operacao   (corpo JSON)
+// A autenticação é injetada (`authenticate`): quem devolve o Actor é a camada de login
+// (fase 3). O papel de serviço nunca sai de uma requisição.
+import { Hono, type Context } from "hono";
+import type { Db } from "./db.ts";
+import type { Actor } from "./actor.ts";
+import { DataService } from "./data.ts";
+import { META } from "./meta.ts";
+import { HttpError } from "./errors.ts";
+
+export interface Deps<E extends object> {
+  db: (env: E) => Db;
+  authenticate: (c: Context<{ Bindings: E }>) => Promise<Actor | null>;
+}
+
+const MAX_BODY = 6 * 1024 * 1024;
+
+export function createApp<E extends object>(deps: Deps<E>) {
+  const app = new Hono<{ Bindings: E }>();
+
+  app.onError((err, c) => {
+    if (err instanceof HttpError) return c.json({ error: err.code, message: err.message }, err.status as 400);
+    console.error("erro inesperado:", err);
+    return c.json({ error: "internal", message: "Erro interno" }, 500);
+  });
+
+  // Saúde do serviço: confere se o banco responde e se todas as tabelas esperadas existem.
+  app.get("/api/health", async (c) => {
+    const db = deps.db(c.env);
+    const expected = Object.keys(META);
+    const { results } = await db
+      .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name <> 'd1_migrations'")
+      .all<{ name: string }>();
+    const present = new Set(results.map((r) => r.name));
+    const missing = expected.filter((n) => !present.has(n));
+    return c.json({ ok: missing.length === 0, service: "medhub-api", entities: expected.length, missing });
+  });
+
+  app.post("/api/entities/:entity/:op", async (c) => {
+    const actor = await deps.authenticate(c);
+    if (!actor) throw new HttpError(401, "unauthenticated", "Faça login para continuar");
+
+    // exige JSON (barra formulários cross-site) e limita o tamanho
+    if (!(c.req.header("content-type") ?? "").toLowerCase().startsWith("application/json")) {
+      throw new HttpError(415, "json_required", "Content-Type deve ser application/json");
+    }
+    if (Number(c.req.header("content-length") ?? 0) > MAX_BODY) throw new HttpError(413, "too_large", "Corpo grande demais");
+    let body: Record<string, any>;
+    try {
+      body = (await c.req.json()) ?? {};
+    } catch {
+      throw new HttpError(400, "invalid_json", "JSON inválido");
+    }
+    if (typeof body !== "object" || Array.isArray(body)) throw new HttpError(400, "invalid_json", "Corpo precisa ser um objeto");
+
+    const svc = new DataService(deps.db(c.env));
+    const entity = c.req.param("entity");
+    switch (c.req.param("op")) {
+      case "list":
+      case "filter":
+        return c.json(await svc.list(actor, entity, body));
+      case "get":
+        return c.json(await svc.get(actor, entity, String(body.id ?? "")));
+      case "create":
+        return c.json(await svc.create(actor, entity, body.data ?? {}));
+      case "update":
+        return c.json(await svc.update(actor, entity, String(body.id ?? ""), body.data ?? {}));
+      case "delete":
+        return c.json(await svc.remove(actor, entity, String(body.id ?? "")));
+      case "bulkCreate":
+        return c.json(await svc.bulkCreate(actor, entity, body.items));
+      case "bulkUpdate":
+        return c.json(await svc.bulkUpdate(actor, entity, body.items));
+      case "updateMany":
+        return c.json(await svc.updateMany(actor, entity, body.query, body.data ?? {}));
+      case "deleteMany":
+        return c.json(await svc.deleteMany(actor, entity, body.query));
+      default:
+        throw new HttpError(404, "unknown_op", "Operação desconhecida");
+    }
+  });
+
+  app.notFound((c) => c.json({ error: "not_found" }, 404));
+  return app;
+}

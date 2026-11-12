@@ -21,3 +21,8 @@ npm run typecheck
 ## Convenções do esquema
 `id` TEXT · datas em ISO-8601 (TEXT) · boolean 0/1 · array/object em JSON (TEXT) ·
 colunas `id, created_date, updated_date, created_by` em toda tabela (como na Base44).
+
+## Fase 2 — API de dados (local)
+- `src/rls.ts` (regras), `src/query.ts` (consultas), `src/data.ts` (CRUD), `src/guards.ts`, `src/access.ts`, `src/routes.ts`.
+- `npm test` roda 27 testes (`node:test` + `node:sqlite`, mesmas migrações do D1). Detalhes e decisões: `../docs/MIGRACAO_CLOUDFLARE.md`.
+- Toda rota de dados responde 401 até a fase 3 (login) existir.
