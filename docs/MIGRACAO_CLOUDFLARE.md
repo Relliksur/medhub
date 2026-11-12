@@ -11,7 +11,7 @@ intactos até a virada.
 | 0 Preparação | Feita. Git iniciado, tag `baseline-base44` = código exatamente como veio da Base44 |
 | 1 Base | D1 `medhub-db` (ENAM, id `12e2bbc6-…`) criado, 29 tabelas + 117 índices aplicados. **R2 pendente** (usuário precisa ativar no painel). Domínio ainda não definido |
 | 2 API de dados | Feita (local, 27 testes). Todas as rotas respondem 401 até existir login |
-| 3 Autenticação | Não iniciada |
+| 3 Autenticação | Feita (local, 60 testes; login real verificado no runtime do Cloudflare). **Falta**: publicar o Worker, definir segredos, chave do Resend e credenciais do Google |
 | 4–8 | Não iniciadas |
 
 Nada em produção mudou: o sistema na Base44 continua sendo o oficial.
@@ -64,8 +64,32 @@ Nada em produção mudou: o sistema na Base44 continua sendo o oficial.
 - Papel (`User.role`) de quem se cadastra sozinho: o RLS depende dele (admin da holding).
   Importar os papéis reais dos usuários na migração de dados.
 
-## Próximo passo (fase 3 — autenticação)
+## Autenticação (fase 3)
 
-Login e-mail/senha, Google, código por e-mail (OTP), MFA, redefinição de senha, convites e
-sessão em cookie `HttpOnly`/`SameSite`. Senhas da Base44 **não** migram: primeiro acesso por
-Google ou "esqueci a senha".
+Módulo próprio, pequeno e testado (`src/auth.ts`, `src/auth-routes.ts`, `src/google.ts`, `src/crypto.ts`):
+
+- **Cadastro**: e-mail + senha → código de 6 dígitos por e-mail (10 min, 5 tentativas). Nada é gravado antes de o código ser confirmado.
+- **Login**: e-mail/senha; **2º fator por e-mail** opcional (`MFA_POLICY=required`), vale também para o Google.
+- **Google**: fluxo OAuth com PKCE + state + nonce; o id_token é verificado (assinatura RS256, emissor, público, validade, e-mail verificado).
+- **Esqueci a senha / convite**: link de uso único (1 h / 7 dias). O convite reaproveita a tela de redefinir senha que já existe no front. Redefinir derruba todas as sessões.
+- **Sessão**: cookie `medhub_session` `HttpOnly` + `SameSite=Lax` (+ `Secure` em https); no banco só o SHA-256 do token. O token nunca aparece em corpo de resposta nem fica acessível ao JavaScript da página.
+- **CSRF**: exige JSON, confere `Origin`/`Sec-Fetch-Site`.
+- **Senhas**: PBKDF2-SHA256 100.000 iterações (máximo do Workers) + sal por senha + **pepper** (segredo do servidor, fora do banco). É mais fraco que Argon2/scrypt; o pepper compensa em caso de vazamento do banco. Hash antigo é regravado no login se o custo mudar.
+- **Anti-abuso**: limite por e-mail (8/15 min) e por IP (60/15 min) no login, por e-mail e IP nos envios de e-mail; sem enumeração de contas (respostas iguais para e-mail existente ou não; tempo equalizado com hash fictício).
+- **Papéis**: cadastro por conta própria = `user`. Convite só por admin/master e nunca concede `master`. O papel só é definido para conta NOVA.
+
+Variáveis (`wrangler.jsonc`): `APP_URL`, `MFA_POLICY`, `ALLOW_SIGNUP`. Segredos (`wrangler secret put`): `AUTH_PEPPER` (aleatório, ≥ 24 caracteres), `RESEND_API_KEY`, `MAIL_FROM` (variável), `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
+Sem `AUTH_PEPPER` o servidor recusa tudo (falha fechado).
+
+### Para publicar (ainda NÃO feito)
+1. Aplicar as migrações 0002 e 0003 no D1 real.
+2. Gerar e gravar o `AUTH_PEPPER`; configurar Resend e Google.
+3. Publicar o Worker e conferir o **tempo de CPU** do login (PBKDF2). O plano gratuito limita a 10 ms de CPU por requisição; se estourar, será preciso o plano Workers Paid (US$ 5/mês).
+
+### Custo e eficiência
+- D1: login/cadastro fazem poucas escritas; `last_seen` da sessão só é gravado a cada 10 min; um cron diário limpa o que venceu.
+- Nenhum recurso novo foi criado na conta (R2 está habilitado, mas **sem buckets**).
+- Resend: plano gratuito cobre uso pequeno (confirmar limites vigentes antes de contratar).
+
+## Próximo passo (fase 4)
+Portar as funções `meta` (WhatsApp/Instagram/Messenger + automações) e `sheetSync`, trocar os 4 workflows por Cron Triggers, arquivos no R2 (só então criar o bucket) e criptografar os tokens dos canais.

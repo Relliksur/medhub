@@ -7,11 +7,17 @@ import type { Db } from "./db.ts";
 import type { Actor } from "./actor.ts";
 import { DataService } from "./data.ts";
 import { META } from "./meta.ts";
-import { HttpError } from "./errors.ts";
+import { HttpError, RateLimitError } from "./errors.ts";
+import type { AuthService } from "./auth.ts";
+import { SESSION_COOKIE, csrfGuard, mountAuth } from "./auth-routes.ts";
+import { getCookie } from "hono/cookie";
 
 export interface Deps<E extends object> {
   db: (env: E) => Db;
-  authenticate: (c: Context<{ Bindings: E }>) => Promise<Actor | null>;
+  // Serviço de autenticação. Com ele, as rotas /api/auth/* existem e, se `authenticate`
+  // não for informado, o ator vem do cookie de sessão.
+  auth?: (env: E) => AuthService;
+  authenticate?: (c: Context<{ Bindings: E }>) => Promise<Actor | null>;
 }
 
 const MAX_BODY = 6 * 1024 * 1024;
@@ -19,7 +25,18 @@ const MAX_BODY = 6 * 1024 * 1024;
 export function createApp<E extends object>(deps: Deps<E>) {
   const app = new Hono<{ Bindings: E }>();
 
+  const authenticate = async (c: Context<{ Bindings: E }>): Promise<Actor | null> => {
+    if (deps.authenticate) return deps.authenticate(c);
+    if (!deps.auth) return null;
+    const user = await deps.auth(c.env).userForSession(getCookie(c, SESSION_COOKIE));
+    return user ? { user } : null;
+  };
+
   app.onError((err, c) => {
+    if (err instanceof RateLimitError) {
+      c.header("Retry-After", String(err.retryAfter));
+      return c.json({ error: err.code, message: err.message }, 429);
+    }
     if (err instanceof HttpError) return c.json({ error: err.code, message: err.message }, err.status as 400);
     console.error("erro inesperado:", err);
     return c.json({ error: "internal", message: "Erro interno" }, 500);
@@ -37,8 +54,11 @@ export function createApp<E extends object>(deps: Deps<E>) {
     return c.json({ ok: missing.length === 0, service: "medhub-api", entities: expected.length, missing });
   });
 
+  if (deps.auth) mountAuth(app, (c) => deps.auth!((c as Context<{ Bindings: E }>).env));
+
   app.post("/api/entities/:entity/:op", async (c) => {
-    const actor = await deps.authenticate(c);
+    csrfGuard(c);
+    const actor = await authenticate(c);
     if (!actor) throw new HttpError(401, "unauthenticated", "Faça login para continuar");
 
     // exige JSON (barra formulários cross-site) e limita o tamanho

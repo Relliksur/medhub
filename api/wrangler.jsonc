@@ -1,13 +1,22 @@
 // Configuração do Worker da API do MedHub (migração Base44 -> Cloudflare).
 // FASE 1: banco D1 `medhub-db` criado na conta (região ENAM). `wrangler dev` continua
 // usando um D1 simulado local em .wrangler/; use --remote para falar com o banco real.
-// R2 (arquivos) ainda não ativado na conta: entra quando o usuário habilitar no painel.
+// R2 já está habilitado na conta, mas NENHUM bucket foi criado: só entra na fase de uploads (custo).
 {
   "name": "medhub-api",
   "main": "src/index.ts",
   "compatibility_date": "2026-10-01",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
+  // Variáveis públicas. Segredos NÃO ficam aqui: AUTH_PEPPER, RESEND_API_KEY, GOOGLE_CLIENT_ID,
+  // GOOGLE_CLIENT_SECRET entram com `wrangler secret put`.
+  "vars": {
+    "APP_URL": "http://127.0.0.1:8787",
+    "MFA_POLICY": "off",
+    "ALLOW_SIGNUP": "true"
+  },
+  // Limpeza diária de sessões/códigos vencidos (1 execução por dia: custo desprezível).
+  "triggers": { "crons": ["17 5 * * *"] },
   "d1_databases": [
     {
       "binding": "DB",
