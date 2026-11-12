@@ -139,5 +139,6 @@ export function buildOrder(entity: string, sort: unknown): string {
     if (kindOf(entity, col) === "json") throw qErr("sort_json_field", `Não é possível ordenar por "${col}"`);
     return `${quoteId(col)} ${desc ? "DESC" : "ASC"}`;
   });
-  return [...out, `"id" ASC`].join(", "); // desempate estável
+  // desempate estável pela ordem de inserção (rowid), na mesma direção da 1ª chave
+  return [...out, `rowid ${items[0].startsWith("-") ? "DESC" : "ASC"}`].join(", ");
 }

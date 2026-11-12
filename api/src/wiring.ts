@@ -1,0 +1,49 @@
+import type { Db } from "./db.ts";
+import { AuthService, type AuthConfig } from "./auth.ts";
+import { ResendMailer, UnconfiguredMailer } from "./mailer.ts";
+import { R2MediaStore, type MediaStore } from "./meta/media.ts";
+import { serviceClient } from "./meta/service-client.ts";
+
+export type Env = {
+  DB: D1Database;
+  // Bucket R2 de mídia. OPCIONAL e só existe depois que o bucket for criado (custo).
+  MEDIA?: R2Bucket;
+  // variáveis (wrangler.jsonc)
+  APP_URL?: string; // endereço público do app, ex.: https://app.exemplo.com.br
+  MFA_POLICY?: string; // "required" liga o 2º fator por e-mail
+  ALLOW_SIGNUP?: string; // "false" fecha o cadastro por conta própria
+  MAIL_FROM?: string; // ex.: "MedHub <nao-responda@exemplo.com.br>"
+  // segredos (wrangler secret put ...)
+  AUTH_PEPPER?: string;
+  RESEND_API_KEY?: string;
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
+};
+
+export function configFor(env: Env): AuthConfig {
+  // Sem o pepper não há como proteger as senhas: falha fechado em vez de seguir sem segredo.
+  if (!env.AUTH_PEPPER || env.AUTH_PEPPER.length < 24) throw new Error("AUTH_PEPPER não configurado");
+  if (!env.APP_URL) throw new Error("APP_URL não configurado");
+  return {
+    pepper: env.AUTH_PEPPER,
+    appUrl: env.APP_URL.replace(/\/+$/, ""),
+    mfaPolicy: env.MFA_POLICY === "required" ? "required" : "off",
+    allowSignup: env.ALLOW_SIGNUP !== "false",
+    ...(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET ? { google: { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET } } : {}),
+  };
+}
+
+export function authFor(env: Env): AuthService {
+  const mailer = env.RESEND_API_KEY && env.MAIL_FROM ? new ResendMailer(env.RESEND_API_KEY, env.MAIL_FROM) : new UnconfiguredMailer();
+  return new AuthService(env.DB as unknown as Db, mailer, configFor(env));
+}
+
+export const mediaStore = (env: Env): MediaStore | null => (env.MEDIA ? new R2MediaStore(env.MEDIA) : null);
+export const mediaSecret = (env: Env) => `media|${configFor(env).pepper}`;
+
+// Cliente de serviço (usado também pelo agendador): entidades sem RLS + mídia.
+export function serviceFor(env: Env) {
+  const cfg = configFor(env);
+  return serviceClient(env.DB as unknown as Db, { store: mediaStore(env), appUrl: cfg.appUrl, secret: mediaSecret(env) });
+}
+

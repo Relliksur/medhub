@@ -11,6 +11,7 @@ import { HttpError, RateLimitError } from "./errors.ts";
 import type { AuthService } from "./auth.ts";
 import { SESSION_COOKIE, csrfGuard, mountAuth } from "./auth-routes.ts";
 import { getCookie } from "hono/cookie";
+import { mountFunctions, type FunctionsDeps } from "./meta/routes.ts";
 
 export interface Deps<E extends object> {
   db: (env: E) => Db;
@@ -18,6 +19,8 @@ export interface Deps<E extends object> {
   // não for informado, o ator vem do cookie de sessão.
   auth?: (env: E) => AuthService;
   authenticate?: (c: Context<{ Bindings: E }>) => Promise<Actor | null>;
+  // Funções portadas da Base44 (webhook da Meta, planilhas, lembretes, mídia).
+  functions?: FunctionsDeps;
 }
 
 const MAX_BODY = 6 * 1024 * 1024;
@@ -54,6 +57,7 @@ export function createApp<E extends object>(deps: Deps<E>) {
     return c.json({ ok: missing.length === 0, service: "medhub-api", entities: expected.length, missing });
   });
 
+  if (deps.functions) mountFunctions(app, deps.functions);
   if (deps.auth) mountAuth(app, (c) => deps.auth!((c as Context<{ Bindings: E }>).env));
 
   app.post("/api/entities/:entity/:op", async (c) => {
