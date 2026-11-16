@@ -1,0 +1,119 @@
+{
+  "name": "AgendaEvent",
+  "type": "object",
+  "properties": {
+    "clinic_id": {
+      "type": "string",
+      "title": "Clínica"
+    },
+    "date": {
+      "type": "string",
+      "title": "Data"
+    },
+    "time": {
+      "type": "string",
+      "title": "Hora"
+    },
+    "end_time": {
+      "type": "string",
+      "title": "Fim"
+    },
+    "owner": {
+      "type": "string",
+      "title": "Agenda (dono)"
+    },
+    "kind": {
+      "type": "string",
+      "title": "Tipo"
+    },
+    "title": {
+      "type": "string",
+      "title": "Título"
+    },
+    "status": {
+      "type": "string",
+      "title": "Situação"
+    },
+    "lead_id": {
+      "type": "string",
+      "title": "Lead"
+    },
+    "proposal": {
+      "type": "object",
+      "title": "Proposta de mudança"
+    },
+    "notes": {
+      "type": "string",
+      "title": "Notas"
+    },
+    "event_origin": {
+      "type": "string",
+      "title": "Origem do evento"
+    },
+    "synced_at": {
+      "type": "string",
+      "title": "Sincronizado em"
+    }
+  },
+  "required": [
+    "clinic_id"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    }
+  }
+}

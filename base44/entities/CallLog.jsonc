@@ -1,0 +1,131 @@
+{
+  "name": "CallLog",
+  "type": "object",
+  "properties": {
+    "clinic_id": {
+      "type": "string",
+      "title": "Clínica"
+    },
+    "queue_key": {
+      "type": "string",
+      "title": "Item da fila"
+    },
+    "name": {
+      "type": "string",
+      "title": "Nome"
+    },
+    "wa": {
+      "type": "string",
+      "title": "WhatsApp"
+    },
+    "origin": {
+      "type": "string",
+      "title": "Origem"
+    },
+    "date": {
+      "type": "string",
+      "title": "Data"
+    },
+    "time": {
+      "type": "string",
+      "title": "Hora"
+    },
+    "block": {
+      "type": "string",
+      "title": "Bloco"
+    },
+    "channel": {
+      "type": "string",
+      "title": "Canal"
+    },
+    "result": {
+      "type": "string",
+      "title": "Resultado"
+    },
+    "outcome": {
+      "type": "string",
+      "title": "Desfecho"
+    },
+    "note": {
+      "type": "string",
+      "title": "Nota"
+    },
+    "follow_pending": {
+      "type": "boolean",
+      "title": "Follow pendente"
+    },
+    "follow_sent": {
+      "type": "boolean",
+      "title": "Follow enviado"
+    },
+    "follow_sent_at": {
+      "type": "string",
+      "title": "Follow enviado em"
+    },
+    "by_who": {
+      "type": "string",
+      "title": "Por"
+    }
+  },
+  "required": [
+    "clinic_id"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -29,7 +29,7 @@ const state = path.join(root, ".wrangler", "state");
 fs.rmSync(state, { recursive: true, force: true });
 fs.writeFileSync(devVars, `AUTH_PEPPER=${PEPPER}\nSECRETS_KEY=${SECRETS_KEY}\nAPP_URL=${BASE}\nMFA_POLICY=off\nALLOW_SIGNUP=true\n`);
 let r = wrangler(["d1", "migrations", "apply", "medhub-db", "--local"]);
-check("migrações 0001-0005 aplicadas", r.status === 0 && /0004_indexes\.sql/.test(r.stdout), r.stdout + r.stderr);
+check("migrações 0001-0007 aplicadas", r.status === 0 && /0004_indexes\.sql/.test(r.stdout), r.stdout + r.stderr);
 
 const box = new SecretBox(SECRETS_KEY);
 const esc = (s) => String(s).replace(/'/g, "''");
@@ -81,7 +81,7 @@ const json = async (res) => { try { return await res.json(); } catch { return nu
 try {
   // saúde e esquema
   const health = await json(await call("GET", "/api/health"));
-  check("saúde: 29 tabelas presentes", health?.ok === true && health.entities === 29, JSON.stringify(health));
+  check("saúde: 37 tabelas presentes", health?.ok === true && health.entities === 37, JSON.stringify(health));
 
   // login (PBKDF2 no workerd) e cookie
   check("login com senha errada é recusado", (await call("POST", "/api/auth/login", { email: "admin@e2e.test", password: "errada-1234" })).status === 401);

@@ -1,0 +1,289 @@
+{
+  "name": "ProspectLead",
+  "type": "object",
+  "properties": {
+    "clinic_id": {
+      "type": "string",
+      "title": "Clínica"
+    },
+    "handle": {
+      "type": "string",
+      "title": "Instagram (@, sem arroba)"
+    },
+    "name": {
+      "type": "string",
+      "title": "Primeiro nome"
+    },
+    "full_name": {
+      "type": "string",
+      "title": "Nome completo"
+    },
+    "specialty": {
+      "type": "string",
+      "title": "Especialidade"
+    },
+    "area": {
+      "type": "string",
+      "title": "Área"
+    },
+    "city": {
+      "type": "string",
+      "title": "Cidade"
+    },
+    "phase": {
+      "type": "string",
+      "title": "Fase (Instagram)"
+    },
+    "icp": {
+      "type": "string",
+      "title": "ICP"
+    },
+    "source_type": {
+      "type": "string",
+      "title": "Origem (tipo)"
+    },
+    "source_detail": {
+      "type": "string",
+      "title": "Origem (detalhe)"
+    },
+    "approach": {
+      "type": "string",
+      "title": "Abordagem"
+    },
+    "accounts": {
+      "type": "array",
+      "items": {},
+      "title": "Contas do Instagram"
+    },
+    "validated_at": {
+      "type": "string",
+      "title": "Validado em"
+    },
+    "whatsapp": {
+      "type": "string",
+      "title": "WhatsApp (wa.me)"
+    },
+    "notes": {
+      "type": "string",
+      "title": "Notas"
+    },
+    "next_action": {
+      "type": "string",
+      "title": "Próxima ação"
+    },
+    "next_date": {
+      "type": "string",
+      "title": "Próxima data"
+    },
+    "last_interaction": {
+      "type": "string",
+      "title": "Última interação"
+    },
+    "stopped_at": {
+      "type": "string",
+      "title": "Parou em"
+    },
+    "dm_title": {
+      "type": "string",
+      "title": "Título no direct"
+    },
+    "evidence": {
+      "type": "string",
+      "title": "Evidência"
+    },
+    "followers": {
+      "type": "number",
+      "title": "Seguidores"
+    },
+    "hooks": {
+      "type": "string",
+      "title": "Ganchos"
+    },
+    "proposed_message": {
+      "type": "string",
+      "title": "Mensagem proposta"
+    },
+    "ex_student": {
+      "type": "boolean",
+      "title": "Ex-aluno"
+    },
+    "mentee_note": {
+      "type": "string",
+      "title": "Mentorado (nota)"
+    },
+    "duplicate_of": {
+      "type": "string",
+      "title": "Duplicado de"
+    },
+    "reason": {
+      "type": "string",
+      "title": "Motivo"
+    },
+    "ig_informed": {
+      "type": "string",
+      "title": "Instagram informado"
+    },
+    "contact_id": {
+      "type": "string",
+      "title": "Contato no CRM"
+    },
+    "last_out_date": {
+      "type": "string",
+      "title": "Última mensagem nossa (data)"
+    },
+    "last_in_date": {
+      "type": "string",
+      "title": "Última resposta dele (data)"
+    },
+    "touch_count": {
+      "type": "number",
+      "title": "Qtde de toques"
+    },
+    "sdr_stage": {
+      "type": "string",
+      "title": "SDR · etapa"
+    },
+    "sdr_origin": {
+      "type": "string",
+      "title": "SDR · origem"
+    },
+    "sdr_score": {
+      "type": "string",
+      "title": "SDR · score"
+    },
+    "sdr_closer": {
+      "type": "string",
+      "title": "SDR · closer"
+    },
+    "sdr_product": {
+      "type": "string",
+      "title": "SDR · produto"
+    },
+    "sdr_phone": {
+      "type": "string",
+      "title": "SDR · telefone"
+    },
+    "sdr_entry_date": {
+      "type": "string",
+      "title": "SDR · entrada"
+    },
+    "sdr_cadence_start": {
+      "type": "string",
+      "title": "SDR · início da cadência"
+    },
+    "sdr_step": {
+      "type": "number",
+      "title": "SDR · passo da cadência"
+    },
+    "sdr_waiting": {
+      "type": "boolean",
+      "title": "SDR · aguardando resposta"
+    },
+    "sdr_next_action": {
+      "type": "string",
+      "title": "SDR · próxima ação"
+    },
+    "sdr_next_date": {
+      "type": "string",
+      "title": "SDR · próxima data"
+    },
+    "sdr_last_speaker": {
+      "type": "string",
+      "title": "SDR · última fala (quem)"
+    },
+    "sdr_last_speech_date": {
+      "type": "string",
+      "title": "SDR · última fala (data)"
+    },
+    "sdr_meeting_date": {
+      "type": "string",
+      "title": "SDR · reunião (data)"
+    },
+    "sdr_meeting": {
+      "type": "object",
+      "title": "SDR · reunião"
+    },
+    "sdr_form": {
+      "type": "object",
+      "title": "SDR · formulário"
+    },
+    "sdr_qualification": {
+      "type": "object",
+      "title": "SDR · qualificação"
+    },
+    "sdr_labels": {
+      "type": "array",
+      "items": {},
+      "title": "SDR · etiquetas"
+    },
+    "sdr_notes": {
+      "type": "string",
+      "title": "SDR · notas"
+    },
+    "sdr_extra": {
+      "type": "object",
+      "title": "SDR · outros"
+    }
+  },
+  "required": [
+    "clinic_id"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    }
+  }
+}

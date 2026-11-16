@@ -98,6 +98,111 @@
       }
     }
   },
+  "AgendaEvent": {
+    "fields": {
+      "clinic_id": {
+        "kind": "text",
+        "required": true
+      },
+      "date": {
+        "kind": "text"
+      },
+      "time": {
+        "kind": "text"
+      },
+      "end_time": {
+        "kind": "text"
+      },
+      "owner": {
+        "kind": "text"
+      },
+      "kind": {
+        "kind": "text"
+      },
+      "title": {
+        "kind": "text"
+      },
+      "status": {
+        "kind": "text"
+      },
+      "lead_id": {
+        "kind": "text"
+      },
+      "proposal": {
+        "kind": "json"
+      },
+      "notes": {
+        "kind": "text"
+      },
+      "event_origin": {
+        "kind": "text"
+      },
+      "synced_at": {
+        "kind": "text"
+      }
+    },
+    "required": [
+      "clinic_id"
+    ],
+    "rls": {
+      "read": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "create": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "update": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      }
+    }
+  },
   "Appointment": {
     "fields": {
       "clinic_id": {
@@ -411,6 +516,243 @@
       "create": false,
       "update": false,
       "delete": false
+    }
+  },
+  "CallLog": {
+    "fields": {
+      "clinic_id": {
+        "kind": "text",
+        "required": true
+      },
+      "queue_key": {
+        "kind": "text"
+      },
+      "name": {
+        "kind": "text"
+      },
+      "wa": {
+        "kind": "text"
+      },
+      "origin": {
+        "kind": "text"
+      },
+      "date": {
+        "kind": "text"
+      },
+      "time": {
+        "kind": "text"
+      },
+      "block": {
+        "kind": "text"
+      },
+      "channel": {
+        "kind": "text"
+      },
+      "result": {
+        "kind": "text"
+      },
+      "outcome": {
+        "kind": "text"
+      },
+      "note": {
+        "kind": "text"
+      },
+      "follow_pending": {
+        "kind": "bool"
+      },
+      "follow_sent": {
+        "kind": "bool"
+      },
+      "follow_sent_at": {
+        "kind": "text"
+      },
+      "by_who": {
+        "kind": "text"
+      }
+    },
+    "required": [
+      "clinic_id"
+    ],
+    "rls": {
+      "read": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "create": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "update": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "CallQueueItem": {
+    "fields": {
+      "clinic_id": {
+        "kind": "text",
+        "required": true
+      },
+      "lead_id": {
+        "kind": "text"
+      },
+      "name": {
+        "kind": "text"
+      },
+      "wa": {
+        "kind": "text"
+      },
+      "tel": {
+        "kind": "text"
+      },
+      "origin": {
+        "kind": "text"
+      },
+      "closer": {
+        "kind": "text"
+      },
+      "priority": {
+        "kind": "number"
+      },
+      "status": {
+        "kind": "text"
+      },
+      "reason": {
+        "kind": "text"
+      },
+      "next_date": {
+        "kind": "text"
+      },
+      "next_block": {
+        "kind": "text"
+      },
+      "attempts": {
+        "kind": "number"
+      },
+      "blocks": {
+        "kind": "json"
+      },
+      "last": {
+        "kind": "json"
+      },
+      "position": {
+        "kind": "number"
+      },
+      "info": {
+        "kind": "text"
+      },
+      "msg": {
+        "kind": "text"
+      },
+      "script": {
+        "kind": "json"
+      }
+    },
+    "required": [
+      "clinic_id"
+    ],
+    "rls": {
+      "read": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "create": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "update": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      }
     }
   },
   "Campaign": {
@@ -1098,6 +1440,89 @@
         "$or": [
           {
             "data.holding_id": "{{user.data.holding_id}}"
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "DayLog": {
+    "fields": {
+      "clinic_id": {
+        "kind": "text",
+        "required": true
+      },
+      "day": {
+        "kind": "text",
+        "required": true
+      },
+      "kind": {
+        "kind": "text"
+      },
+      "title": {
+        "kind": "text"
+      },
+      "payload": {
+        "kind": "json"
+      }
+    },
+    "required": [
+      "clinic_id",
+      "day"
+    ],
+    "rls": {
+      "read": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "create": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "update": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
           },
           {
             "user_condition": {
@@ -2095,6 +2520,520 @@
           },
           {
             "data.holding_id": "{{user.data.holding_id}}"
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "ProspectAnchor": {
+    "fields": {
+      "clinic_id": {
+        "kind": "text",
+        "required": true
+      },
+      "source": {
+        "kind": "text"
+      },
+      "kind": {
+        "kind": "text"
+      },
+      "last_dig": {
+        "kind": "text"
+      },
+      "progress": {
+        "kind": "text"
+      },
+      "leads_generated": {
+        "kind": "number"
+      },
+      "notes": {
+        "kind": "text"
+      },
+      "gender": {
+        "kind": "text"
+      },
+      "cite_name": {
+        "kind": "text"
+      }
+    },
+    "required": [
+      "clinic_id"
+    ],
+    "rls": {
+      "read": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "create": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "update": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "ProspectLead": {
+    "fields": {
+      "clinic_id": {
+        "kind": "text",
+        "required": true
+      },
+      "handle": {
+        "kind": "text"
+      },
+      "name": {
+        "kind": "text"
+      },
+      "full_name": {
+        "kind": "text"
+      },
+      "specialty": {
+        "kind": "text"
+      },
+      "area": {
+        "kind": "text"
+      },
+      "city": {
+        "kind": "text"
+      },
+      "phase": {
+        "kind": "text"
+      },
+      "icp": {
+        "kind": "text"
+      },
+      "source_type": {
+        "kind": "text"
+      },
+      "source_detail": {
+        "kind": "text"
+      },
+      "approach": {
+        "kind": "text"
+      },
+      "accounts": {
+        "kind": "json"
+      },
+      "validated_at": {
+        "kind": "text"
+      },
+      "whatsapp": {
+        "kind": "text"
+      },
+      "notes": {
+        "kind": "text"
+      },
+      "next_action": {
+        "kind": "text"
+      },
+      "next_date": {
+        "kind": "text"
+      },
+      "last_interaction": {
+        "kind": "text"
+      },
+      "stopped_at": {
+        "kind": "text"
+      },
+      "dm_title": {
+        "kind": "text"
+      },
+      "evidence": {
+        "kind": "text"
+      },
+      "followers": {
+        "kind": "number"
+      },
+      "hooks": {
+        "kind": "text"
+      },
+      "proposed_message": {
+        "kind": "text"
+      },
+      "ex_student": {
+        "kind": "bool"
+      },
+      "mentee_note": {
+        "kind": "text"
+      },
+      "duplicate_of": {
+        "kind": "text"
+      },
+      "reason": {
+        "kind": "text"
+      },
+      "ig_informed": {
+        "kind": "text"
+      },
+      "contact_id": {
+        "kind": "text"
+      },
+      "last_out_date": {
+        "kind": "text"
+      },
+      "last_in_date": {
+        "kind": "text"
+      },
+      "touch_count": {
+        "kind": "number"
+      },
+      "sdr_stage": {
+        "kind": "text"
+      },
+      "sdr_origin": {
+        "kind": "text"
+      },
+      "sdr_score": {
+        "kind": "text"
+      },
+      "sdr_closer": {
+        "kind": "text"
+      },
+      "sdr_product": {
+        "kind": "text"
+      },
+      "sdr_phone": {
+        "kind": "text"
+      },
+      "sdr_entry_date": {
+        "kind": "text"
+      },
+      "sdr_cadence_start": {
+        "kind": "text"
+      },
+      "sdr_step": {
+        "kind": "number"
+      },
+      "sdr_waiting": {
+        "kind": "bool"
+      },
+      "sdr_next_action": {
+        "kind": "text"
+      },
+      "sdr_next_date": {
+        "kind": "text"
+      },
+      "sdr_last_speaker": {
+        "kind": "text"
+      },
+      "sdr_last_speech_date": {
+        "kind": "text"
+      },
+      "sdr_meeting_date": {
+        "kind": "text"
+      },
+      "sdr_meeting": {
+        "kind": "json"
+      },
+      "sdr_form": {
+        "kind": "json"
+      },
+      "sdr_qualification": {
+        "kind": "json"
+      },
+      "sdr_labels": {
+        "kind": "json"
+      },
+      "sdr_notes": {
+        "kind": "text"
+      },
+      "sdr_extra": {
+        "kind": "json"
+      }
+    },
+    "required": [
+      "clinic_id"
+    ],
+    "rls": {
+      "read": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "create": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "update": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "ProspectMentee": {
+    "fields": {
+      "clinic_id": {
+        "kind": "text",
+        "required": true
+      },
+      "name": {
+        "kind": "text"
+      },
+      "product": {
+        "kind": "text"
+      },
+      "instagram": {
+        "kind": "text"
+      },
+      "specialty": {
+        "kind": "text"
+      },
+      "source": {
+        "kind": "text"
+      },
+      "status": {
+        "kind": "text"
+      },
+      "notes": {
+        "kind": "text"
+      }
+    },
+    "required": [
+      "clinic_id"
+    ],
+    "rls": {
+      "read": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "create": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "update": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "ProspectTouch": {
+    "fields": {
+      "clinic_id": {
+        "kind": "text",
+        "required": true
+      },
+      "lead_id": {
+        "kind": "text",
+        "required": true
+      },
+      "type": {
+        "kind": "text",
+        "required": true
+      },
+      "date": {
+        "kind": "text"
+      },
+      "time": {
+        "kind": "text"
+      },
+      "channel": {
+        "kind": "text"
+      },
+      "account": {
+        "kind": "text"
+      },
+      "text": {
+        "kind": "text"
+      },
+      "by_who": {
+        "kind": "text"
+      },
+      "by_label": {
+        "kind": "text"
+      }
+    },
+    "required": [
+      "clinic_id",
+      "lead_id",
+      "type"
+    ],
+    "rls": {
+      "read": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "create": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "update": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
           },
           {
             "user_condition": {

@@ -1,0 +1,109 @@
+{
+  "name": "ProspectTouch",
+  "type": "object",
+  "properties": {
+    "clinic_id": {
+      "type": "string",
+      "title": "Clínica"
+    },
+    "lead_id": {
+      "type": "string",
+      "title": "Lead"
+    },
+    "type": {
+      "type": "string",
+      "title": "Tipo"
+    },
+    "date": {
+      "type": "string",
+      "title": "Data"
+    },
+    "time": {
+      "type": "string",
+      "title": "Hora"
+    },
+    "channel": {
+      "type": "string",
+      "title": "Canal"
+    },
+    "account": {
+      "type": "string",
+      "title": "Conta"
+    },
+    "text": {
+      "type": "string",
+      "title": "Texto"
+    },
+    "by_who": {
+      "type": "string",
+      "title": "Por"
+    },
+    "by_label": {
+      "type": "string",
+      "title": "Por (original)"
+    }
+  },
+  "required": [
+    "clinic_id",
+    "lead_id",
+    "type"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    }
+  }
+}

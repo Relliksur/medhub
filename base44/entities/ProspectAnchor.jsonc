@@ -1,0 +1,103 @@
+{
+  "name": "ProspectAnchor",
+  "type": "object",
+  "properties": {
+    "clinic_id": {
+      "type": "string",
+      "title": "Clínica"
+    },
+    "source": {
+      "type": "string",
+      "title": "Fonte"
+    },
+    "kind": {
+      "type": "string",
+      "title": "Tipo"
+    },
+    "last_dig": {
+      "type": "string",
+      "title": "Última garimpagem"
+    },
+    "progress": {
+      "type": "string",
+      "title": "Até onde foi"
+    },
+    "leads_generated": {
+      "type": "number",
+      "title": "Leads gerados"
+    },
+    "notes": {
+      "type": "string",
+      "title": "Notas"
+    },
+    "gender": {
+      "type": "string",
+      "title": "Gênero"
+    },
+    "cite_name": {
+      "type": "string",
+      "title": "Nome para citar"
+    }
+  },
+  "required": [
+    "clinic_id"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    }
+  }
+}

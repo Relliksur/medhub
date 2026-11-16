@@ -84,6 +84,7 @@ function kindOf(p) {
 
 const files = fs.readdirSync(entitiesDir).filter((f) => f.endsWith(".jsonc")).sort();
 const meta = {};
+const perEntity = {};
 const sql = [
   "-- GERADO por api/scripts/gen-schema.mjs a partir de base44/entities/*.jsonc",
   "-- Não edite à mão: altere a entidade e gere de novo (ou crie uma migração nova).",
@@ -116,18 +117,21 @@ for (const f of files) {
     };
   }
 
-  sql.push(`CREATE TABLE IF NOT EXISTS ${q(name)} (`);
-  sql.push(cols.join(",\n"));
-  sql.push(");");
+  const chunk = [];
+  chunk.push(`CREATE TABLE IF NOT EXISTS ${q(name)} (`);
+  chunk.push(cols.join(",\n"));
+  chunk.push(");");
 
   // Índices: created_date (ordenação padrão) e toda coluna terminada em _id / email.
-  sql.push(`CREATE INDEX IF NOT EXISTS ${q(`idx_${name}_created`)} ON ${q(name)} ("created_date");`);
+  chunk.push(`CREATE INDEX IF NOT EXISTS ${q(`idx_${name}_created`)} ON ${q(name)} ("created_date");`);
   for (const field of Object.keys(fields)) {
     if (/_id$/.test(field) || field === "email") {
-      sql.push(`CREATE INDEX IF NOT EXISTS ${q(`idx_${name}_${field}`)} ON ${q(name)} (${q(field)});`);
+      chunk.push(`CREATE INDEX IF NOT EXISTS ${q(`idx_${name}_${field}`)} ON ${q(name)} (${q(field)});`);
     }
   }
-  sql.push("");
+  chunk.push("");
+  sql.push(...chunk);
+  perEntity[name] = chunk;
 
   meta[name] = { fields, required: [...required], rls: def.rls || null };
 }
@@ -139,6 +143,17 @@ fs.mkdirSync(path.dirname(outMeta), { recursive: true });
 // migrações novas (0002, 0003...), escritas à mão.
 const writeSql = process.argv.includes("--write-sql");
 if (writeSql) fs.writeFileSync(outSql, sql.join("\n"));
+// Migração só das entidades novas:  --migration migrations/0006_x.sql --only A,B,C
+// (CREATE TABLE IF NOT EXISTS: aplicar duas vezes não quebra; a 0001 não é tocada)
+const mi = process.argv.indexOf("--migration");
+if (mi >= 0) {
+  const only = (process.argv[process.argv.indexOf("--only") + 1] || "").split(",").filter(Boolean);
+  if (!only.length || only.some((n) => !perEntity[n])) { console.error("--only precisa listar entidades existentes"); process.exit(1); }
+  const out = path.resolve(process.argv[mi + 1]);
+  const head = ["-- Entidades do módulo Prospecção. GERADO por scripts/gen-schema.mjs (--migration/--only); depois de aplicada, não edite.", ""];
+  fs.writeFileSync(out, [...head, ...only.flatMap((n) => perEntity[n])].join("\n"));
+  console.log(`Migração: ${path.relative(root, out)} (${only.length} entidades)`);
+}
 fs.writeFileSync(outMeta, JSON.stringify(meta, null, 2) + "\n");
 
 const nFields = Object.values(meta).reduce((a, m) => a + Object.keys(m.fields).length, 0);

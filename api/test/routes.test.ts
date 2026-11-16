@@ -27,10 +27,10 @@ test("sem login: 401 em qualquer rota de dados", async () => {
   assert.equal((await call("/api/entities/Contact/list", {}, "uInexistente")).status, 401);
 });
 
-test("saúde do serviço é pública e confere as 29 tabelas", async () => {
+test("saúde do serviço é pública e confere as 37 tabelas", async () => {
   const { api } = await app();
   const r = await api.request("/api/health");
-  assert.deepEqual(await r.json(), { ok: true, service: "medhub-api", entities: 29, missing: [] });
+  assert.deepEqual(await r.json(), { ok: true, service: "medhub-api", entities: 37, missing: [] });
 });
 
 test("operações do SDK via HTTP respeitam o RLS", async () => {
