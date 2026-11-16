@@ -10,6 +10,11 @@ import os from "node:os";
 import path from "node:path";
 import { hashPassword, hmacHex } from "../src/crypto.ts";
 import { SecretBox } from "../src/meta/secrets.ts";
+import { ownerBootstrap } from "../src/bootstrap.ts";
+
+// DEMO_EMPTY=1: sistema VAZIO só com o dono (como será em produção), cadastro público fechado.
+const EMPTY = process.env.DEMO_EMPTY === "1";
+const OWNER_EMAIL = process.env.OWNER_EMAIL || "rubenscorteztrindade@gmail.com";
 
 const root = path.resolve(import.meta.dirname, "..");
 const PORT = Number(process.env.PORT || 8787);
@@ -26,7 +31,7 @@ if (!fs.existsSync(path.resolve(root, "../dist/index.html"))) {
 
 const wrangler = (args) => spawnSync("npx", ["wrangler", ...args], { cwd: root, shell: true, encoding: "utf8" });
 fs.rmSync(path.join(root, ".wrangler", "state"), { recursive: true, force: true });
-fs.writeFileSync(path.join(root, ".dev.vars"), `AUTH_PEPPER=${PEPPER}\nSECRETS_KEY=${SECRETS_KEY}\nAPP_URL=${BASE}\nMFA_POLICY=off\nALLOW_SIGNUP=true\n`);
+fs.writeFileSync(path.join(root, ".dev.vars"), `AUTH_PEPPER=${PEPPER}\nSECRETS_KEY=${SECRETS_KEY}\nAPP_URL=${BASE}\nMFA_POLICY=off\nALLOW_SIGNUP=${EMPTY ? "false" : "true"}\n`);
 let r = wrangler(["d1", "migrations", "apply", "medhub-db", "--local"]);
 if (r.status !== 0) { console.error(r.stdout + r.stderr); process.exit(1); }
 
@@ -39,7 +44,8 @@ const ins = (table, row) => {
   const cols = Object.keys(all);
   return `INSERT INTO "${table}" (${cols.map((c) => `"${c}"`).join(",")}) VALUES (${cols.map((c) => q(all[c])).join(",")});`;
 };
-const sql = [
+const owner = EMPTY ? await ownerBootstrap(OWNER_EMAIL) : null;
+const sql = owner ? owner.sql.join("\n") : [
   ins("Holding", { id: "H1", name: "Grupo Demo", master_user_id: "uMaster", status: "active" }),
   ins("Organization", { id: "C1", name: "Clínica Alfa", holding_id: "H1", status: "active" }),
   ins("Organization", { id: "C2", name: "Clínica Beta", holding_id: "H1", status: "active" }),
@@ -79,10 +85,14 @@ const inbound = async (waId, name, text, id, ts) => {
   const sig = "sha256=" + (await hmacHex(APP_SECRET, raw));
   return fetch(`${BASE}/functions/meta?k=pk_demo`, { method: "POST", headers: { "x-hub-signature-256": sig, "content-type": "application/json" }, body: raw });
 };
-if (up) {
+if (up && !EMPTY) {
   const t = Math.floor(Date.now() / 1000);
   await inbound("5511999990001", "Maria Souza", "Olá, gostaria de agendar uma consulta", "wamid.d1", t - 3600);
   await inbound("5511999990002", "João Pereira", "Qual o valor da avaliação?", "wamid.d2", t - 600);
+}
+if (owner) {
+  console.log(`\n=== MedHub VAZIO em ${BASE} ===\n  dono: ${owner.email}\n  link de primeiro acesso: ${BASE}/reset-password?token=${owner.token}\n`);
+  await new Promise(() => {});
 }
 console.log(`\n=== MedHub demo em ${BASE} ===\n  admin:   admin@demo.test / ${PW}\n  usuário: usuario@demo.test / ${PW}\n  master:  master@demo.test / ${PW}\n(Ctrl+C para encerrar)\n`);
 await new Promise(() => {});

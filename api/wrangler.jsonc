@@ -21,7 +21,7 @@
   "vars": {
     "APP_URL": "http://127.0.0.1:8787",
     "MFA_POLICY": "off",
-    "ALLOW_SIGNUP": "true"
+    "ALLOW_SIGNUP": "false"
   },
   // UM único agendador de 5 em 5 minutos: automações, planilhas (15 min), manutenção Meta (1 h),
   // lembretes (08:00 Brasília) e limpeza do login (diária). O que rodar a cada horário é decidido em

@@ -36,6 +36,18 @@ npm run typecheck
 
 Na raiz: `npm run lint`, `npm run typecheck`, `npm run build`.
 
+## Primeiro acesso (sistema vazio)
+
+O sistema novo começa do zero, só com o dono. Cadastro público fechado: os demais usuários entram por convite.
+
+```bash
+cd api
+npm run bootstrap-owner -- rubenscorteztrindade@gmail.com --local     # ou --remote --url https://seu-site
+```
+
+Imprime um link de uso único (vale 7 dias) onde o dono escolhe a própria senha. Rodar de novo gera outro
+link e invalida o anterior. Para ver o sistema vazio localmente: `DEMO_EMPTY=1 npm run demo`.
+
 ## Publicar
 
 Ainda não publicado. A lista do que falta (segredos, plano, chaves) está em

@@ -14,7 +14,7 @@ intactos até a virada.
 | 3 Autenticação | Feita (local, 60 testes; login real verificado no runtime do Cloudflare). **Falta**: publicar o Worker, definir segredos, chave do Resend e credenciais do Google |
 | 4 Funções e agendados | Feita (local: 192 execuções de teste + ponta a ponta no workerd). Falta publicar e testar com Meta/Google/Resend reais — ver "Pendências que dependem de você" no fim |
 | 5 Front | Feita (local): site sem Base44, servido pelo Worker; verificado no navegador. Ver "Fase 5" |
-| 6 Dados | **Importador pronto e testado** (`api/src/importer.ts`); falta receber o export real da Base44. Ver "Fase 6" |
+| 6 Dados | **DISPENSADA (decisão de 2026-11-16): o sistema novo começa do zero**, só com o dono (`rubenscorteztrindade@gmail.com`, papel master). Cadastro público fechado (`ALLOW_SIGNUP=false`); outros usuários entram por convite. O importador (`docs/FASE6_IMPORTACAO.md`) fica pronto caso um dia queira trazer dados da Base44 |
 | 7–8 | Não iniciadas |
 
 Nada em produção mudou: o sistema na Base44 continua sendo o oficial.
