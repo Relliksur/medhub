@@ -148,6 +148,7 @@ test("resumo dos toques no lead: última mensagem nossa, última resposta e quan
   assert.equal(l.last_out_date, "2026-10-02");
   assert.equal(l.last_in_date, "2026-10-04");
   assert.equal(l.touch_count, 3);
+  assert.equal(l.last_speaker, "lead"); // a resposta veio depois da nossa mensagem
   const { lead: vazio } = convertLead(lead({ toques: [] }) as any, { clinics: CL, now: NOW }, noLink);
   assert.ok(!("last_out_date" in vazio) && !("touch_count" in vazio));
 });

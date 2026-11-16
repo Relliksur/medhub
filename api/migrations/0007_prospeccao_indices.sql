@@ -8,3 +8,6 @@ CREATE INDEX IF NOT EXISTS "idx_ProspectTouch_type_date" ON "ProspectTouch" ("cl
 CREATE INDEX IF NOT EXISTS "idx_CallQueueItem_next" ON "CallQueueItem" ("clinic_id", "status", "next_date");
 CREATE INDEX IF NOT EXISTS "idx_AgendaEvent_date" ON "AgendaEvent" ("clinic_id", "date");
 CREATE INDEX IF NOT EXISTS "idx_DayLog_day" ON "DayLog" ("clinic_id", "kind", "day");
+
+CREATE INDEX IF NOT EXISTS "idx_ProspectLead_updated" ON "ProspectLead" ("updated_date");
+CREATE INDEX IF NOT EXISTS "idx_ProspectTouch_lead_date" ON "ProspectTouch" ("lead_id", "date");

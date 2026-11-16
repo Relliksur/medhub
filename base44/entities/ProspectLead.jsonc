@@ -139,6 +139,10 @@
       "type": "number",
       "title": "Qtde de toques"
     },
+    "last_speaker": {
+      "type": "string",
+      "title": "Quem falou por último (us|lead)"
+    },
     "sdr_stage": {
       "type": "string",
       "title": "SDR · etapa"

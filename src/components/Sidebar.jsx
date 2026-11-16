@@ -3,7 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import {
   LayoutDashboard, Users, KanbanSquare, UserCog, Settings as SettingsIcon,
   FileText, Calendar, MessageCircle, Megaphone, Bot, Zap, DollarSign, CreditCard,
-  Stethoscope, ChevronDown, ChevronLeft, ChevronRight, Building2, Eye, Trash2, ClipboardList, Plug
+  Stethoscope, ChevronDown, ChevronLeft, ChevronRight, Building2, Eye, Trash2, ClipboardList, Plug, Target
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useClinic } from "@/lib/ClinicContext";
@@ -32,6 +32,7 @@ const navSections = [
       { label: "Pacientes", icon: Users, path: "/crm?view=list&type=patient" },
       { label: "CRM & Vendas", icon: KanbanSquare, path: "/crm" },
       { label: "Formulários", icon: ClipboardList, path: "/forms" },
+      { label: "Prospecção", icon: Target, path: "/prospect" },
     ]
   },
   {

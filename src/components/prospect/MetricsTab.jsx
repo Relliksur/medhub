@@ -1,0 +1,65 @@
+import React, { useEffect, useState } from 'react';
+import { Loader2 } from 'lucide-react';
+import { base44 } from '@/api/base44Client';
+import { ACCOUNTS, KPIS, KPI_TYPES, addDays, kpiCounts, today } from '@/lib/prospect';
+
+const pct = (x) => (x == null ? '—' : `${Math.round(x * 100)}%`);
+
+export default function MetricsTab({ clinicId, accountFilter, accountCount }) {
+  const [days, setDays] = useState(1);
+  const [touches, setTouches] = useState(null);
+  const [err, setErr] = useState('');
+
+  useEffect(() => {
+    let off = false;
+    setTouches(null); setErr('');
+    const from = addDays(today(), -(days - 1));
+    base44.entities.ProspectTouch.filter({ clinic_id: clinicId, type: { $in: KPI_TYPES }, date: { $gte: from } }, '-date', 5000)
+      .then((r) => { if (!off) setTouches(r); })
+      .catch((e) => { if (!off) setErr(e.response?.data?.message || e.message); });
+    return () => { off = true; };
+  }, [clinicId, days]);
+
+  if (err) return <p className="text-sm text-rose-600">{err}</p>;
+  if (!touches) return <Loader2 className="h-6 w-6 animate-spin text-slate-400" />;
+
+  const real = kpiCounts(touches, accountFilter);
+  const mult = (accountFilter ? 1 : accountCount) * days;
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
+        <select className="h-9 rounded-md border border-input bg-background px-2 text-sm" value={days} onChange={(e) => setDays(Number(e.target.value))}>
+          <option value={1}>Hoje</option><option value={7}>Últimos 7 dias</option><option value={30}>Últimos 30 dias</option>
+        </select>
+        <span>{accountFilter ? ACCOUNTS[accountFilter] : `Todas as contas (meta × ${accountCount})`}</span>
+      </div>
+      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+        <table className="w-full min-w-[640px] text-sm">
+          <thead className="bg-slate-50 text-left text-[11px] uppercase tracking-wide text-slate-500">
+            <tr><th className="px-3 py-2">Etapa</th><th className="px-3 py-2 text-right">Meta</th><th className="px-3 py-2 text-right">Feito</th><th className="px-3 py-2 text-right">% da meta</th><th className="px-3 py-2 text-right">Taxa real</th><th className="px-3 py-2 text-right">Taxa ideal</th></tr>
+          </thead>
+          <tbody>
+            {KPIS.map((k, i) => {
+              const meta = k.meta * mult;
+              const prev = i > 0 ? real[KPIS[i - 1].key] : null;
+              const rate = i > 0 && prev > 0 ? real[k.key] / prev : null;
+              const below = rate != null && k.ideal != null && rate < k.ideal;
+              return (
+                <tr key={k.key} className="border-t border-slate-100">
+                  <td className="px-3 py-2 text-slate-800">{k.nome}</td>
+                  <td className="px-3 py-2 text-right font-mono">{meta}</td>
+                  <td className="px-3 py-2 text-right font-mono font-semibold">{real[k.key]}</td>
+                  <td className="px-3 py-2 text-right font-mono">{pct(real[k.key] / meta)}</td>
+                  <td className={`px-3 py-2 text-right font-mono ${below ? 'font-semibold text-rose-600' : ''}`}>{pct(rate)}</td>
+                  <td className="px-3 py-2 text-right font-mono text-slate-400">{k.ideal != null ? pct(k.ideal) : '—'}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p className="text-xs text-slate-500">Taxa real = etapa ÷ etapa anterior; vermelho quando fica abaixo da taxa ideal. Só conta como ativação a primeira mensagem a um lead novo (tipo “Mensagem de ativação”).</p>
+    </div>
+  );
+}

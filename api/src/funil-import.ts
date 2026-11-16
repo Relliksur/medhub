@@ -54,7 +54,11 @@ export function summarize(toques: unknown): Rec {
   const date = (t: Rec) => str(t.data);
   const out = T.filter((t) => String(t.tipo).startsWith("msg-") && date(t)).map(date as (t: Rec) => string).sort().pop();
   const inn = T.filter((t) => (t.tipo === "resposta-lead" || t.tipo === "lead-respondeu") && date(t)).map(date as (t: Rec) => string).sort().pop();
-  return compact({ last_out_date: out, last_in_date: inn, touch_count: T.length || undefined });
+  // quem falou por último, pela ORDEM dos toques (a data sozinha não distingue o mesmo dia)
+  const talk = T.filter((t) => String(t.tipo).startsWith("msg-") || t.tipo === "resposta-lead" || t.tipo === "lead-respondeu");
+  const lastT = talk[talk.length - 1];
+  const last_speaker = lastT ? (String(lastT.tipo).startsWith("msg-") ? "us" : "lead") : undefined;
+  return compact({ last_out_date: out, last_in_date: inn, last_speaker, touch_count: T.length || undefined });
 }
 
 export function clinicOf(l: Rec, c: FunilOpts["clinics"]): string {

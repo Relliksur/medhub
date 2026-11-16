@@ -2728,6 +2728,9 @@
       "touch_count": {
         "kind": "number"
       },
+      "last_speaker": {
+        "kind": "text"
+      },
       "sdr_stage": {
         "kind": "text"
       },

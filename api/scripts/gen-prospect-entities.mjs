@@ -28,7 +28,7 @@ const defs = {
       followers: N("Seguidores"), hooks: T("Ganchos"), proposed_message: T("Mensagem proposta"), ex_student: B("Ex-aluno"),
       mentee_note: T("Mentorado (nota)"), duplicate_of: T("Duplicado de"), reason: T("Motivo"), ig_informed: T("Instagram informado"),
       contact_id: T("Contato no CRM"),
-      last_out_date: T("Última mensagem nossa (data)"), last_in_date: T("Última resposta dele (data)"), touch_count: N("Qtde de toques"),
+      last_out_date: T("Última mensagem nossa (data)"), last_in_date: T("Última resposta dele (data)"), touch_count: N("Qtde de toques"), last_speaker: T("Quem falou por último (us|lead)"),
       sdr_stage: T("SDR · etapa"), sdr_origin: T("SDR · origem"), sdr_score: T("SDR · score"), sdr_closer: T("SDR · closer"),
       sdr_product: T("SDR · produto"), sdr_phone: T("SDR · telefone"), sdr_entry_date: T("SDR · entrada"), sdr_cadence_start: T("SDR · início da cadência"),
       sdr_step: N("SDR · passo da cadência"), sdr_waiting: B("SDR · aguardando resposta"), sdr_next_action: T("SDR · próxima ação"),

@@ -66,6 +66,16 @@ r = wrangler(["d1", "execute", "medhub-db", "--local", "--file", sqlFile]);
 fs.rmSync(sqlFile, { force: true });
 if (r.status !== 0) { console.error(r.stdout + r.stderr); process.exit(1); }
 
+// DEMO_IMPORT=<pasta>: aplica também os import-*.sql (dados reais importados) no banco local
+if (process.env.DEMO_IMPORT) {
+  const dir = path.resolve(process.env.DEMO_IMPORT);
+  for (const f of fs.readdirSync(dir).filter((x) => /^import-\d+\.sql$/.test(x)).sort()) {
+    r = wrangler(["d1", "execute", "medhub-db", "--local", "--file", path.join(dir, f)]);
+    if (r.status !== 0) { console.error(r.stdout + r.stderr); process.exit(1); }
+    console.log("importado:", f);
+  }
+}
+
 const server = spawn("npx", ["wrangler", "dev", "--local", "--port", String(PORT)], { cwd: root, shell: true, stdio: "inherit" });
 const stop = () => { try { spawnSync("taskkill", ["/pid", String(server.pid), "/T", "/F"], { stdio: "ignore" }); } catch { /* já encerrado */ } };
 process.on("exit", stop);

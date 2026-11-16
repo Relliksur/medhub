@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '@/lib/AuthContext';
 import { useClinic } from '@/lib/ClinicContext';
 
-const allModules = ["Dashboard", "Pacientes", "Prontuário", "Agenda", "CRM", "Comunicação", "Marketing", "Financeiro", "Equipe", "Configurações", "Agentes IA", "Automações"];
+const allModules = ["Dashboard", "Pacientes", "Prontuário", "Agenda", "CRM", "Comunicação", "Marketing", "Financeiro", "Equipe", "Configurações", "Agentes IA", "Automações", "Prospecção"];
 const ops = ["view", "create", "edit", "delete", "export"];
 const crmExtras = ["create_pipeline", "create_stage", "add_lead"];
 

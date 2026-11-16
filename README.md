@@ -48,6 +48,17 @@ npm run bootstrap-owner -- rubenscorteztrindade@gmail.com --local     # ou --rem
 Imprime um link de uso único (vale 7 dias) onde o dono escolhe a própria senha. Rodar de novo gera outro
 link e invalida o anterior. Para ver o sistema vazio localmente: `DEMO_EMPTY=1 npm run demo`.
 
+## Prospecção (Funil de Prospecção Médica)
+
+Módulo de Social Selling/SDR trazido do artefato do Funil. Mapa de campos: `docs/PROSPECCAO_MAPA_CAMPOS.md`.
+Importar os dados (sensíveis: ficam fora do git) e ver na tela:
+
+```bash
+cd api
+node scripts/import-prospeccao.mjs --funil <pasta-do-export-do-funil> --base44 ../export --owner <email-do-dono>
+DEMO_EMPTY=1 DEMO_IMPORT=import-out npm run demo     # sobe o sistema local com os dados importados
+```
+
 ## Publicar
 
 Ainda não publicado. A lista do que falta (segredos, plano, chaves) está em

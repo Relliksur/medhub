@@ -39,6 +39,7 @@ CREATE TABLE IF NOT EXISTS "ProspectLead" (
   "last_out_date" TEXT,
   "last_in_date" TEXT,
   "touch_count" REAL,
+  "last_speaker" TEXT,
   "sdr_stage" TEXT,
   "sdr_origin" TEXT,
   "sdr_score" TEXT,
