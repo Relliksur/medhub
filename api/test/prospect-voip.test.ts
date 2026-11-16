@@ -226,6 +226,15 @@ test("webhooks de saída: só https público, assinado, segredo mostrado uma vez
   assert.deepEqual([tested.ok, tested.status], [true, 200]);
   assert.equal(JSON.parse(sent[1].body).event, "test");
 
+  // webhook acrescentado direto na configuração (sem passar pelo administrador) não recebe nada
+  const row = (await t.b.entities.ProspectConfig.filter({ clinic_id: "C1" }))[0];
+  await t.b.entities.ProspectConfig.update(row.id, { integrations: { ...row.integrations, webhooks: [...row.integrations.webhooks, { id: "wh_falso", name: "x", url: "https://evil.example.com/x", events: ["call.ended"], enabled: true }] } });
+  const before = sent.length;
+  const p2 = await signed(secret, { id: "c-hook2", direction: "out", to: "5511900002222", status: "no-answer", duration: 0 });
+  await t.call("POST", `/functions/voip?k=${key}`, undefined, p2.headers, p2.raw);
+  assert.equal(sent.length, before + 1, "só o webhook legítimo foi chamado");
+  assert.ok(!sent.some((x) => x.url.includes("evil")));
+
   await t.fn("hook_delete", { id: saved.hook.id });
   assert.equal((t.db.raw.prepare(`SELECT COUNT(*) AS n FROM "ChannelSecret" WHERE owner_type='webhook'`).get() as any).n, 0);
   prospect.setFetch(null);

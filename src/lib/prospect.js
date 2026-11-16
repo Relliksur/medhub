@@ -92,6 +92,7 @@ export const TOUCH_TYPES = [
   { id: 'msg-conteudo', nome: 'Conteúdo / convite (follow infinito)', group: 'Mensagem', out: true },
   { id: 'resposta-lead', nome: 'Ele respondeu', group: 'Resposta', in: true },
   { id: 'whatsapp-recebido', nome: 'Passou o WhatsApp', group: 'Resposta' },
+  { id: 'wa-followup', nome: 'Mensagem no WhatsApp (SDR)', group: 'SDR' },
   { id: 'lig-tentativa', nome: 'Ligação sem atender', group: 'SDR' },
   { id: 'sdr-atendeu', nome: 'Atendeu a ligação do SDR', group: 'SDR' },
   { id: 'sql', nome: 'SQL qualificado', group: 'SDR' },

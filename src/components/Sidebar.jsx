@@ -3,7 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import {
   LayoutDashboard, Users, KanbanSquare, UserCog, Settings as SettingsIcon,
   FileText, Calendar, MessageCircle, Megaphone, Bot, Zap, DollarSign, CreditCard,
-  Stethoscope, ChevronDown, ChevronLeft, ChevronRight, Building2, Eye, Trash2, ClipboardList, Plug, Target
+  Stethoscope, ChevronDown, ChevronLeft, ChevronRight, Building2, Eye, Trash2, ClipboardList, Plug, Target, Settings2
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useClinic } from "@/lib/ClinicContext";
@@ -55,6 +55,7 @@ const navSections = [
       { label: "Agentes de IA", icon: Bot, path: "/ai-agents" },
       { label: "Automações", icon: Zap, path: "/automations" },
       { label: "Integrações", icon: Plug, path: "/integrations", adminOnly: true },
+      { label: "Setup da prospecção", icon: Settings2, path: "/setup", adminOnly: true },
     ]
   },
   {

@@ -181,3 +181,21 @@ export function allConflicts(events, owners = []) {
   }
   return out;
 }
+
+/**
+ * Horários livres (meia hora) de um dono, olhando a própria agenda e as agendas ligadas (ex.: ARCO bloqueia o Rubens).
+ * `from`/`days`: a partir de que dia e quantos dias úteis; janela diária `start`–`end` (HH:MM).
+ */
+export function freeSlots(events, owner, owners, { from, days = 3, start = '09:00', end = '18:00', step = 30, businessDays = [1, 2, 3, 4, 5] } = {}) {
+  const out = [];
+  let d = nextBusinessDay(from, businessDays);
+  const fmt = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  for (let n = 0; n < days; n++) {
+    for (let m = toMin(start); m + step <= toMin(end); m += step) {
+      const cand = { id: '_', date: d, time: fmt(m), end_time: fmt(m + step), owner, kind: 'reuniao' };
+      if (!agendaConflicts(events, cand, owners).length) out.push({ date: d, time: cand.time });
+    }
+    d = nextBusinessDay(addDays(d, 1), businessDays);
+  }
+  return out;
+}

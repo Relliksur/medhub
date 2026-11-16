@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
+import { enqueueLead } from '@/lib/prospect-actions';
 import { accountsMap, defaultAccountKey, PHASES, PHASE, TOUCH_TYPES, TOUCH_NAME, accountsOf, fmtDate, igUrl, isBlockedLead, nextStep, phaseAfter, today, waUrl } from '@/lib/prospect';
 
 const sel = 'h-9 w-full rounded-md border border-input bg-background px-2 text-sm';
@@ -33,7 +34,7 @@ export default function LeadSheet({ lead, menteeHandles, onClose, onChanged, cfg
     // mais novos primeiro; dentro do mesmo dia, pela ordem do id (cronológica)
     setTouches([...list].sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id.localeCompare(a.id)));
   };
-  useEffect(() => { setFull(null); setTouches(null); setError(''); load().catch((e) => setError(e.message)); }, [lead?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setFull(null); setTouches(null); setError(''); load().catch((e) => setError(e.message)); }, [lead?.id]);
 
   const l = full || lead;
   const blocked = useMemo(() => isBlockedLead(l, menteeHandles), [l, menteeHandles]);
@@ -41,14 +42,30 @@ export default function LeadSheet({ lead, menteeHandles, onClose, onChanged, cfg
   const isMsg = t.type.startsWith('msg-');
   // mensagens padrão: as da fase atual primeiro
   const suggested = useMemo(() => [...templates].filter((x) => x.kind === 'msg' && x.active !== false && x.channel !== 'ligacao')
-    .sort((a, b) => (b.phase === l?.phase) - (a.phase === l?.phase) || (a.position || 0) - (b.position || 0)), [templates, l?.phase]); // eslint-disable-line react-hooks/exhaustive-deps
+    .sort((a, b) => (b.phase === l?.phase) - (a.phase === l?.phase) || (a.position || 0) - (b.position || 0)), [templates, l?.phase]);
   const issues = useMemo(() => (t.text ? lintMessage(t.text, { channel: 'instagram', group: t.type === 'msg-ativacao' ? 'ativacao' : t.type === 'msg-mapeamento' ? 'mapeamento' : t.type === 'msg-followup' ? 'followup' : t.type === 'msg-direcionamento' ? 'direcionamento' : '' }) : []), [t.text, t.type]);
   const applyTemplate = (id) => {
     const tpl = templates.find((x) => x.id === id);
     if (!tpl || !l) return;
     const { text } = fillTemplate(tpl.body, { nome: l.name || (l.full_name || '').split(' ')[0], cidade: l.city, especialidade: l.specialty, rubens: cfg?.company?.voice?.split(',')[0] });
-    setT((x) => ({ ...x, text: bubbles(text).join('
-') }));
+    setT((x) => ({ ...x, text: bubbles(text).join('\n') }));
+  };
+
+  const toSdr = async () => {
+    setSaving(true); setError('');
+    try {
+      await base44.entities.ProspectLead.update(l.id, { phase: 'sdr', sdr_stage: l.sdr_stage || 'novo', sdr_origin: l.sdr_origin || 'social-selling', sdr_entry_date: l.sdr_entry_date || today() });
+      await load(); onChanged?.();
+    } catch (e) { setError(e.response?.data?.message || e.message); } finally { setSaving(false); }
+  };
+  const toQueue = async () => {
+    setSaving(true); setError('');
+    try {
+      const queue = await base44.entities.CallQueueItem.filter({ clinic_id: l.clinic_id }, 'position', 1000);
+      if (queue.some((q) => q.lead_id === l.id && q.status !== 'saiu')) { setError('Este lead já está na fila de ligações.'); return; }
+      await enqueueLead({ clinicId: l.clinic_id, cfg, queue, lead: l, name: l.full_name || l.name, wa: l.sdr_phone || l.whatsapp, origin: l.sdr_origin || 'social-selling', priority: 2, closer: l.sdr_closer });
+      setError('Pronto: o lead entrou na fila de ligações (aba Ligações).');
+    } catch (e) { setError(e.response?.data?.message || e.message); } finally { setSaving(false); }
   };
 
   const saveFields = async () => {
@@ -128,6 +145,11 @@ export default function LeadSheet({ lead, menteeHandles, onClose, onChanged, cfg
           <label className="col-span-2 text-xs text-slate-500">Notas<Textarea rows={3} value={form.notes || ''} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></label>
         </div>
         <Button className="mt-2" size="sm" onClick={saveFields} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Salvar dados'}</Button>
+
+        <div className="mt-4 flex flex-wrap gap-2">
+          {l.phase !== 'sdr' && l.phase !== 'descartado' && <Button size="sm" variant="outline" disabled={saving} onClick={toSdr}>Passar para o SDR</Button>}
+          {(l.sdr_phone || l.whatsapp) && <Button size="sm" variant="outline" disabled={saving} onClick={toQueue}>Pôr na fila de ligações</Button>}
+        </div>
 
         <h4 className="mt-6 text-xs font-semibold uppercase tracking-wide text-slate-500">Registrar toque</h4>
         <div className="mt-2 grid grid-cols-2 gap-2">

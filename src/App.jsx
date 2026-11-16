@@ -30,6 +30,7 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 import { ClinicProvider } from "@/lib/ClinicContext";
 import Holdings from "@/pages/Holdings";
 import Forms from "@/pages/Forms";
+const Setup = lazy(() => import("@/pages/Setup"));
 const Prospect = lazy(() => import("@/pages/Prospect")); // módulo novo: só baixa quando abrir a tela
 import Integrations from "@/pages/Integrations";
 import Login from "@/pages/Login";
@@ -83,6 +84,7 @@ const AuthenticatedApp = () => {
           <Route path="/crm" element={<CRM />} />
           <Route path="/forms" element={<Forms />} />
           <Route path="/prospect" element={<Suspense fallback={<div className="p-8 text-sm text-slate-400">Carregando…</div>}><Prospect /></Suspense>} />
+          <Route path="/setup" element={<Suspense fallback={<div className="p-8 text-sm text-slate-400">Carregando…</div>}><Setup /></Suspense>} />
           <Route path="/integrations" element={<Integrations />} />
           <Route path="/records" element={<MedicalRecords />} />
           <Route path="/schedule" element={<Schedule />} />

@@ -315,10 +315,12 @@ export function checkHookUrl(raw: string): string {
 }
 
 async function sendHook(b: any, clinicId: string, hook: any, event: string, data: unknown) {
+  // Só vale webhook criado por um administrador (é ele quem gera o segredo). Linha acrescentada direto na
+  // configuração por outro usuário não tem segredo e por isso nunca recebe nada.
   const sec = await secretOf(b, clinicId, 'webhook', hook.id, 'signing');
+  if (!sec) throw new Error('webhook sem segredo: ignorado');
   const body = JSON.stringify({ event, clinic_id: clinicId, at: nowFn().toISOString(), data });
-  const headers: Record<string, string> = { 'Content-Type': 'application/json', 'User-Agent': 'MedHub-Webhook/1' };
-  if (sec) headers['X-Medhub-Signature'] = 'sha256=' + hex(await hmac('SHA-256', sec.value, body));
+  const headers: Record<string, string> = { 'Content-Type': 'application/json', 'User-Agent': 'MedHub-Webhook/1', 'X-Medhub-Signature': 'sha256=' + hex(await hmac('SHA-256', sec.value, body)) };
   const r = await doFetch(checkHookUrl(hook.url), { method: 'POST', headers, body, redirect: 'manual', signal: AbortSignal.timeout(5000) });
   return r.status;
 }

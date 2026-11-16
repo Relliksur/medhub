@@ -59,6 +59,8 @@ node scripts/import-prospeccao.mjs --funil <pasta-do-export-do-funil> --base44 .
 DEMO_EMPTY=1 DEMO_IMPORT=import-out npm run demo     # sobe o sistema local com os dados importados
 ```
 
+Configuração por empresa (`/setup`), biblioteca de mensagens, telefonia (VOIP) e webhooks: `docs/PROSPECCAO_SETUP_VOIP_API.md`.
+
 ## Publicar
 
 Ainda não publicado. A lista do que falta (segredos, plano, chaves) está em
