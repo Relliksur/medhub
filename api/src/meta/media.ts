@@ -63,7 +63,8 @@ export async function serveMedia(store: MediaStore | null, secret: string, url: 
       "Cache-Control": "private, max-age=300",
       "X-Content-Type-Options": "nosniff",
       "Content-Security-Policy": "sandbox; default-src 'none'",
-      "Content-Disposition": "inline",
+      // só mídia comum abre no navegador; qualquer outro tipo (html, svg, scripts...) é baixado
+      "Content-Disposition": /^(image\/(png|jpe?g|gif|webp)|audio\/|video\/|application\/pdf$)/i.test(obj.contentType) ? "inline" : "attachment",
     },
   });
 }

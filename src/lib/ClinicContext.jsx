@@ -6,7 +6,7 @@ import { permissionsStore } from '@/lib/permissions';
 const ClinicContext = createContext();
 
 export const ClinicProvider = ({ children }) => {
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, refreshUser } = useAuth();
   const [clinics, setClinics] = useState([]);
   const [selectedClinic, setSelectedClinic] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -181,18 +181,8 @@ export const ClinicProvider = ({ children }) => {
           }
         }
 
-        // Organization/CustomFieldDefinition RLS reads these cached fields directly off the
-        // User record — if they drift from reality, real data silently becomes invisible.
-        const cachedIds = user.clinic_ids || user.data?.clinic_ids || [];
-        const cachedHoldingId = user.holding_id || user.data?.holding_id;
-        const idsChanged = clinicIds.length !== cachedIds.length || clinicIds.some(id => !cachedIds.includes(id));
-        if (idsChanged || holdingId !== cachedHoldingId) {
-          try {
-            await base44.auth.updateMe({ clinic_ids: clinicIds, holding_id: holdingId });
-          } catch (e) {
-            console.error('Could not sync clinic_ids/holding_id on user:', e);
-          }
-        }
+        // clinic_ids e holding_id agora são calculados pelo SERVIDOR a partir dos vínculos
+        // (ClinicMember); o navegador não grava mais esses campos no usuário.
       }
 
       // Load organizations (clinics) from the holding, filtered by membership
@@ -251,7 +241,8 @@ export const ClinicProvider = ({ children }) => {
       holdings,
       members,
       clinicRole,
-      reload: loadClinicData,
+      // recarrega o usuário (o servidor recalcula holding e clínicas) e, com ele, os dados da clínica
+      reload: async () => { try { await refreshUser(); } catch { /* sessão acabou: o AuthContext trata */ } },
       isMaster: user?.role === 'master',
       simulatedRole,
       setSimulatedRole,

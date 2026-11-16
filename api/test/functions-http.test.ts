@@ -56,16 +56,17 @@ async function mk(opts: { withStore?: boolean } = {}) {
   await b.entities.ChannelSecret.create({ clinic_id: "C1", owner_type: "app", owner_id: app.id, kind: "app_secret", value: APP_SECRET });
   const wa = await b.entities.MessagingChannel.create({ clinic_id: "C1", meta_app_id: app.id, type: "whatsapp", external_id: "PN1", waba_id: "WABA1", status: "connected" });
 
-  async function loginAs(email: string, role: "admin" | "user", clinic = "C1") {
+  async function loginAs(email: string, role: "admin" | "user", clinic = "C1", withMembership = true) {
     await call("POST", "/api/auth/register", { email, password: PW });
     await call("POST", "/api/auth/verify-otp", { email, otpCode: /\b(\d{6})\b/.exec(mailer.last(email)!.text)![1] });
     const u = db.raw.prepare(`SELECT id FROM "User" WHERE email = ?`).get(email) as any;
     db.raw.prepare(`UPDATE "User" SET role = ? WHERE id = ?`).run(role, u.id);
+    if (!withMembership) return u.id as string;
     await b.entities.Organization.create({ id: clinic, name: "Clínica", holding_id: "H1" }).catch(() => {});
     await b.entities.ClinicMember.create({ organization_id: clinic, holding_id: "H1", user_id: u.id, email, role, status: "active" });
     return u.id as string;
   }
-  return { db, b, api, call, app, wa, store, loginAs, clear: () => { jar = ""; } };
+  return { db, b, api, call, app, wa, store, loginAs, jarHeader: () => jar, clear: () => { jar = ""; } };
 }
 
 const waBody = (text = "Olá, quero agendar") =>
@@ -210,4 +211,67 @@ test("mídia: link assinado entrega o arquivo isolado; adulterado, expirado ou s
   const semR2 = await mk({ withStore: false });
   await assert.rejects(() => semR2.b.integrations.Core.UploadPrivateFile({ file }), /armazenamento/i);
   assert.equal((await semR2.call("GET", path)).status, 404);
+});
+
+// ---------- upload (Atendimento) ----------
+const form = (name: string, type: string, bytes: Uint8Array | number[]) => {
+  const fd = new FormData();
+  fd.append("file", new File([new Uint8Array(bytes)], name, { type }));
+  return fd;
+};
+const upload = (t: Awaited<ReturnType<typeof mk>>, fd: FormData | null, headers: Record<string, string> = {}) =>
+  t.api.request(BASE + "/api/upload", { method: "POST", headers: { ...(t.jarHeader() ? { cookie: t.jarHeader() } : {}), ...headers }, body: fd ?? undefined });
+
+test("upload: exige login e uma empresa; devolve link assinado que a Meta consegue baixar", async () => {
+  const t = await mk();
+  assert.equal((await upload(t, form("a.png", "image/png", [1, 2, 3]))).status, 401);
+
+  await t.loginAs("admin@x.com", "admin");
+  const ok = await upload(t, form("foto.png", "image/png", [1, 2, 3, 4]));
+  assert.equal(ok.status, 200);
+  const { file_url } = (await ok.json()) as any;
+  assert.ok(file_url.startsWith(BASE + "/api/media?k=media%2F"), file_url);
+  // a Meta baixa o link SEM cookie de sessão
+  t.clear();
+  const dl = await t.call("GET", file_url.replace(BASE, ""));
+  assert.equal(dl.status, 200);
+  assert.equal(dl.headers.get("content-type"), "image/png");
+  assert.equal(dl.headers.get("content-disposition"), "inline");
+  assert.deepEqual([...new Uint8Array(await dl.arrayBuffer())], [1, 2, 3, 4]);
+  // o link vale 24 h
+  const exp = Number(new URL(file_url).searchParams.get("exp"));
+  assert.ok(exp - Math.floor(Date.now() / 1000) > 86000 && exp - Math.floor(Date.now() / 1000) <= 86400);
+});
+
+test("upload: tipos perigosos são baixados (não abrem no navegador); limites, CSRF e bucket ausente", async () => {
+  const t = await mk();
+  await t.loginAs("admin@x.com", "admin");
+  const html = await upload(t, form("x.html", "text/html", new TextEncoder().encode("<script>alert(1)</script>")));
+  const url = ((await html.json()) as any).file_url as string;
+  const res = await t.api.request(url);
+  assert.equal(res.headers.get("content-disposition"), "attachment");
+  assert.match(res.headers.get("content-security-policy")!, /sandbox/);
+  const svg = ((await (await upload(t, form("x.svg", "image/svg+xml", [60, 115, 118, 103]))).json()) as any).file_url as string;
+  assert.equal((await t.api.request(svg)).headers.get("content-disposition"), "attachment");
+  const pdf = ((await (await upload(t, form("x.pdf", "application/pdf", [37, 80, 68, 70]))).json()) as any).file_url as string;
+  assert.equal((await t.api.request(pdf)).headers.get("content-disposition"), "inline");
+
+  assert.equal((await upload(t, form("vazio.png", "image/png", []))).status, 400);
+  assert.equal((await upload(t, null)).status, 400); // sem corpo
+  const big = new Uint8Array(16 * 1024 * 1024 + 1);
+  assert.equal((await upload(t, form("grande.mp4", "video/mp4", big))).status, 413);
+  assert.equal((await upload(t, form("a.png", "image/png", [1]), { origin: "https://evil.example" })).status, 403);
+
+  // sem clínica nenhuma: sem upload
+  t.clear();
+  await t.loginAs("solto@x.com", "user", "C1", false);
+  assert.equal((await upload(t, form("a.png", "image/png", [1]))).status, 403);
+});
+
+test("upload sem bucket configurado: 503 claro e nada é gravado", async () => {
+  const t = await mk({ withStore: false });
+  await t.loginAs("admin@x.com", "admin");
+  const r = await upload(t, form("a.png", "image/png", [1, 2, 3]));
+  assert.equal(r.status, 503);
+  assert.equal(((await r.json()) as any).error, "storage_unavailable");
 });

@@ -13,7 +13,8 @@ intactos até a virada.
 | 2 API de dados | Feita (local, 27 testes). Todas as rotas respondem 401 até existir login |
 | 3 Autenticação | Feita (local, 60 testes; login real verificado no runtime do Cloudflare). **Falta**: publicar o Worker, definir segredos, chave do Resend e credenciais do Google |
 | 4 Funções e agendados | Feita (local: 192 execuções de teste + ponta a ponta no workerd). Falta publicar e testar com Meta/Google/Resend reais — ver "Pendências que dependem de você" no fim |
-| 5–8 | Não iniciadas |
+| 5 Front | Feita (local): site sem Base44, servido pelo Worker; verificado no navegador. Ver "Fase 5" |
+| 6–8 | Não iniciadas |
 
 Nada em produção mudou: o sistema na Base44 continua sendo o oficial.
 
@@ -157,3 +158,46 @@ Nada disso foi feito; nenhuma é urgente para a próxima fase.
 7. **Login com Google e e-mail reais**: testar cadastro com código, "esqueci a senha" e convite.
 8. **Comparação lado a lado** (fase 7): ordenação padrão sem `sort`, limite padrão de 50 e formato
    das respostas de `delete/updateMany/deleteMany`.
+
+## Fase 5 — o site
+
+**O que mudou no front** (`src/`): o SDK da Base44 saiu. `src/api/client.js` oferece a mesma
+interface (`base44.entities.X.filter`, `base44.auth.me`, `base44.functions.invoke`...), então as
+mais de 140 chamadas das telas não mudaram. O arquivo `base44Client.js` foi mantido só para reexportar.
+Removidos: plugin do Vite, `app-params.js`, `authMfa.js` e a página de consentimento OAuth (eram da Base44).
+
+- **Login**: cookie de sessão (o JavaScript não enxerga o token). Tela de login ganhou o passo do código
+  do 2º fator e só mostra "Continuar com Google" se o servidor tiver o Google configurado.
+- **Acesso**: o navegador não grava mais `clinic_ids`/`holding_id` (`ClinicContext` e onboarding).
+  Depois de criar a clínica, `reload()` busca o usuário de novo e o servidor devolve o acesso novo.
+- **Sem sessão**: as rotas protegidas vão para `/login?returnTo=...` (o login agora é do próprio app;
+  o redirecionamento antigo para a Base44 virou laço infinito e foi removido).
+- **Tempo real** (`subscribe`): sem Durable Objects. O navegador pergunta ao servidor "o que mudou
+  desde X" (`POST /api/entities/:nome/changes`, só linhas que o usuário pode ler). Espaço de 4 s no
+  Atendimento (cresce até 12 s quando nada muda; volta a 4 s com novidade), 60 s a 3 min nas
+  permissões; pausa com a aba escondida; uma consulta por entidade, não por ouvinte. Exclusões não
+  chegam por aqui (as telas já recarregam a lista a cada 30 s).
+  Custo: cerca de 5 a 15 consultas por minuto por usuário com o Atendimento aberto, cada uma lê
+  poucas linhas por índice (`updated_date`, migração 0005).
+- **Arquivos** (`UploadFile`): `POST /api/upload` guarda no R2 e devolve link assinado de 24 h
+  (a Meta baixa o arquivo por ele). Limite 16 MB, exige usuário com clínica. **Sem bucket responde 503.**
+  Tipos que podem rodar código (html, svg...) são servidos como download e isolados (CSP sandbox).
+- **Hospedagem**: o Worker serve `dist/` (`assets` no `wrangler.jsonc`, SPA com fallback). Arquivos
+  estáticos não contam como requisição paga. Só `/api/*` e `/functions/*` executam código.
+
+### Como foi verificado
+- Navegador real (painel do Claude) contra o Worker local com dados fictícios: login, as 19 páginas
+  renderizam sem erro, conversa nova do WhatsApp aparece sozinha (≈8 s), abrir conversa marca como lida,
+  criar lead pela interface grava no banco, nenhuma chamada à API falhou.
+- Os 3 papéis testados no navegador: master, admin e usuário. Usuário comum: tentar se dar acesso a
+  outra clínica = 403, configurar a Meta = 403; segredos dos canais voltam vazios para todos.
+- 9 testes do cliente (inclui o tempo real com relógio simulado) e 4 do endpoint de mudanças.
+
+### Observações para a comparação lado a lado (fase 7)
+- O site faz muitas chamadas por página (cerca de 8 por troca de tela; várias repetidas). Na Base44
+  isso era invisível; aqui cada uma é uma requisição. Dentro do plano pago cabe com folga
+  (10 milhões/mês incluídos), mas é a melhor oportunidade de economia: cache no react-query.
+- O pacote JavaScript tem 1,5 MB (409 KB comprimido): funciona, mas dá para dividir por página.
+- Membros de uma holding enxergam o nome de todas as clínicas dela (igual à Base44; o front filtra).
+- Ordenação padrão sem `sort`: usamos `-created_date` (mais novo primeiro). A tela escolhe a
+  primeira clínica da lista, que por isso pode ser a mais nova. Confirmar com a Base44.

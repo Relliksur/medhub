@@ -27,18 +27,11 @@ export default function OnboardingWizard() {
         status: "active",
       });
 
-      await base44.auth.updateMe({ holding_id: holding.id });
-
       const clinic = await base44.entities.Organization.create({
         name: form.clinicName,
         holding_id: holding.id,
         status: "active",
         onboarding_data: { specialty: form.specialty },
-      });
-
-      await base44.auth.updateMe({
-        holding_id: holding.id,
-        clinic_ids: [clinic.id],
       });
 
       await base44.entities.ClinicMember.create({

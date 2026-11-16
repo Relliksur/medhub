@@ -391,7 +391,14 @@ export class AuthService {
     await this.hit(`invite:${actor.id}`, 60, HOUR);
     let user = await this.userByEmail(email);
     if (user?.disabled === 1) throw new HttpError(409, "user_disabled", "Este usuário está desativado");
-    if (!user) user = await this.createUser(email, role); // papel só é definido para conta NOVA
+    if (!user) {
+      user = await this.createUser(email, role); // papel só é definido para conta NOVA
+      // já nasce ligado à holding de quem convidou: assim os admins dela enxergam o nome do
+      // convidado na tela de Equipe antes do primeiro login (a leitura de User depende desse campo)
+      if (actor.role !== "master" && actor.data.holding_id) {
+        await this.db.prepare(`UPDATE "User" SET holding_id = ? WHERE id = ? AND holding_id IS NULL`).bind(actor.data.holding_id, user.id).run();
+      }
+    }
     if (await this.hasCredential(String(user.id))) return { already_active: true };
     const token = await this.issueToken("invite", email, String(user.id), 7 * DAY);
     const who = String(actor.data.display_name || actor.email);

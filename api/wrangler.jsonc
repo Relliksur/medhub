@@ -8,6 +8,14 @@
   "compatibility_date": "2026-10-01",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
+  // O site (React) é servido pelo próprio Worker a partir de ../dist (gere com `npm run build` na raiz).
+  // Arquivos estáticos não contam como requisição paga nem gastam CPU. Só /api e /functions
+  // passam pelo código; qualquer outro endereço cai no index.html (rotas do React).
+  "assets": {
+    "directory": "../dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/functions/*"]
+  },
   // Variáveis públicas. Segredos NÃO ficam aqui: AUTH_PEPPER, RESEND_API_KEY, GOOGLE_CLIENT_ID,
   // GOOGLE_CLIENT_SECRET entram com `wrangler secret put`.
   "vars": {

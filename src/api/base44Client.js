@@ -1,14 +1,5 @@
-import { createClient } from '@base44/sdk';
-import { appParams } from '@/lib/app-params';
+// O nome do arquivo e do objeto ("base44") foi mantido de propósito: dezenas de telas importam
+// `base44` daqui. A implementação agora é a API própria do MedHub (src/api/client.js).
+import { api } from './client';
 
-const { appId, token, functionsVersion, appBaseUrl } = appParams;
-
-//Create a client with authentication required
-export const base44 = createClient({
-  appId,
-  token,
-  functionsVersion,
-  serverUrl: '',
-  requiresAuth: false,
-  appBaseUrl
-});
+export const base44 = api;

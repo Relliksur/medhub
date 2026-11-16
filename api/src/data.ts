@@ -267,6 +267,26 @@ export class DataService {
     return { updated: plans.length };
   }
 
+  // "Tempo real" por consulta leve: o que mudou desde `since` (e que o usuário pode ler).
+  // Troca o WebSocket da Base44 (subscribe) sem Durable Objects: o navegador pergunta de tempos
+  // em tempos, com intervalo crescente quando nada muda (ver src/api/client.js).
+  // A 1ª chamada (sem since) só devolve o relógio do servidor. Exclusões não aparecem aqui:
+  // as telas já recarregam a lista periodicamente.
+  async changes(actor: Actor, entityName: string, o: { since?: unknown; limit?: unknown; query?: unknown } = {}): Promise<{ events: Rec[]; next: string }> {
+    const entity = this.entity(entityName);
+    this.who(actor);
+    const nowIso = new Date().toISOString();
+    const overlap = new Date(Date.now() - 2000).toISOString(); // cobre gravações simultâneas; o cliente deduplica
+    const since = typeof o.since === "string" && /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(o.since) ? o.since : null;
+    if (!since) return { events: [], next: overlap };
+    const limit = Math.min(Math.max(Math.floor(Number(o.limit)) || 100, 1), 200);
+    const base = o.query && typeof o.query === "object" && !Array.isArray(o.query) ? (o.query as Rec) : {};
+    const rows = await this.list(actor, entity, { query: { ...base, updated_date: { $gt: since } }, sort: "updated_date", limit });
+    const truncated = rows.length >= limit;
+    const events = rows.map((r) => ({ type: String(r.created_date) > since ? "create" : "update", id: r.id, data: r }));
+    return { events, next: truncated ? String(rows[rows.length - 1].updated_date) : overlap < nowIso ? overlap : nowIso };
+  }
+
   async remove(actor: Actor, entityName: string, id: string): Promise<{ deleted: number }> {
     const entity = this.entity(entityName);
     this.who(actor);

@@ -34,11 +34,17 @@ import Login from "@/pages/Login";
 import Register from "@/pages/Register";
 import ForgotPassword from "@/pages/ForgotPassword";
 import ResetPassword from "@/pages/ResetPassword";
-import OAuthConsent from "@/pages/OAuthConsent";
-import { Navigate } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
+
+// Sem sessão: vai para o login e volta para a página pedida depois de entrar.
+const ToLogin = () => {
+  const { pathname, search } = useLocation();
+  const back = pathname + search;
+  return <Navigate to={back === "/" ? "/login" : `/login?returnTo=${encodeURIComponent(back)}`} replace />;
+};
 
 const AuthenticatedApp = () => {
-  const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
+  const { isLoadingAuth, isLoadingPublicSettings, authError } = useAuth();
 
   // Show loading spinner while checking app public settings or auth
   if (isLoadingPublicSettings || isLoadingAuth) {
@@ -53,11 +59,9 @@ const AuthenticatedApp = () => {
   if (authError) {
     if (authError.type === 'user_not_registered') {
       return <UserNotRegisteredError />;
-    } else if (authError.type === 'auth_required') {
-      // Redirect to login automatically
-      navigateToLogin();
-      return null;
     }
+    // auth_required: não redireciona aqui (o login é uma página do próprio app); as rotas
+    // protegidas mandam para /login por conta própria.
   }
 
   // Render the main app
@@ -67,10 +71,9 @@ const AuthenticatedApp = () => {
       <Route path="/register" element={<Register />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
-      <Route path="/oauth/consent" element={<OAuthConsent />} />
       <Route path="/privacidade" element={<PrivacyPolicy />} />
       <Route path="/termos" element={<Terms />} />
-      <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
+      <Route element={<ProtectedRoute unauthenticatedElement={<ToLogin />} />}>
         <Route element={<ClinicProvider><Layout /></ClinicProvider>}>
           <Route path="/" element={<Dashboard />} />
           <Route path="/holdings" element={<Holdings />} />

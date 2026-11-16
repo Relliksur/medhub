@@ -1,34 +1,31 @@
 # AGENTS.md
 
-## Project Context
+## Contexto
 
-This is a Base44 app repository. Treat it as user-owned application code, keep changes focused on the user's request, and preserve existing project conventions.
+MedHub: CRM/atendimento para clínicas. O sistema em produção ainda roda na **Base44**; este
+repositório contém a versão nova para o **Cloudflare** (Workers + D1 + R2). Estado, decisões e
+pendências: `docs/MIGRACAO_CLOUDFLARE.md` (leia antes de mexer).
 
-Start with `README.md` for local setup, environment variables, and publish workflow.
+## Arquivos-chave
 
-## Base44 References
+- `src/` — site React. `src/api/client.js` é o cliente da API (mesma interface do antigo SDK:
+  `base44.entities.X.filter(...)`; o objeto `base44` ainda se chama assim por compatibilidade).
+- `api/src/` — servidor. `rls.ts` (permissões), `data.ts` (CRUD), `auth.ts` (login), `guards.ts`
+  (travas de vínculo), `meta/` (WhatsApp/Instagram/Messenger, automações, planilhas), `scheduled.ts`.
+- `api/migrations/` — esquema do D1. **A 0001 já está aplicada no banco real: nunca editar.** Mudança
+  de esquema = migração nova, escrita à mão. `api/src/generated/entities.json` vem de `base44/entities`
+  (`npm run gen:schema`; só grava SQL com `--write-sql`).
+- `base44/` — legado (esquemas das entidades e funções antigas), mantido até a virada.
 
-- CLI overview: https://docs.base44.com/developers/references/cli/get-started/overview.md
-- Agent skills: https://docs.base44.com/developers/backend/overview/skills.md
+## Regras de trabalho
 
-If your agent supports Agent Skills, install or update Base44 skills before Base44-specific work:
-
-```bash
-npx skills add base44/skills
-```
-
-## Key Files
-
-- `src/`: frontend application source.
-- `src/api/base44Client.js`: frontend Base44 SDK client.
-- `vite.config.js`: Vite config and Base44 Vite plugin setup.
-- `.env.local`: local-only environment values; never commit secrets.
-
-## Working Notes
-
-- Use `base44 dev` as the default local development command when you need the local Base44 backend. It can run the backend and frontend together.
-- When docs or code mention the frontend being started automatically, that usually means the Base44 project config includes `site.serveCommand`, for example `"serveCommand": "npm run dev"` in `base44/config.jsonc`.
-- Use `npm run dev` only for frontend-only work against the hosted Base44 backend.
-- Prefer the existing Base44 CLI workflow over adding new npm scripts for Base44-specific tasks.
-- Reuse the existing SDK client and Vite plugin patterns before adding new Base44 integration paths.
-- Run the relevant checks from `package.json` before finishing code changes.
+- **Custo importa**: o D1 cobra por linha lida/escrita e o R2 por operação. Antes de criar qualquer
+  recurso pago (bucket R2, KV, Durable Object, fila), avise o custo. Rode `npm run audit:sql` ao
+  mexer em consultas. Não crie índices à toa (cada um custa uma escrita por linha).
+- **Segurança falha fechado**: regra de acesso desconhecida = negado. Nunca confie em dado vindo do
+  navegador para papel, holding ou clínicas (são calculados no servidor).
+- Testes: `cd api && npm test` precisa passar nos dois modos de banco. Teste todos os papéis
+  (master, admin, usuário comum) ao mexer em permissões.
+- Segredos nunca entram no repositório: `api/.dev.vars` e `wrangler secret put`.
+- Para criar arquivos longos use a ferramenta de escrita de arquivos; heredocs de shell com aspas,
+  crases e `\n` quebram.

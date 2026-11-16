@@ -29,7 +29,7 @@ const state = path.join(root, ".wrangler", "state");
 fs.rmSync(state, { recursive: true, force: true });
 fs.writeFileSync(devVars, `AUTH_PEPPER=${PEPPER}\nSECRETS_KEY=${SECRETS_KEY}\nAPP_URL=${BASE}\nMFA_POLICY=off\nALLOW_SIGNUP=true\n`);
 let r = wrangler(["d1", "migrations", "apply", "medhub-db", "--local"]);
-check("migrações 0001-0004 aplicadas", r.status === 0 && /0004_indexes\.sql/.test(r.stdout), r.stdout + r.stderr);
+check("migrações 0001-0005 aplicadas", r.status === 0 && /0004_indexes\.sql/.test(r.stdout), r.stdout + r.stderr);
 
 const box = new SecretBox(SECRETS_KEY);
 const esc = (s) => String(s).replace(/'/g, "''");

@@ -98,6 +98,8 @@ export function createApp<E extends object>(deps: Deps<E>) {
         return c.json(await svc.bulkUpdate(actor, entity, body.items));
       case "updateMany":
         return c.json(await svc.updateMany(actor, entity, body.query, body.data ?? {}));
+      case "changes":
+        return c.json(await svc.changes(actor, entity, body));
       case "deleteMany":
         return c.json(await svc.deleteMany(actor, entity, body.query));
       default:

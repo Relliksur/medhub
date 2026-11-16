@@ -269,7 +269,9 @@ test("convite: só admin/master convida; define senha pelo link; papel master nu
   const adm = { ...admin, role: "admin" };
   const plain = { ...admin, role: "user" };
   await rejects(t.svc.inviteUser(plain, "novo@x.com", "user"), 403);
-  assert.deepEqual(await t.svc.inviteUser(adm, "Novo@X.com", "master"), { already_active: false });
+  assert.deepEqual(await t.svc.inviteUser({ ...adm, data: { ...adm.data, holding_id: "H1" } }, "Novo@X.com", "master"), { already_active: false });
+  // o convidado já nasce na holding de quem convidou (para a tela de Equipe mostrar o nome)
+  assert.equal((t.db.raw.prepare(`SELECT holding_id FROM "User" WHERE email = 'novo@x.com'`).get() as any).holding_id, "H1");
   const row = t.db.raw.prepare(`SELECT role FROM "User" WHERE email = 'novo@x.com'`).get() as any;
   assert.equal(row.role, "user"); // "master" pedido, "user" concedido
   const mail = t.mailer.last("novo@x.com")!;

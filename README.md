@@ -1,77 +1,43 @@
-# Base44 Project
+# MedHub
 
-Use this repository to run and edit the app locally, then publish changes back through Base44.
+CRM e atendimento para clínicas (funis, agenda, WhatsApp/Instagram/Messenger, automações).
+Em migração da Base44 para o Cloudflare — veja `docs/MIGRACAO_CLOUDFLARE.md` para o estado.
 
-Any change pushed to the repo will also be reflected in the Base44 Builder.
+## Estrutura
 
-## Prerequisites
+| Pasta | O que é |
+|---|---|
+| `src/` | Site (React + Vite). Fala com a API pelo cliente `src/api/client.js` |
+| `api/` | Servidor (Cloudflare Worker + D1): dados, login, funções da Meta, agendador |
+| `base44/` | Código legado da Base44 (esquemas das entidades e funções antigas). Só sai no fim da migração |
+| `docs/` | Documentação (migração, atendimento e automações) |
 
-1. Clone the repository using the project's Git URL.
-2. Navigate to the project directory.
-3. Install dependencies: `npm install`.
-4. Install the Base44 CLI: `npm install -g base44@latest`.
-
-See the [Base44 CLI docs](https://docs.base44.com/developers/references/cli/get-started/overview) if you want to run Base44 commands directly.
-
-## Run Locally
-
-Run the full local development environment from the project root:
+## Rodar localmente
 
 ```bash
-base44 dev
+npm install && (cd api && npm install)
+npm run build                      # gera o site em dist/
+cd api && npm run demo             # site + API com dados fictícios em http://127.0.0.1:8787
 ```
 
-`base44 dev` starts the local Base44 development backend and, when this app is configured for it, also starts the frontend dev server for you. Use the frontend URL printed by the command.
+Login de teste: `admin@demo.test`, `usuario@demo.test` ou `master@demo.test`, senha `Senha-Forte-123`.
 
-For example, when the Base44 project config includes a `serveCommand`, `base44 dev` can launch the frontend too:
+Para mexer no site com recarga automática: deixe `npm run demo` rodando e, na raiz, `npm run dev`
+(o Vite repassa `/api` e `/functions` para a porta 8787).
 
-```json5
-{
-  "site": {
-    "serveCommand": "npm run dev"
-  }
-}
-```
-
-In a Base44 project this lives in `base44/config.jsonc`.
-
-## Run Only The Frontend
-
-If you only want to work on the frontend against the hosted Base44 backend, run:
+## Testes e verificações (pasta `api/`)
 
 ```bash
-npm run dev
+npm test               # API + funções da Meta (banco simulado e banco real)
+npm run e2e:local      # sobe o Worker no runtime do Cloudflare e confere o fluxo completo
+npm run audit:sql      # lista consultas que leem a tabela inteira (custo no D1)
+npm run typecheck
 ```
 
-Open the local URL printed by Vite.
+Na raiz: `npm run lint`, `npm run typecheck`, `npm run build`.
 
-## Use The Hosted Backend
+## Publicar
 
-For frontend-only development, create or update `.env.local` in the project root:
-
-```bash
-VITE_BASE44_APP_ID=your_app_id
-VITE_BASE44_APP_BASE_URL=https://your-app.base44.app
-```
-
-`VITE_BASE44_APP_ID` identifies the Base44 app.
-
-`VITE_BASE44_APP_BASE_URL` tells the Base44 Vite plugin where to send local `/api` requests. Point it at your deployed Base44 app URL when you want the local frontend to use the hosted backend.
-
-When you use `base44 dev`, the command injects the local Base44 values for you, so `.env.local` is mainly needed for frontend-only workflows.
-
-## Publish Your Changes
-
-After pushing your changes to git, open the Base44 dashboard and publish the app:
-
-```bash
-base44 dashboard open
-```
-
-## Docs & Support
-
-Documentation: [https://docs.base44.com/Integrations/Using-GitHub](https://docs.base44.com/Integrations/Using-GitHub)
-
-Base44 CLI command reference: [https://docs.base44.com/developers/references/cli/commands/introduction](https://docs.base44.com/developers/references/cli/commands/introduction)
-
-Support: [https://app.base44.com/support](https://app.base44.com/support)
+Ainda não publicado. A lista do que falta (segredos, plano, chaves) está em
+`docs/MIGRACAO_CLOUDFLARE.md`. Publicar é `cd api && npx wrangler deploy` (depois de `npm run build`
+na raiz), sempre com as migrações do banco aplicadas antes.

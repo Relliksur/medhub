@@ -10,7 +10,8 @@
     "db:migrate:local": "wrangler d1 migrations apply medhub-db --local",
     "test": "node scripts/test-all.mjs",
     "audit:sql": "node scripts/sql-audit.mjs",
-    "e2e:local": "node scripts/e2e-local.mjs"
+    "e2e:local": "node scripts/e2e-local.mjs",
+    "demo": "node scripts/dev-demo.mjs"
   },
   "dependencies": {
     "hono": "^4.13.14"
