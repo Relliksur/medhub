@@ -33,3 +33,8 @@ base44/.app.jsonc
 
 # Migração Cloudflare
 .wrangler/
+
+# Dados de producao exportados da Base44 (sensiveis: nunca versionar)
+/export-base44/
+/api/import-out/
+/api/export-base44/
