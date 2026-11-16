@@ -1,0 +1,72 @@
+{
+  "name": "VoipAccount",
+  "type": "object",
+  "properties": {
+    "clinic_id": {
+      "type": "string",
+      "title": "Empresa"
+    },
+    "provider": {
+      "type": "string",
+      "title": "Provedor (twilio|telnyx|generic|none)"
+    },
+    "name": {
+      "type": "string",
+      "title": "Nome"
+    },
+    "from_number": {
+      "type": "string",
+      "title": "Número de saída"
+    },
+    "agent_phone": {
+      "type": "string",
+      "title": "Telefone do atendente (toca primeiro)"
+    },
+    "account_sid": {
+      "type": "string",
+      "title": "Identificador da conta"
+    },
+    "public_key": {
+      "type": "string",
+      "title": "Chave do webhook"
+    },
+    "status": {
+      "type": "string",
+      "title": "Situação"
+    },
+    "record_calls": {
+      "type": "boolean",
+      "title": "Gravar ligações"
+    },
+    "last_event_at": {
+      "type": "string",
+      "title": "Último evento"
+    },
+    "last_error": {
+      "type": "string",
+      "title": "Último erro"
+    }
+  },
+  "required": [
+    "clinic_id"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "create": false,
+    "update": false,
+    "delete": false
+  }
+}

@@ -4,29 +4,29 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { base44 } from '@/api/base44Client';
-import { ACCOUNTS, FINAL_PHASES, PHASES, PHASE, accountsOf, fmtDate, nextStep, today } from '@/lib/prospect';
+import { FINAL_PHASES, PHASES, PHASE, accountsMap, accountsOf, defaultAccountKey, fmtDate, nextStep, today } from '@/lib/prospect';
 
 const TONE = { cold: 'bg-slate-100 text-slate-600', act: 'bg-blue-50 text-blue-700', warm: 'bg-amber-50 text-amber-700', ok: 'bg-emerald-50 text-emerald-700', bad: 'bg-rose-50 text-rose-700' };
 const label = (l) => l.full_name || l.name || (l.handle ? `@${l.handle}` : l.dm_title || l.id);
 const PAGE = 100;
 
-export default function FunnelTab({ leads, clinicId, accountFilter, onOpen, onCreated }) {
+export default function FunnelTab({ leads, clinicId, accountFilter, onOpen, onCreated, cfg }) {
   const [phase, setPhase] = useState('');
   const [q, setQ] = useState('');
   const [showFinal, setShowFinal] = useState(false);
   const [shown, setShown] = useState(PAGE);
   const [open, setOpen] = useState(false);
-  const [nl, setNl] = useState({ handle: '', name: '', specialty: '', city: '', account: 'dr_adrianoscaff' });
+  const [nl, setNl] = useState({ handle: '', name: '', specialty: '', city: '', account: defaultAccountKey(cfg) });
   const [err, setErr] = useState('');
 
-  const base = useMemo(() => leads.filter((l) => !accountFilter || accountsOf(l).includes(accountFilter)), [leads, accountFilter]);
+  const base = useMemo(() => leads.filter((l) => !accountFilter || accountsOf(l, defaultAccountKey(cfg)).includes(accountFilter)), [leads, accountFilter]);
   const counts = useMemo(() => base.reduce((m, l) => ((m[l.phase] = (m[l.phase] || 0) + 1), m), {}), [base]);
   const rows = useMemo(() => {
     const s = q.trim().toLowerCase();
     return base
       .filter((l) => (phase ? l.phase === phase : showFinal || !FINAL_PHASES.includes(l.phase)))
       .filter((l) => !s || [l.handle, l.name, l.full_name, l.specialty, l.city, l.dm_title].some((v) => String(v || '').toLowerCase().includes(s)))
-      .sort((a, b) => (nextStep(a)?.due || '9999').localeCompare(nextStep(b)?.due || '9999'));
+      .sort((a, b) => (nextStep(a, today(), cfg)?.due || '9999').localeCompare(nextStep(b, today(), cfg)?.due || '9999'));
   }, [base, phase, q, showFinal]);
 
   const create = async () => {
@@ -67,7 +67,7 @@ export default function FunnelTab({ leads, clinicId, accountFilter, onOpen, onCr
           </thead>
           <tbody>
             {rows.slice(0, shown).map((l) => {
-              const s = nextStep(l);
+              const s = nextStep(l, today(), cfg);
               const late = s && s.due < today();
               return (
                 <tr key={l.id} onClick={() => onOpen(l)} className="cursor-pointer border-t border-slate-100 hover:bg-slate-50">
@@ -95,7 +95,7 @@ export default function FunnelTab({ leads, clinicId, accountFilter, onOpen, onCr
             <label className="text-xs text-slate-500">Cidade<Input value={nl.city} onChange={(e) => setNl({ ...nl, city: e.target.value })} /></label>
             <label className="col-span-2 text-xs text-slate-500">Conta que vai abordar
               <select className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm" value={nl.account} onChange={(e) => setNl({ ...nl, account: e.target.value })}>
-                {Object.entries(ACCOUNTS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                {Object.entries(accountsMap(cfg)).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
               </select></label>
           </div>
           <p className="text-xs text-slate-500">Antes de abordar, valide o perfil (médico, ICP, não mentorado): a ficha bloqueia mensagens para mentorados.</p>

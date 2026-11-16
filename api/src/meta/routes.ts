@@ -8,6 +8,7 @@ import { HttpError } from "../errors.ts";
 import { handleMeta } from "./handler.ts";
 import { handleSheetSync } from "./sheetsync.ts";
 import { handleReminders } from "./reminders.ts";
+import { handleVoip } from "./prospect.ts";
 import { serveMedia, type MediaStore } from "./media.ts";
 import type { ServiceCtx } from "./runtime.ts";
 
@@ -32,6 +33,7 @@ export function mountFunctions<E extends object>(app: Hono<{ Bindings: E }>, dep
       case "meta": return handleMeta(req, ctx);
       case "sheetSync": return handleSheetSync(req, ctx);
       case "checkAppointmentReminders": return handleReminders(req, ctx);
+      case "voip": return handleVoip(req, ctx);
       default: throw new HttpError(404, "unknown_function", "Função desconhecida");
     }
   };

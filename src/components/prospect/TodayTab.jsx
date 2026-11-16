@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { PHASE, fmtDate, igUrl, nextStep, today } from '@/lib/prospect';
+import { PHASE, defaultAccountKey, fmtDate, igUrl, nextStep, today } from '@/lib/prospect';
 
 const label = (l) => l.full_name || l.name || (l.handle ? `@${l.handle}` : l.dm_title || l.id);
 
@@ -36,13 +36,13 @@ function Row({ l, s, onOpen }) {
 
 const LIMIT = 25;
 
-export default function TodayTab({ leads, onOpen, accountFilter }) {
+export default function TodayTab({ leads, onOpen, accountFilter, cfg }) {
   const hoje = today();
   const b = useMemo(() => {
     const out = { resp: [], fu: [], fila: [], wpp: [], inf: [] };
     for (const l of leads) {
-      if (accountFilter && !(Array.isArray(l.accounts) && l.accounts.length ? l.accounts : ['dr_adrianoscaff']).includes(accountFilter)) continue;
-      const s = nextStep(l, hoje);
+      if (accountFilter && !(Array.isArray(l.accounts) && l.accounts.length ? l.accounts : [defaultAccountKey(cfg)]).includes(accountFilter)) continue;
+      const s = nextStep(l, hoje, cfg);
       if (!s) continue;
       if (s.kind === 'fu' && s.due > hoje) continue;
       if (s.kind === 'inf' && s.due > hoje) continue;

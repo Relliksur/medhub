@@ -3,6 +3,8 @@ import * as core from './core.ts';
 import * as engine from './engine.ts';
 import * as templates from './templates.ts';
 import * as automations from './automations.ts';
+import { canAccessClinic, canDo, canUseInbox, isClinicAdmin } from './access-helpers.ts';
+import * as prospect from './prospect.ts';
 import { REQUIRED_SCOPES, timingSafeEqual, verifySignature, webhookUrl } from './lib.ts';
 
 // Integração com a plataforma Meta: WhatsApp (Cloud API), Messenger e Instagram Direct.
@@ -15,49 +17,17 @@ import { REQUIRED_SCOPES, timingSafeEqual, verifySignature, webhookUrl } from '.
 // para o navegador: só esta função (service role) as enxerga.
 
 // Liga o webhook ao motor de automações e aos modelos (core.ts não importa nenhum dos dois).
-core.hooks.onInbound = (b, info) => engine.onInbound(b, info);
+core.hooks.onInbound = async (b, info) => {
+  await engine.onInbound(b, info);
+  // Funil de prospecção: resposta de WhatsApp de um lead vira toque. Falha aqui não pode afetar as automações.
+  await prospect.onInbound(b, info).catch((e: Error) => console.error('prospect inbound:', e?.message));
+};
 core.hooks.onTemplateStatus = async (b, app, value) => { await templates.applyTemplateStatusEvent(b, app.clinic_id, value); };
 
 const BAD_SIGNATURE_MSG = 'A Meta enviou uma mensagem com assinatura inválida. Confira se o App Secret salvo é o do app (Configurações do app → Básico) e salve de novo.';
 
 const json = (data: unknown, status = 200) => Response.json(data, { status });
 const fail = (error: string, message: string, status = 200) => json({ ok: false, error, message }, status);
-
-function canAccessClinic(user: any, clinicId: string) {
-  if (!user || !clinicId) return false;
-  if (user.role === 'master') return true;
-  const ids = user.clinic_ids || user.data?.clinic_ids || [];
-  return ids.includes(clinicId);
-}
-
-async function isClinicAdmin(b: any, user: any, clinicId: string) {
-  if (!user) return false;
-  if (user.role === 'master') return true;
-  if (!canAccessClinic(user, clinicId)) return false;
-  const email = String(user.email || '').toLowerCase();
-  const rows = await b.entities.ClinicMember.filter({ organization_id: clinicId });
-  return rows.some((m: any) => m.role === 'admin' && (m.user_id === user.id || String(m.email || '').toLowerCase() === email));
-}
-
-// Espelha as permissões do módulo "Comunicação" que a tela aplica: master e admin da empresa têm
-// tudo; os demais dependem da função personalizada (view para ler, create para enviar).
-async function canUseInbox(b: any, user: any, clinicId: string, op: 'view' | 'create') {
-  return canDo(b, user, clinicId, 'Comunicação', op);
-}
-
-// Mesma regra de usePermissions() no navegador, para qualquer módulo ("Comunicação", "Automações"…).
-async function canDo(b: any, user: any, clinicId: string, module: string, op: string) {
-  if (!canAccessClinic(user, clinicId)) return false;
-  if (user.role === 'master' || user.role === 'admin') return true;
-  const email = String(user.email || '').toLowerCase();
-  const rows = await b.entities.ClinicMember.filter({ organization_id: clinicId });
-  const me = rows.find((m: any) => m.user_id === user.id || String(m.email || '').toLowerCase() === email);
-  if (!me) return false;
-  if (me.role === 'admin') return true;
-  if (!me.custom_role_id) return false;
-  const role = await b.entities.Role.get(me.custom_role_id).catch(() => null);
-  return role?.clinic_id === clinicId && role?.permissions?.[module]?.[op] === true;
-}
 
 async function handleWebhookGet(b: any, url: URL) {
   const key = url.searchParams.get('k') || '';

@@ -2,15 +2,16 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ExternalLink, Loader2, MessageCircle, ShieldAlert, Instagram } from 'lucide-react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
+import { bubbles, fillTemplate, hasBlockingIssue, lintMessage } from '@/lib/prospect-templates';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
-import { ACCOUNTS, PHASES, PHASE, TOUCH_TYPES, TOUCH_NAME, accountsOf, fmtDate, igUrl, isBlockedLead, nextStep, phaseAfter, today, waUrl } from '@/lib/prospect';
+import { accountsMap, defaultAccountKey, PHASES, PHASE, TOUCH_TYPES, TOUCH_NAME, accountsOf, fmtDate, igUrl, isBlockedLead, nextStep, phaseAfter, today, waUrl } from '@/lib/prospect';
 
 const sel = 'h-9 w-full rounded-md border border-input bg-background px-2 text-sm';
 
-export default function LeadSheet({ lead, menteeHandles, onClose, onChanged }) {
+export default function LeadSheet({ lead, menteeHandles, onClose, onChanged, cfg, templates = [] }) {
   const { user } = useAuth();
   const [full, setFull] = useState(null); // lead completo (a lista traz só um resumo)
   const [touches, setTouches] = useState(null);
@@ -28,7 +29,7 @@ export default function LeadSheet({ lead, menteeHandles, onClose, onChanged }) {
     const l = one[0] || lead;
     setFull(l);
     setForm({ phase: l.phase || '', next_action: l.next_action || '', next_date: l.next_date || '', notes: l.notes || '', whatsapp: l.whatsapp || '', specialty: l.specialty || '', city: l.city || '' });
-    setT((x) => ({ ...x, account: accountsOf(l)[0] }));
+    setT((x) => ({ ...x, account: accountsOf(l, defaultAccountKey(cfg))[0] }));
     // mais novos primeiro; dentro do mesmo dia, pela ordem do id (cronológica)
     setTouches([...list].sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id.localeCompare(a.id)));
   };
@@ -36,8 +37,19 @@ export default function LeadSheet({ lead, menteeHandles, onClose, onChanged }) {
 
   const l = full || lead;
   const blocked = useMemo(() => isBlockedLead(l, menteeHandles), [l, menteeHandles]);
-  const step = l ? nextStep(l) : null;
+  const step = l ? nextStep(l, today(), cfg) : null;
   const isMsg = t.type.startsWith('msg-');
+  // mensagens padrão: as da fase atual primeiro
+  const suggested = useMemo(() => [...templates].filter((x) => x.kind === 'msg' && x.active !== false && x.channel !== 'ligacao')
+    .sort((a, b) => (b.phase === l?.phase) - (a.phase === l?.phase) || (a.position || 0) - (b.position || 0)), [templates, l?.phase]); // eslint-disable-line react-hooks/exhaustive-deps
+  const issues = useMemo(() => (t.text ? lintMessage(t.text, { channel: 'instagram', group: t.type === 'msg-ativacao' ? 'ativacao' : t.type === 'msg-mapeamento' ? 'mapeamento' : t.type === 'msg-followup' ? 'followup' : t.type === 'msg-direcionamento' ? 'direcionamento' : '' }) : []), [t.text, t.type]);
+  const applyTemplate = (id) => {
+    const tpl = templates.find((x) => x.id === id);
+    if (!tpl || !l) return;
+    const { text } = fillTemplate(tpl.body, { nome: l.name || (l.full_name || '').split(' ')[0], cidade: l.city, especialidade: l.specialty, rubens: cfg?.company?.voice?.split(',')[0] });
+    setT((x) => ({ ...x, text: bubbles(text).join('
+') }));
+  };
 
   const saveFields = async () => {
     setSaving(true); setError('');
@@ -52,6 +64,7 @@ export default function LeadSheet({ lead, menteeHandles, onClose, onChanged }) {
     setError('');
     if (isMsg && blocked) { setError('Mentorado/ex-aluno: não abordar. Registre só uma nota.'); return; }
     if (!t.date) { setError('Informe a data.'); return; }
+    if (isMsg && hasBlockingIssue(issues)) { setError('A mensagem quebra uma regra de cópia (veja em vermelho). Ajuste antes de registrar.'); return; }
     setSaving(true);
     try {
       const who = user?.role === 'master' ? 'rubens' : 'equipe';
@@ -88,7 +101,7 @@ export default function LeadSheet({ lead, menteeHandles, onClose, onChanged }) {
           <div className="flex flex-wrap gap-2 pt-1">
             {ig && <a className="inline-flex items-center gap-1 text-sm text-blue-600 hover:underline" href={ig} target="_blank" rel="noreferrer"><Instagram className="h-4 w-4" />@{l.handle}<ExternalLink className="h-3 w-3" /></a>}
             {wa && <a className="inline-flex items-center gap-1 text-sm text-emerald-600 hover:underline" href={wa} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4" />WhatsApp<ExternalLink className="h-3 w-3" /></a>}
-            {accountsOf(l).map((a) => <span key={a} className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600">{ACCOUNTS[a] || a}</span>)}
+            {accountsOf(l, defaultAccountKey(cfg)).map((a) => <span key={a} className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600">{accountsMap(cfg)[a] || a}</span>)}
           </div>
         </SheetHeader>
 
@@ -125,9 +138,21 @@ export default function LeadSheet({ lead, menteeHandles, onClose, onChanged }) {
           <label className="text-xs text-slate-500">Data<Input type="date" value={t.date} onChange={(e) => setT({ ...t, date: e.target.value })} /></label>
           <label className="text-xs text-slate-500">Conta
             <select className={sel} value={t.account} onChange={(e) => setT({ ...t, account: e.target.value })}>
-              {Object.entries(ACCOUNTS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              {Object.entries(accountsMap(cfg)).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select></label>
-          <label className="col-span-2 text-xs text-slate-500">Texto (mensagem enviada ou resposta dele)<Textarea rows={3} value={t.text} onChange={(e) => setT({ ...t, text: e.target.value })} /></label>
+          {isMsg && templates.length > 0 && (
+            <label className="col-span-2 text-xs text-slate-500">Usar mensagem padrão
+              <select className={sel} value="" onChange={(e) => applyTemplate(e.target.value)}>
+                <option value="">Escolher…</option>
+                {suggested.map((x) => <option key={x.id} value={x.id}>{x.code} · {x.name}</option>)}
+              </select></label>
+          )}
+          <label className="col-span-2 text-xs text-slate-500">Texto (mensagem enviada ou resposta dele)<Textarea rows={4} value={t.text} onChange={(e) => setT({ ...t, text: e.target.value })} /></label>
+          {isMsg && issues.length > 0 && (
+            <ul className="col-span-2 space-y-0.5 text-xs">
+              {issues.map((i, n) => <li key={n} className={i.level === 'erro' ? 'text-rose-600' : i.level === 'aviso' ? 'text-amber-600' : 'text-slate-500'}>• {i.msg}</li>)}
+            </ul>
+          )}
         </div>
         <Button className="mt-2" size="sm" variant="outline" onClick={addTouch} disabled={saving}>Registrar</Button>
         <p className="mt-1 text-xs text-slate-400">A fase e os prazos se ajustam sozinhos (a fase é a última etapa enviada).</p>

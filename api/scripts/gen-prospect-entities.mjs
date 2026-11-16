@@ -63,6 +63,7 @@ const defs = {
       clinic_id: T("Clínica"), queue_key: T("Item da fila"), name: T("Nome"), wa: T("WhatsApp"), origin: T("Origem"), date: T("Data"), time: T("Hora"),
       block: T("Bloco"), channel: T("Canal"), result: T("Resultado"), outcome: T("Desfecho"), note: T("Nota"), follow_pending: B("Follow pendente"),
       follow_sent: B("Follow enviado"), follow_sent_at: T("Follow enviado em"), by_who: T("Por"),
+      external_id: T("Id da chamada no VOIP"), duration: N("Duração (s)"), recording_url: T("Gravação"), direction: T("Sentido (out|in)"), lead_id: T("Lead"),
     },
   },
   AgendaEvent: {
@@ -76,10 +77,37 @@ const defs = {
     required: ["clinic_id", "day"],
     props: { clinic_id: T("Clínica"), day: T("Dia"), kind: T("Área (sdr|social)"), title: T("Título"), payload: J("Conteúdo do dia") },
   },
+  ProspectConfig: {
+    required: ["clinic_id"],
+    props: {
+      clinic_id: T("Empresa"), company: J("Empresa (nome de exibição, voz, assinatura, fuso)"), accounts: A("Contas do Instagram"),
+      goals: J("Metas diárias por etapa"), sequence: J("Sequência (dias entre toques, follow infinito)"), sdr: J("SDR (faixas, closers, cadência)"),
+      calls: J("Ligações (blocos, limite, respiros)"), agenda: J("Agendas (donos)"), integrations: J("Integrações e automações"),
+      setup: J("Progresso do assistente de configuração"),
+    },
+  },
+  ProspectTemplate: {
+    required: ["clinic_id"],
+    props: {
+      clinic_id: T("Empresa"), code: T("Código (AT1, M1…)"), kind: T("Tipo (msg|roteiro)"), group: T("Grupo"), channel: T("Canal (instagram|whatsapp|ligacao)"),
+      name: T("Nome"), body: T("Texto (\" / \" separa as mensagens)"), sections: A("Roteiro (seções)"), phase: T("Fase indicada"),
+      position: N("Ordem"), active: B("Ativa"), notes: T("Quando usar"), builtin: B("Veio da biblioteca padrão"),
+    },
+  },
+  VoipAccount: {
+    required: ["clinic_id"],
+    rls: "readOnly",
+    props: {
+      clinic_id: T("Empresa"), provider: T("Provedor (twilio|telnyx|generic|none)"), name: T("Nome"), from_number: T("Número de saída"),
+      agent_phone: T("Telefone do atendente (toca primeiro)"), account_sid: T("Identificador da conta"), public_key: T("Chave do webhook"),
+      status: T("Situação"), record_calls: B("Gravar ligações"), last_event_at: T("Último evento"), last_error: T("Último erro"),
+    },
+  },
 };
 
 for (const [name, d] of Object.entries(defs)) {
-  const def = { name, type: "object", properties: d.props, required: d.required, rls };
+  const readOnly = { read: rls.read, create: false, update: false, delete: false };
+  const def = { name, type: "object", properties: d.props, required: d.required, rls: d.rls === "readOnly" ? readOnly : rls };
   fs.writeFileSync(path.join(dir, `${name}.jsonc`), JSON.stringify(def, null, 2) + "\n");
 }
 console.log("Gerado:", Object.keys(defs).join(", "));

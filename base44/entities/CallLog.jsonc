@@ -65,6 +65,26 @@
     "by_who": {
       "type": "string",
       "title": "Por"
+    },
+    "external_id": {
+      "type": "string",
+      "title": "Id da chamada no VOIP"
+    },
+    "duration": {
+      "type": "number",
+      "title": "Duração (s)"
+    },
+    "recording_url": {
+      "type": "string",
+      "title": "Gravação"
+    },
+    "direction": {
+      "type": "string",
+      "title": "Sentido (out|in)"
+    },
+    "lead_id": {
+      "type": "string",
+      "title": "Lead"
     }
   },
   "required": [

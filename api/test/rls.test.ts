@@ -101,7 +101,7 @@ test("master vira SQL sem restrição; usuário comum com muitas clínicas usa u
   if (sql.kind === "expr") assert.equal(sql.params.length, 1); // limite do D1: 100 parâmetros por consulta
 });
 
-test("todas as regras das 36 entidades com RLS são compiláveis", () => {
+test("todas as regras das 39 entidades com RLS são compiláveis", () => {
   let n = 0;
   for (const entity of entityNames()) {
     const rls = META[entity].rls as Record<string, Rule> | null;
@@ -111,5 +111,5 @@ test("todas as regras das 36 entidades com RLS são compiláveis", () => {
       n++;
     }
   }
-  assert.equal(n, 36 * 4);
+  assert.equal(n, 39 * 4);
 });

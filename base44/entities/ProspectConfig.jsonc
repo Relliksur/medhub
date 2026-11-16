@@ -1,0 +1,108 @@
+{
+  "name": "ProspectConfig",
+  "type": "object",
+  "properties": {
+    "clinic_id": {
+      "type": "string",
+      "title": "Empresa"
+    },
+    "company": {
+      "type": "object",
+      "title": "Empresa (nome de exibição, voz, assinatura, fuso)"
+    },
+    "accounts": {
+      "type": "array",
+      "items": {},
+      "title": "Contas do Instagram"
+    },
+    "goals": {
+      "type": "object",
+      "title": "Metas diárias por etapa"
+    },
+    "sequence": {
+      "type": "object",
+      "title": "Sequência (dias entre toques, follow infinito)"
+    },
+    "sdr": {
+      "type": "object",
+      "title": "SDR (faixas, closers, cadência)"
+    },
+    "calls": {
+      "type": "object",
+      "title": "Ligações (blocos, limite, respiros)"
+    },
+    "agenda": {
+      "type": "object",
+      "title": "Agendas (donos)"
+    },
+    "integrations": {
+      "type": "object",
+      "title": "Integrações e automações"
+    },
+    "setup": {
+      "type": "object",
+      "title": "Progresso do assistente de configuração"
+    }
+  },
+  "required": [
+    "clinic_id"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    }
+  }
+}

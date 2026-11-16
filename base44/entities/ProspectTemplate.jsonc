@@ -1,0 +1,120 @@
+{
+  "name": "ProspectTemplate",
+  "type": "object",
+  "properties": {
+    "clinic_id": {
+      "type": "string",
+      "title": "Empresa"
+    },
+    "code": {
+      "type": "string",
+      "title": "Código (AT1, M1…)"
+    },
+    "kind": {
+      "type": "string",
+      "title": "Tipo (msg|roteiro)"
+    },
+    "group": {
+      "type": "string",
+      "title": "Grupo"
+    },
+    "channel": {
+      "type": "string",
+      "title": "Canal (instagram|whatsapp|ligacao)"
+    },
+    "name": {
+      "type": "string",
+      "title": "Nome"
+    },
+    "body": {
+      "type": "string",
+      "title": "Texto (\" / \" separa as mensagens)"
+    },
+    "sections": {
+      "type": "array",
+      "items": {},
+      "title": "Roteiro (seções)"
+    },
+    "phase": {
+      "type": "string",
+      "title": "Fase indicada"
+    },
+    "position": {
+      "type": "number",
+      "title": "Ordem"
+    },
+    "active": {
+      "type": "boolean",
+      "title": "Ativa"
+    },
+    "notes": {
+      "type": "string",
+      "title": "Quando usar"
+    },
+    "builtin": {
+      "type": "boolean",
+      "title": "Veio da biblioteca padrão"
+    }
+  },
+  "required": [
+    "clinic_id"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    }
+  }
+}

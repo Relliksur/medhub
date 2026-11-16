@@ -568,6 +568,21 @@
       },
       "by_who": {
         "kind": "text"
+      },
+      "external_id": {
+        "kind": "text"
+      },
+      "duration": {
+        "kind": "number"
+      },
+      "recording_url": {
+        "kind": "text"
+      },
+      "direction": {
+        "kind": "text"
+      },
+      "lead_id": {
+        "kind": "text"
       }
     },
     "required": [
@@ -886,7 +901,9 @@
         "enum": [
           "app",
           "channel",
-          "system"
+          "system",
+          "voip",
+          "webhook"
         ],
         "required": true
       },
@@ -900,7 +917,10 @@
           "app_secret",
           "system_token",
           "access_token",
-          "lock"
+          "lock",
+          "auth_token",
+          "webhook_secret",
+          "signing"
         ],
         "required": true
       },
@@ -2623,6 +2643,102 @@
       }
     }
   },
+  "ProspectConfig": {
+    "fields": {
+      "clinic_id": {
+        "kind": "text",
+        "required": true
+      },
+      "company": {
+        "kind": "json"
+      },
+      "accounts": {
+        "kind": "json"
+      },
+      "goals": {
+        "kind": "json"
+      },
+      "sequence": {
+        "kind": "json"
+      },
+      "sdr": {
+        "kind": "json"
+      },
+      "calls": {
+        "kind": "json"
+      },
+      "agenda": {
+        "kind": "json"
+      },
+      "integrations": {
+        "kind": "json"
+      },
+      "setup": {
+        "kind": "json"
+      }
+    },
+    "required": [
+      "clinic_id"
+    ],
+    "rls": {
+      "read": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "create": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "update": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      }
+    }
+  },
   "ProspectLead": {
     "fields": {
       "clinic_id": {
@@ -2883,6 +2999,111 @@
       },
       "notes": {
         "kind": "text"
+      }
+    },
+    "required": [
+      "clinic_id"
+    ],
+    "rls": {
+      "read": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "create": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "update": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "ProspectTemplate": {
+    "fields": {
+      "clinic_id": {
+        "kind": "text",
+        "required": true
+      },
+      "code": {
+        "kind": "text"
+      },
+      "kind": {
+        "kind": "text"
+      },
+      "group": {
+        "kind": "text"
+      },
+      "channel": {
+        "kind": "text"
+      },
+      "name": {
+        "kind": "text"
+      },
+      "body": {
+        "kind": "text"
+      },
+      "sections": {
+        "kind": "json"
+      },
+      "phase": {
+        "kind": "text"
+      },
+      "position": {
+        "kind": "number"
+      },
+      "active": {
+        "kind": "bool"
+      },
+      "notes": {
+        "kind": "text"
+      },
+      "builtin": {
+        "kind": "bool"
       }
     },
     "required": [
@@ -3958,5 +4179,65 @@
       "role"
     ],
     "rls": null
+  },
+  "VoipAccount": {
+    "fields": {
+      "clinic_id": {
+        "kind": "text",
+        "required": true
+      },
+      "provider": {
+        "kind": "text"
+      },
+      "name": {
+        "kind": "text"
+      },
+      "from_number": {
+        "kind": "text"
+      },
+      "agent_phone": {
+        "kind": "text"
+      },
+      "account_sid": {
+        "kind": "text"
+      },
+      "public_key": {
+        "kind": "text"
+      },
+      "status": {
+        "kind": "text"
+      },
+      "record_calls": {
+        "kind": "bool"
+      },
+      "last_event_at": {
+        "kind": "text"
+      },
+      "last_error": {
+        "kind": "text"
+      }
+    },
+    "required": [
+      "clinic_id"
+    ],
+    "rls": {
+      "read": {
+        "$or": [
+          {
+            "data.clinic_id": {
+              "$in": "{{user.data.clinic_ids}}"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "master"
+            }
+          }
+        ]
+      },
+      "create": false,
+      "update": false,
+      "delete": false
+    }
   }
 }

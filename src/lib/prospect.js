@@ -1,5 +1,6 @@
 // Módulo Prospecção: regras da sequência, metas e rótulos (portado do Funil de Prospecção Médica).
 // Funções puras: não guardam estado e não falam com o servidor.
+import { DEFAULT_CONFIG } from './prospect-defaults.js';
 
 export const PHASES = [
   { id: 'encontrado', nome: 'Perfis mapeados', tone: 'cold' },
@@ -49,15 +50,16 @@ export const fmtDate = (d) => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}${d.slice(
  * (last_out_date, last_in_date, last_speaker). Devolve { kind, action, due } ou null.
  * kind: resp (ele falou por último) · fu (follow vencendo) · fila (ativar) · wpp (passar ao SDR) · inf (follow infinito)
  */
-export function nextStep(l, hoje = today()) {
+export function nextStep(l, hoje = today(), cfg = null) {
   if (!l || FINAL_PHASES.includes(l.phase) || l.phase === 'sdr') return null;
   if (l.phase === 'whatsapp') return { kind: 'wpp', action: 'Passar para o SDR (ligar e agendar)', due: l.next_date || hoje };
   if (l.phase === 'encontrado' || l.phase === 'validado') return { kind: 'fila', action: 'Enviar ativação', due: hoje };
   if (!l.last_out_date) return null;
   if (l.last_speaker === 'lead' && l.last_in_date) return { kind: 'resp', action: 'Responder (ele falou por último)', due: l.last_in_date };
-  if (l.phase === 'follow-infinito') return { kind: 'inf', action: 'Conteúdo, convite ou follow social', due: addDays(l.last_out_date, FI_DIAS) };
+  const days = cfg?.sequence?.days;
+  if (l.phase === 'follow-infinito') return { kind: 'inf', action: 'Conteúdo, convite ou follow social', due: addDays(l.last_out_date, cfg?.sequence?.follow_infinito_days || FI_DIAS) };
   const s = SEQ[l.phase];
-  return s ? { kind: 'fu', action: s.acao, due: addDays(l.last_out_date, s.dias) } : null;
+  return s ? { kind: 'fu', action: s.acao, due: addDays(l.last_out_date, Number(days?.[l.phase]) || s.dias) } : null;
 }
 
 /** Fase em que o lead fica depois de registrar um toque (a fase é a última etapa enviada). */
@@ -90,6 +92,7 @@ export const TOUCH_TYPES = [
   { id: 'msg-conteudo', nome: 'Conteúdo / convite (follow infinito)', group: 'Mensagem', out: true },
   { id: 'resposta-lead', nome: 'Ele respondeu', group: 'Resposta', in: true },
   { id: 'whatsapp-recebido', nome: 'Passou o WhatsApp', group: 'Resposta' },
+  { id: 'lig-tentativa', nome: 'Ligação sem atender', group: 'SDR' },
   { id: 'sdr-atendeu', nome: 'Atendeu a ligação do SDR', group: 'SDR' },
   { id: 'sql', nome: 'SQL qualificado', group: 'SDR' },
   { id: 'call-closer', nome: 'Compareceu na call com o closer', group: 'SDR' },
@@ -102,7 +105,7 @@ export const ACCOUNTS = {
   medmentory_mls: '@medmentory_mls',
   'bonevie.academy': '@bonevie.academy',
 };
-export const accountsOf = (l) => (Array.isArray(l?.accounts) && l.accounts.length ? l.accounts : ['dr_adrianoscaff']);
+export const accountsOf = (l, fallback = 'dr_adrianoscaff') => (Array.isArray(l?.accounts) && l.accounts.length ? l.accounts : [fallback]);
 
 /** Meta diária POR CONTA e taxa ideal sobre a etapa anterior. */
 export const KPIS = [
@@ -116,12 +119,12 @@ export const KPIS = [
 export const KPI_TYPES = KPIS.flatMap((k) => k.types);
 
 /** Conta os toques por KPI. `touches` já filtrados por período; `account` vazio = todas. */
-export function kpiCounts(touches, account) {
-  const out = Object.fromEntries(KPIS.map((k) => [k.key, 0]));
+export function kpiCounts(touches, account, kpis = KPIS, defaultAccount = 'dr_adrianoscaff') {
+  const out = Object.fromEntries(kpis.map((k) => [k.key, 0]));
   for (const t of touches) {
-    const acc = t.account || 'dr_adrianoscaff';
+    const acc = t.account || defaultAccount;
     if (account && acc !== account) continue;
-    const k = KPIS.find((x) => x.types.includes(t.type));
+    const k = kpis.find((x) => x.types.includes(t.type));
     if (k) out[k.key]++;
   }
   return out;
@@ -139,3 +142,38 @@ export const waUrl = (w) => {
   const d = String(w || '').replace(/\D/g, '');
   return d.length >= 10 ? `https://wa.me/${d}` : null;
 };
+
+// ---------- Configuração por empresa ----------
+const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+const merge = (base, over) => {
+  if (!isObj(base) || !isObj(over)) return over === undefined || over === null ? base : over;
+  const out = { ...base };
+  for (const k of Object.keys(over)) out[k] = isObj(base[k]) ? merge(base[k], over[k]) : (over[k] === undefined || over[k] === null ? base[k] : over[k]);
+  return out;
+};
+
+/** Junta o que a empresa salvou com os padrões (campo que faltar usa o padrão). */
+export function resolveConfig(raw) {
+  const cfg = merge(DEFAULT_CONFIG, raw || {});
+  if (!Array.isArray(cfg.accounts) || !cfg.accounts.length) cfg.accounts = DEFAULT_CONFIG.accounts;
+  return cfg;
+}
+
+export const accountsMap = (cfg) => Object.fromEntries((cfg?.accounts || DEFAULT_CONFIG.accounts).map((a) => [a.key, a.label || `@${a.handle || a.key}`]));
+export const defaultAccountKey = (cfg) => (cfg?.accounts?.[0]?.key) || 'dr_adrianoscaff';
+
+/** Metas e taxas da empresa sobre a lista oficial de etapas. */
+export function kpisOf(cfg) {
+  return KPIS.map((k) => {
+    const g = cfg?.goals?.[k.key] || {};
+    return { ...k, meta: Number(g.meta) >= 0 && g.meta !== undefined ? Number(g.meta) : k.meta, ideal: g.ideal !== undefined && g.ideal !== null ? Number(g.ideal) : k.ideal };
+  });
+}
+
+/** Faixa de faturamento (R$ mil) → { band, closer, mql, usable }. */
+export function bandOf(cfg, revenueK) {
+  const bands = cfg?.sdr?.bands || DEFAULT_CONFIG.sdr.bands;
+  const v = Number(revenueK);
+  if (!Number.isFinite(v)) return null;
+  return bands.find((b) => v >= b.min && (b.max === null || b.max === undefined || v < b.max)) || null;
+}

@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
-import { ACCOUNTS, KPIS, KPI_TYPES, addDays, kpiCounts, today } from '@/lib/prospect';
+import { KPI_TYPES, accountsMap, addDays, defaultAccountKey, kpiCounts, kpisOf, today } from '@/lib/prospect';
 
 const pct = (x) => (x == null ? '—' : `${Math.round(x * 100)}%`);
 
-export default function MetricsTab({ clinicId, accountFilter, accountCount }) {
+export default function MetricsTab({ clinicId, accountFilter, cfg }) {
+  const KPIS = kpisOf(cfg);
+  const accountCount = cfg.accounts.length;
   const [days, setDays] = useState(1);
   const [touches, setTouches] = useState(null);
   const [err, setErr] = useState('');
@@ -23,7 +25,7 @@ export default function MetricsTab({ clinicId, accountFilter, accountCount }) {
   if (err) return <p className="text-sm text-rose-600">{err}</p>;
   if (!touches) return <Loader2 className="h-6 w-6 animate-spin text-slate-400" />;
 
-  const real = kpiCounts(touches, accountFilter);
+  const real = kpiCounts(touches, accountFilter, KPIS, defaultAccountKey(cfg));
   const mult = (accountFilter ? 1 : accountCount) * days;
 
   return (
@@ -32,7 +34,7 @@ export default function MetricsTab({ clinicId, accountFilter, accountCount }) {
         <select className="h-9 rounded-md border border-input bg-background px-2 text-sm" value={days} onChange={(e) => setDays(Number(e.target.value))}>
           <option value={1}>Hoje</option><option value={7}>Últimos 7 dias</option><option value={30}>Últimos 30 dias</option>
         </select>
-        <span>{accountFilter ? ACCOUNTS[accountFilter] : `Todas as contas (meta × ${accountCount})`}</span>
+        <span>{accountFilter ? accountsMap(cfg)[accountFilter] : `Todas as contas (meta × ${accountCount})`}</span>
       </div>
       <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
         <table className="w-full min-w-[640px] text-sm">
