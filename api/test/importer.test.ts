@@ -55,9 +55,9 @@ test("JSON: aceita lista pura ou embrulhada em data/items", () => {
 
 test("importação: preserva ids/datas, rejeita só a linha ruim e relata", async () => {
   const r = await runImport(exportSet(), { secretsKey: KEY });
-  assert.deepEqual(r.imported, { User: 2, Holding: 1, Organization: 1, ClinicMember: 1, Contact: 2, Message: 1, ChannelSecret: 1 });
-  assert.deepEqual(r.rejected.map((x) => `${x.entity}:${x.id}`).sort(), ["Contact:K2", "Message:G1"]);
-  assert.match(r.rejected.find((x) => x.id === "K2")!.reason, /obrigat/i);
+  assert.deepEqual(r.imported, { User: 2, Holding: 1, Organization: 1, ClinicMember: 1, Contact: 3, Message: 1, ChannelSecret: 1 });
+  assert.deepEqual(r.rejected.map((x) => `${x.entity}:${x.id}`).sort(), ["Message:G1"]);
+  assert.deepEqual(r.repaired.map((x) => x.id), ["K2"]); // lead sem nome é reparado, não perdido
   assert.match(r.rejected.find((x) => x.id === "G1")!.reason, /lista/i);
   assert.deepEqual(r.unknownFields.Contact, ["campo_antigo"]);
   assert.deepEqual(r.unknownFields.User, ["_id", "app_id"]);
@@ -88,7 +88,8 @@ test("o SQL gerado recria os dados com id/datas originais e é repetível", asyn
   assert.equal(k.created_date, T1);
   assert.equal(k.updated_date, T2);
   assert.equal(k.created_by, "ana@clinica.com");
-  assert.equal((db.raw.prepare(`SELECT count(*) c FROM "Contact"`).get() as any).c, 2);
+  assert.equal((db.raw.prepare(`SELECT count(*) c FROM "Contact"`).get() as any).c, 3);
+  assert.equal((db.raw.prepare(`SELECT name FROM "Contact" WHERE id = 'K2'`).get() as any).name, "(sem nome)");
   assert.equal(k.tags, '["vip"]');
 });
 
@@ -121,9 +122,9 @@ test("depois de importar, o RLS vale: o usuário fundido enxerga só a sua clín
   const svc = new DataService(db);
   const ana = await loadRlsUser(db, "u1");
   const ids = (await svc.list({ user: ana }, "Contact", {})).map((c: any) => c.id).sort();
-  assert.deepEqual(ids, ["K1", "K3"]);
+  assert.deepEqual(ids, ["K1", "K2", "K3"]);
   const all = (await svc.list(SERVICE, "Contact", {})).map((c: any) => c.id).sort();
-  assert.deepEqual(all, ["K1", "K3", "K9"]);
+  assert.deepEqual(all, ["K1", "K2", "K3", "K9"]);
 });
 
 test("entidade desconhecida é ignorada com aviso, sem derrubar a importação", async () => {

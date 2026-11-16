@@ -113,6 +113,7 @@ export class SqlCaptureDb implements Db {
 export interface ImportInput { entity: string; records: Rec[] }
 export interface Rejected { entity: string; id: string | null; reason: string }
 export interface ImportReport {
+  repaired: { entity: string; id: string | null; what: string }[];
   imported: Record<string, number>;
   rejected: Rejected[];
   unknownFields: Record<string, string[]>; // campos do export que não existem no esquema (ignorados)
@@ -123,6 +124,8 @@ export interface ImportReport {
   sql: string;
 }
 
+// Colunas que o export CSV do painel acrescenta e que não existem no esquema novo (sem perda de dado útil).
+const BASE44_ONLY = ["created_by_id", "is_sample"];
 const BASE44_HOST = /https?:\/\/[^\s"']*(base44\.(app|com)|supabase\.co\/storage)[^\s"']*/i;
 // Entidades na ordem de importação (só importa quando há referência de unicidade a resolver: User primeiro).
 const FIRST = ["User"];
@@ -130,7 +133,7 @@ const FIRST = ["User"];
 export async function runImport(inputs: ImportInput[], opts: { secretsKey?: string } = {}): Promise<ImportReport> {
   const cap = new SqlCaptureDb();
   const svc = new DataService(cap);
-  const report: ImportReport = { imported: {}, rejected: [], unknownFields: {}, mergedUsers: [], sealedSecrets: 0, droppedLocks: 0, externalFiles: {}, sql: "" };
+  const report: ImportReport = { repaired: [], imported: {}, rejected: [], unknownFields: {}, mergedUsers: [], sealedSecrets: 0, droppedLocks: 0, externalFiles: {}, sql: "" };
   const box = opts.secretsKey ? new SecretBox(opts.secretsKey) : null;
   const ordered = [...inputs].sort((a, b) => Number(FIRST.includes(b.entity)) - Number(FIRST.includes(a.entity)));
   const userRemap = new Map<string, string>(); // id descartado -> id mantido
@@ -167,7 +170,7 @@ export async function runImport(inputs: ImportInput[], opts: { secretsKey?: stri
     }
 
     for (const r of rows) {
-      for (const k of Object.keys(r)) if (!fields[k] && !["id", "created_date", "updated_date", "created_by"].includes(k)) unknown.add(k);
+      for (const k of Object.keys(r)) if (!fields[k] && !["id", "created_date", "updated_date", "created_by", ...BASE44_ONLY].includes(k)) unknown.add(k);
       // arquivos hospedados na Base44: só contamos (a cópia para o R2 é uma etapa separada)
       for (const [k, v] of Object.entries(r)) {
         const s = typeof v === "string" ? v : v && typeof v === "object" ? JSON.stringify(v) : "";
@@ -175,6 +178,12 @@ export async function runImport(inputs: ImportInput[], opts: { secretsKey?: stri
       }
 
       let item: Rec = r;
+      if (entity === "Contact" && !(typeof r.name === "string" && r.name.trim())) {
+        // a Base44 aceitou lead sem nome; aqui o nome é obrigatório. Não perder o lead (e as tarefas ligadas a ele).
+        const alt = [r.phone, r.instagram, r.email].find((x) => typeof x === "string" && x.trim());
+        item = { ...r, name: typeof alt === "string" ? alt.trim() : "(sem nome)" };
+        report.repaired.push({ entity, id: r.id == null ? null : String(r.id), what: "lead sem nome: usado telefone/instagram/e-mail ou '(sem nome)'" });
+      }
       if (entity === "ChannelSecret") {
         if (r.kind === "lock") { report.droppedLocks++; continue; }
         if (typeof r.value === "string" && !SecretBox.isSealed(r.value)) {

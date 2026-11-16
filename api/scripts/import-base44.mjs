@@ -16,7 +16,7 @@ if (!dir || !fs.existsSync(dir)) { console.error("Uso: node scripts/import-base4
 
 const inputs = [];
 for (const f of fs.readdirSync(dir).sort()) {
-  const m = /^(.+)\.(json|csv)$/i.exec(f);
+  const m = /^(.+?)(?:_export)?\.(json|csv)$/i.exec(f); // aceita Contact.csv e Contact_export.csv (nome do painel)
   if (!m) continue;
   inputs.push({ entity: m[1], records: parseRecords(m[1], fs.readFileSync(path.join(dir, f), "utf8"), m[2].toLowerCase()) });
 }
@@ -37,6 +37,7 @@ fs.writeFileSync(path.join(out, "import-report.json"), JSON.stringify({ ...summa
 
 console.log("Importados:", JSON.stringify(report.imported));
 console.log(`Rejeitados: ${report.rejected.length} | usuários fundidos: ${report.mergedUsers.length} | segredos cifrados: ${report.sealedSecrets} | locks descartados: ${report.droppedLocks}`);
+if (report.repaired.length) console.log(`Reparados: ${report.repaired.length} (${[...new Set(report.repaired.map((r) => r.entity))].join(", ")}) — ver import-report.json`);
 if (report.rejected.length) { console.log("Primeiras rejeitadas:"); for (const r of report.rejected.slice(0, 10)) console.log(`  ${r.entity} ${r.id ?? "-"}: ${r.reason}`); }
 if (Object.keys(report.unknownFields).length) console.log("Campos do export que não existem no esquema (ignorados):", JSON.stringify(report.unknownFields));
 if (Object.keys(report.externalFiles).length) console.log("Campos com URL de arquivo na Base44 (ainda não copiados):", JSON.stringify(report.externalFiles));
