@@ -44,7 +44,7 @@ export default function ApiPanel({ clinicId, cfg, save, reload }) {
         </div>
         {err && <p className="mt-2 rounded-md bg-rose-50 p-2 text-sm text-rose-700">{err}</p>}
         {msg && <p className="mt-2 rounded-md bg-emerald-50 p-2 text-sm text-emerald-700">{msg}</p>}
-        {secret && <div className="mt-2 rounded-md bg-amber-50 p-2 text-xs text-amber-900">Segredo do webhook “{secret.name}” (aparece só agora): <code className="break-all">{secret.value}</code> <Button size="sm" variant="outline" className="ml-1" onClick={() => copy(secret.value)}><Copy className="h-3 w-3" /></Button><br />Quem recebe confere a assinatura: cabeçalho <code>X-Medhub-Signature: sha256=HMAC-SHA256(corpo, segredo)</code>.</div>}
+        {secret && <div className="mt-2 rounded-md bg-amber-50 p-2 text-xs text-amber-900">Segredo do webhook “{secret.name}” (aparece só agora): <code className="break-all">{secret.value}</code> <Button size="sm" variant="outline" className="ml-1" onClick={() => copy(secret.value)}><Copy className="h-3 w-3" /></Button><br />Quem recebe confere a assinatura: cabeçalho <code>X-RubroCRM-Signature: sha256=HMAC-SHA256(corpo, segredo)</code>.</div>}
         <ul className="mt-2 divide-y divide-slate-100">
           {hooks.length === 0 && <li className="py-2 text-sm text-slate-400">Nenhum webhook.</li>}
           {hooks.map((h) => (

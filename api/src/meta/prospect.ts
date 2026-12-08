@@ -277,7 +277,7 @@ async function handleWebhook(b: any, req: Request, raw: string, appUrl: string) 
 
   if (a.provider === 'generic') {
     const sec = await secretOf(b, clinicId, 'voip', a.id, 'webhook_secret');
-    const sig = (req.headers.get('x-medhub-signature') || '').replace(/^sha256=/, '');
+    const sig = (req.headers.get('x-rubrocrm-signature') || '').replace(/^sha256=/, '');
     if (!sec || !sig || !timingSafeEqual(hex(await hmac('SHA-256', sec.value, raw)), sig)) {
       console.error('voip webhook: assinatura inválida');
       return new Response('Forbidden', { status: 403 });
@@ -320,7 +320,7 @@ async function sendHook(b: any, clinicId: string, hook: any, event: string, data
   const sec = await secretOf(b, clinicId, 'webhook', hook.id, 'signing');
   if (!sec) throw new Error('webhook sem segredo: ignorado');
   const body = JSON.stringify({ event, clinic_id: clinicId, at: nowFn().toISOString(), data });
-  const headers: Record<string, string> = { 'Content-Type': 'application/json', 'User-Agent': 'MedHub-Webhook/1', 'X-Medhub-Signature': 'sha256=' + hex(await hmac('SHA-256', sec.value, body)) };
+  const headers: Record<string, string> = { 'Content-Type': 'application/json', 'User-Agent': 'RubroCRM-Webhook/1', 'X-RubroCRM-Signature': 'sha256=' + hex(await hmac('SHA-256', sec.value, body)) };
   const r = await doFetch(checkHookUrl(hook.url), { method: 'POST', headers, body, redirect: 'manual', signal: AbortSignal.timeout(5000) });
   return r.status;
 }

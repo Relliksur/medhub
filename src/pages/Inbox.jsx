@@ -366,7 +366,7 @@ export default function Inbox() {
 
   const totalUnread = useMemo(() => convs.reduce((n, c) => n + (c.status !== "closed" ? c.unread_count || 0 : 0), 0), [convs]);
   useEffect(() => {
-    const base = "Med Hub";
+    const base = "RubroCRM";
     document.title = totalUnread ? `(${totalUnread}) Atendimento · ${base}` : `Atendimento · ${base}`;
     return () => { document.title = base; };
   }, [totalUnread]);

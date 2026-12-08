@@ -95,7 +95,7 @@ export default function MasterDashboard() {
           <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto mb-4">
             <Building2 className="w-8 h-8 text-primary" />
           </div>
-          <h3 className="text-lg font-heading font-semibold mb-1">Bem-vindo ao Med Hub</h3>
+          <h3 className="text-lg font-heading font-semibold mb-1">Bem-vindo ao RubroCRM</h3>
           <p className="text-sm text-muted-foreground max-w-md mx-auto mb-6">
             Você ainda não possui holdings cadastradas. Crie sua primeira holding para começar a gerenciar clínicas e equipes.
           </p>

@@ -13,7 +13,7 @@ function Shell({ title, updated, children }) {
         <div className="max-w-3xl mx-auto px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <div className="w-9 h-9 rounded-lg bg-primary flex items-center justify-center"><Stethoscope className="w-5 h-5 text-primary-foreground" /></div>
-            <span className="font-heading font-bold text-lg">Med Hub</span>
+            <span className="font-heading font-bold text-lg">RubroCRM</span>
           </div>
           <nav className="flex gap-4 text-sm text-muted-foreground">
             <Link to="/privacidade" className="hover:text-foreground">Privacidade</Link>
@@ -38,12 +38,12 @@ export function PrivacyPolicy() {
   return (
     <Shell title="Política de Privacidade" updated="24 de outubro de 2026">
       <p>
-        Esta política explica como os dados pessoais são tratados no <b>Med Hub</b>, sistema de gestão e atendimento usado por clínicas e empresas de saúde,
+        Esta política explica como os dados pessoais são tratados no <b>RubroCRM</b>, sistema de gestão e atendimento usado por clínicas e empresas de saúde,
         inclusive quando você conversa com uma dessas empresas pelo <b>WhatsApp, Messenger do Facebook ou Direct do Instagram</b>.
       </p>
       <H>1. Quem é responsável pelos dados</H>
       <p>
-        Cada empresa que usa o Med Hub é a controladora dos dados dos seus próprios contatos e pacientes. O Med Hub atua como operador, tratando os dados
+        Cada empresa que usa o RubroCRM é a controladora dos dados dos seus próprios contatos e pacientes. O RubroCRM atua como operador, tratando os dados
         conforme as instruções da empresa e a Lei Geral de Proteção de Dados (Lei nº 13.709/2018 — LGPD).
       </p>
       <H>2. Quais dados são tratados</H>
@@ -62,7 +62,7 @@ export function PrivacyPolicy() {
       <H>4. Compartilhamento</H>
       <p>
         As mensagens trafegam pela plataforma da Meta (WhatsApp, Messenger e Instagram), que possui suas próprias políticas de privacidade. Os dados são armazenados
-        em provedores de infraestrutura contratados pelo Med Hub e não são vendidos. Podem ser compartilhados com autoridades quando exigido por lei.
+        em provedores de infraestrutura contratados pelo RubroCRM e não são vendidos. Podem ser compartilhados com autoridades quando exigido por lei.
       </p>
       <H>5. Segurança e retenção</H>
       <p>
@@ -90,10 +90,10 @@ export function Terms() {
   return (
     <Shell title="Termos de Serviço" updated="24 de outubro de 2026">
       <p>
-        Estes termos regem o uso do <b>Med Hub</b> pelas empresas contratantes e, no que couber, a conversa com elas pelos canais de atendimento integrados (WhatsApp, Messenger e Instagram).
+        Estes termos regem o uso do <b>RubroCRM</b> pelas empresas contratantes e, no que couber, a conversa com elas pelos canais de atendimento integrados (WhatsApp, Messenger e Instagram).
       </p>
       <H>1. O serviço</H>
-      <p>O Med Hub é um sistema de gestão que reúne CRM, agenda, prontuário, financeiro e atendimento por mensagens em um só lugar.</p>
+      <p>O RubroCRM é um sistema de gestão que reúne CRM, agenda, prontuário, financeiro e atendimento por mensagens em um só lugar.</p>
       <H>2. Uso adequado</H>
       <ul className="list-disc pl-5 space-y-1">
         <li>A empresa é responsável pelo conteúdo que envia e por ter base legal (como o consentimento) para contatar seus clientes e pacientes.</li>
@@ -103,7 +103,7 @@ export function Terms() {
       <H>3. Canais da Meta</H>
       <p>
         O envio e o recebimento de mensagens dependem da plataforma da Meta e estão sujeitos às regras dela, como a janela de 24 horas para respostas livres,
-        modelos de mensagem aprovados e limites de envio. A Meta pode suspender ou restringir contas sem aviso, e o Med Hub não responde por essas decisões.
+        modelos de mensagem aprovados e limites de envio. A Meta pode suspender ou restringir contas sem aviso, e o RubroCRM não responde por essas decisões.
       </p>
       <H>4. Disponibilidade</H>
       <p>Buscamos manter o serviço disponível, mas ele pode ficar indisponível por manutenção ou por falhas de terceiros (infraestrutura e Meta).</p>

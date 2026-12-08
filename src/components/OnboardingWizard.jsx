@@ -58,7 +58,7 @@ export default function OnboardingWizard() {
           <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto mb-4">
             <Stethoscope className="w-8 h-8 text-primary" />
           </div>
-          <h1 className="text-2xl font-heading font-bold">Bem-vindo ao MedHub</h1>
+          <h1 className="text-2xl font-heading font-bold">Bem-vindo ao RubroCRM</h1>
           <p className="text-muted-foreground text-sm mt-1">Vamos configurar sua clínica para começar a usar o sistema.</p>
         </div>
 

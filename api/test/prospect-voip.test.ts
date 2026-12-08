@@ -61,7 +61,7 @@ async function genericSetup(t: any) {
 }
 const signed = async (secret: string, payload: unknown) => {
   const raw = JSON.stringify(payload);
-  return { raw, headers: { "x-medhub-signature": "sha256=" + (await hmacHex(secret, raw)) } };
+  return { raw, headers: { "x-rubrocrm-signature": "sha256=" + (await hmacHex(secret, raw)) } };
 };
 
 test("central genérica: ligação sem atender entra no histórico, no respiro e no lead; repetida não duplica", async () => {
@@ -72,7 +72,7 @@ test("central genérica: ligação sem atender entra no histórico, no respiro e
   const item = await t.b.entities.CallQueueItem.create({ clinic_id: "C1", lead_id: lead.id, name: "Ana", wa: "5554996445385", status: "ativo", attempts: 0, next_date: "2026-11-16", next_block: "9h", priority: 1 });
 
   const p = await signed(secret, { event: "call.ended", id: "c-1", direction: "outbound", to: "+55 54 99644-5385", status: "no-answer", duration: 0 });
-  const bad = await t.call("POST", `/functions/voip?k=${key}`, undefined, { "x-medhub-signature": "sha256=00" }, p.raw);
+  const bad = await t.call("POST", `/functions/voip?k=${key}`, undefined, { "x-rubrocrm-signature": "sha256=00" }, p.raw);
   assert.equal(bad.status, 403);
   assert.equal((await t.b.entities.CallLog.filter({})).length, 0);
 
@@ -207,7 +207,7 @@ test("webhooks de saída: só https público, assinado, segredo mostrado uma vez
   assert.equal(noEv.ok, false);
 
   const sent: { url: string; body: string; sig: string }[] = [];
-  prospect.setFetch(async (url: string, init: any) => { sent.push({ url, body: init.body, sig: init.headers["X-Medhub-Signature"] }); return new Response("ok", { status: 200 }); });
+  prospect.setFetch(async (url: string, init: any) => { sent.push({ url, body: init.body, sig: init.headers["X-RubroCRM-Signature"] }); return new Response("ok", { status: 200 }); });
   const saved: any = await (await t.fn("hook_save", { name: "CRM externo", url: "https://api.example.com/hook", events: ["call.ended", "invalido"] })).json();
   assert.equal(saved.ok, true);
   assert.deepEqual(saved.hook.events, ["call.ended"]);

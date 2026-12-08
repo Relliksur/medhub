@@ -93,7 +93,7 @@ export default function Sidebar() {
               <Stethoscope className="w-5 h-5 text-primary-foreground" />
             </div>
             <div className="min-w-0">
-              <span className="font-heading font-bold text-sidebar-foreground text-lg block leading-tight">Med Hub</span>
+              <span className="font-heading font-bold text-sidebar-foreground text-lg block leading-tight">RubroCRM</span>
             </div>
           </div>
         ) : (

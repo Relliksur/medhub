@@ -16,7 +16,7 @@ export default function Layout() {
         <header className="h-12 border-b border-border flex items-center justify-between gap-3 px-4 md:px-6 bg-card shrink-0">
           <div className="flex items-center gap-2 md:hidden min-w-0">
             <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground"><Stethoscope className="h-4 w-4" /></span>
-            <span className="truncate text-sm font-semibold">{selectedClinic?.name || "Med Hub"}</span>
+            <span className="truncate text-sm font-semibold">{selectedClinic?.name || "RubroCRM"}</span>
           </div>
           <div className="ml-auto flex items-center gap-3">
             <UserMenu />

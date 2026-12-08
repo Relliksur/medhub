@@ -43,7 +43,7 @@ Três modos, sem custo obrigatório:
    O Auth Token fica **cifrado** em `ChannelSecret` e nunca volta ao navegador. Custo: conta e número do Twilio são
    da empresa (cobrança deles); o MedHub não cria nada.
 3. **Outra central (webhook)**: qualquer central que envie um `POST` JSON ao fim da ligação para
-   `/functions/voip?k=<chave>`, assinado com HMAC-SHA256 do corpo (cabeçalho `X-Medhub-Signature: sha256=…`).
+   `/functions/voip?k=<chave>`, assinado com HMAC-SHA256 do corpo (cabeçalho `X-RubroCRM-Signature: sha256=…`).
 
 Cada ligação recebida pelo webhook: cria `CallLog` (idempotente por id da chamada), sobe a tentativa e reagenda com
 respiro quando não atendeu (a 6ª pausa e manda o lead ao follow infinito), registra o toque no lead

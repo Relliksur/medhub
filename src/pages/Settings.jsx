@@ -49,7 +49,7 @@ export default function Settings() {
   const [newCompany, setNewCompany] = useState({ name: "", specialty: "" });
   const [orgs, setOrgs] = useState([]);
 
-  const [holdingForm, setHoldingForm] = useState({ name: "", patient_label: "Paciente", lead_label: "Lead", crm_label: "CRM & Vendas", reports_label: "Relatórios", company_label: "Clínica", holding_label: "Holding", system_name: "Med Hub", primary_color: "#3b82f6", language: "pt-BR" });
+  const [holdingForm, setHoldingForm] = useState({ name: "", patient_label: "Paciente", lead_label: "Lead", crm_label: "CRM & Vendas", reports_label: "Relatórios", company_label: "Clínica", holding_label: "Holding", system_name: "RubroCRM", primary_color: "#B5203A", language: "pt-BR" });
   const [companyForm, setCompanyForm] = useState({ name: "", cnpj: "", phone: "", email: "", address: "", specialty: "" });
   const [moduleStates, setModuleStates] = useState(Object.fromEntries(moduleList.map(m => [m, true])));
 
@@ -79,8 +79,8 @@ export default function Settings() {
           reports_label: c.tab_names?.reports || "Relatórios",
           company_label: c.tab_names?.company || "Clínica",
           holding_label: c.tab_names?.holding || "Holding",
-          system_name: c.system_name || "Med Hub",
-          primary_color: c.primary_color || "#3b82f6",
+          system_name: c.system_name || "RubroCRM",
+          primary_color: c.primary_color || "#B5203A",
           language: c.language || "pt-BR",
         });
       }
