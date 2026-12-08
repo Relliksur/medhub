@@ -1,15 +1,15 @@
 import React, { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
-  LayoutDashboard, Users, KanbanSquare, UserCog, Settings as SettingsIcon,
-  FileText, Calendar, MessageCircle, Megaphone, Bot, Zap, DollarSign, CreditCard,
-  Stethoscope, ChevronDown, ChevronLeft, ChevronRight, Building2, Eye, Trash2, ClipboardList, Plug, Target, Settings2
+  LayoutDashboard, Calendar, MessageCircle, Stethoscope, ChevronDown, ChevronLeft, ChevronRight, Building2, Eye, Lock
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useClinic } from "@/lib/ClinicContext";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { permissionsStore } from "@/lib/permissions";
+import { MODULES, MODULE_ORDER, licenseOf } from "@/lib/flow";
+import { FLOW_ICONS } from "@/components/flow/icons";
 
 // Visão Master with no holding entered yet: pure system-wide administration — the global
 // dashboard and full multi-holding management (create/delete holdings). Nothing here is
@@ -24,49 +24,21 @@ const systemNavSections = [
   },
 ];
 
+// Menu enxuto: o dia a dia na ordem em que o lead anda. Tudo o que se mexe de vez em quando
+// (equipe, integrações, plano, pagamentos, lixeira…) fica em Configurações, no menu da bolinha do usuário.
 const navSections = [
   {
-    label: "Principal",
+    label: "Geral",
     items: [
-      { label: "Dashboard", icon: LayoutDashboard, path: "/" },
-      { label: "Pacientes", icon: Users, path: "/crm?view=list&type=patient" },
-      { label: "CRM & Vendas", icon: KanbanSquare, path: "/crm" },
-      { label: "Formulários", icon: ClipboardList, path: "/forms" },
-      { label: "Prospecção", icon: Target, path: "/prospect" },
+      { label: "Início", icon: LayoutDashboard, path: "/", modKey: "Dashboard", perm: "Dashboard" },
+      { label: "Conversas", icon: MessageCircle, path: "/inbox", modKey: "Atendimento", perm: "Comunicação" },
+      { label: "Agenda", icon: Calendar, path: "/schedule", modKey: "Agenda", perm: "Agenda" },
     ]
   },
   {
-    label: "Clínica",
-    items: [
-      { label: "Prontuário", icon: FileText, path: "/records" },
-      { label: "Agenda", icon: Calendar, path: "/schedule" },
-    ]
-  },
-  {
-    label: "Comunicação",
-    items: [
-      { label: "Atendimento", icon: MessageCircle, path: "/inbox" },
-      { label: "Marketing", icon: Megaphone, path: "/marketing" },
-    ]
-  },
-  {
-    label: "Automação",
-    items: [
-      { label: "Agentes de IA", icon: Bot, path: "/ai-agents" },
-      { label: "Automações", icon: Zap, path: "/automations" },
-      { label: "Integrações", icon: Plug, path: "/integrations", adminOnly: true },
-      { label: "Setup da prospecção", icon: Settings2, path: "/setup", adminOnly: true },
-    ]
-  },
-  {
-    label: "Gestão",
-    items: [
-      { label: "Equipe", icon: UserCog, path: "/team" },
-      { label: "Lixeira", icon: Trash2, path: "/trash" },
-      { label: "Financeiro", icon: DollarSign, path: "/financial" },
-      { label: "Billing & Créditos", icon: CreditCard, path: "/billing" },
-      { label: "Configurações", icon: SettingsIcon, path: "/settings" },
-    ]
+    label: "Fluxo comercial",
+    flow: true,
+    items: MODULE_ORDER.map((k) => ({ label: MODULES[k].name, icon: FLOW_ICONS[MODULES[k].icon], path: MODULES[k].path, flow: k, color: MODULES[k].color, perm: MODULES[k].permKey })),
   },
 ];
 
@@ -91,36 +63,29 @@ export default function Sidebar() {
   const moduleSettings = selectedClinic?.settings?.modules || {};
   // "Atendimento" substitui o antigo módulo "Comunicação": respeita a chave que as empresas já usam em Configurações.
   const isModuleEnabled = (label) => moduleSettings[label] !== false && (label !== "Atendimento" || moduleSettings["Comunicação"] !== false);
-  const navLabelToPermKey = {
-    "CRM & Vendas": "CRM",
-    "Agentes de IA": "Agentes IA",
-    "Atendimento": "Comunicação",
-  };
   const currentHolding = holdings.find(h => h.id === (selectedClinic?.holding_id || user?.holding_id || user?.data?.holding_id));
   const customization = currentHolding?.customization || {};
   const tabNames = customization.tab_names || {};
   const labelMap = {
-    "Pacientes": customization.patient_label || "Pacientes",
-    "CRM & Vendas": tabNames.crm || "CRM & Vendas",
     "Holdings": tabNames.holding || "Empresas",
   };
+  const lic = licenseOf(selectedClinic);
   const insideClinic = !isMaster || !!selectedClinic;
-  const hasRolePermission = (label) => {
-    if (!simulatedRole) return true;
-    const permKey = navLabelToPermKey[label] || label;
+  const hasRolePermission = (permKey) => {
+    if (!simulatedRole || !permKey) return true;
     const perm = simulatedRole.permissions?.[permKey];
     if (perm === undefined) return true;
     return perm.view;
   };
   const sections = insideClinic
     ? navSections
-        .map(section => ({ ...section, items: section.items.filter(item => isModuleEnabled(item.label) && hasRolePermission(item.label) && (!item.adminOnly || isMaster || clinicRole === "admin")).map(item => ({ ...item, label: labelMap[item.label] || item.label })) }))
+        .map(section => ({ ...section, items: section.items.filter(item => (item.flow || isModuleEnabled(item.modKey)) && hasRolePermission(item.perm)) }))
         .filter(section => section.items.length > 0)
     : systemNavSections
         .map(section => ({ ...section, items: section.items.map(item => ({ ...item, label: labelMap[item.label] || item.label })) }));
 
   return (
-    <aside className={cn("bg-sidebar h-screen flex flex-col border-r border-sidebar-border shrink-0 transition-all duration-300 relative z-20", collapsed ? "w-16" : "w-64")}>
+    <aside className={cn("bg-sidebar h-screen hidden md:flex flex-col border-r border-sidebar-border shrink-0 transition-all duration-300 relative z-20", collapsed ? "w-16" : "w-64")}>
       <div className="h-16 flex items-center border-b border-sidebar-border">
         {!collapsed ? (
           <div className="flex items-center gap-2 px-4 flex-1">
@@ -273,31 +238,33 @@ export default function Sidebar() {
             {!collapsed && (
               <p className="px-3 mb-2 text-[11px] font-semibold text-sidebar-foreground/40 uppercase tracking-wider">{section.label}</p>
             )}
+            <div className={cn("space-y-0.5", section.flow && "relative before:absolute before:left-[1.35rem] before:top-5 before:bottom-5 before:w-0.5 before:bg-sidebar-border")}>
             {section.items.map((item) => {
               const Icon = item.icon;
-              const [itemPath, itemQuery] = item.path.split("?");
-              const active = itemQuery
-                ? location.pathname === itemPath && location.search === `?${itemQuery}`
-                : location.pathname === item.path;
+              const active = item.path === "/" ? location.pathname === "/" : location.pathname === item.path || location.pathname.startsWith(item.path + "/");
+              const locked = item.flow && !lic[item.flow];
 
               return (
                 <Link
                   key={item.label}
                   to={item.path}
                   title={collapsed ? item.label : undefined}
+                  aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors",
+                    "relative flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors",
                     collapsed && "justify-center px-0",
                     active
                       ? "bg-primary text-primary-foreground font-medium"
                       : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                   )}
                 >
-                  <Icon className="w-4 h-4 shrink-0" />
+                  <Icon className="w-4 h-4 shrink-0" style={!active && item.color ? { color: item.color } : undefined} />
                   {!collapsed && <span className="flex-1 truncate">{item.label}</span>}
+                  {!collapsed && locked && <Lock className="w-3.5 h-3.5 shrink-0 opacity-60" aria-label="Módulo não contratado" />}
                 </Link>
               );
             })}
+            </div>
           </div>
         ))}
       </nav>

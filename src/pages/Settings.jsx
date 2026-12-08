@@ -150,7 +150,7 @@ export default function Settings() {
     try {
       const modSettings = Object.fromEntries(moduleList.map(m => [m, moduleStates[m]]));
       await base44.entities.Organization.update(selectedClinicId, {
-        settings: { ...selectedClinic?.settings, modules: modSettings },
+        settings: { ...selectedClinic?.settings, modules: { ...(selectedClinic?.settings?.modules || {}), ...modSettings } }, // preserva as licenças do fluxo comercial
       });
       showSaved();
       reload();

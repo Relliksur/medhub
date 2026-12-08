@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ExternalLink, Loader2, MessageCircle, ShieldAlert, Instagram } from 'lucide-react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { bubbles, fillTemplate, hasBlockingIssue, lintMessage } from '@/lib/prospect-templates';
 import { Input } from '@/components/ui/input';
@@ -12,7 +13,7 @@ import { accountsMap, defaultAccountKey, PHASES, PHASE, TOUCH_TYPES, TOUCH_NAME,
 
 const sel = 'h-9 w-full rounded-md border border-input bg-background px-2 text-sm';
 
-export default function LeadSheet({ lead, menteeHandles, onClose, onChanged, cfg, templates = [] }) {
+export default function LeadSheet({ lead, menteeHandles, onClose, onChanged, cfg, templates = [], tabs = null, initialTab = null, statusLabel = null }) {
   const { user } = useAuth();
   const [full, setFull] = useState(null); // lead completo (a lista traz só um resumo)
   const [touches, setTouches] = useState(null);
@@ -106,31 +107,8 @@ export default function LeadSheet({ lead, menteeHandles, onClose, onChanged, cfg
   const ig = igUrl(l.handle), wa = waUrl(l.whatsapp || l.sdr_phone);
   const grouped = TOUCH_TYPES.reduce((m, x) => { (m[x.group] ||= []).push(x); return m; }, {});
 
-  return (
-    <Sheet open={!!lead} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent className="w-full overflow-y-auto sm:max-w-xl">
-        <SheetHeader>
-          <SheetTitle className="flex flex-wrap items-center gap-2">
-            {l.full_name || l.name || (l.handle ? `@${l.handle}` : l.dm_title || l.id)}
-            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">{PHASE[l.phase]?.nome || l.phase || 'sem fase'}</span>
-          </SheetTitle>
-          <p className="text-sm text-slate-500">{[l.specialty, l.city].filter(Boolean).join(' · ') || 'Especialidade/cidade não informadas'}</p>
-          <div className="flex flex-wrap gap-2 pt-1">
-            {ig && <a className="inline-flex items-center gap-1 text-sm text-blue-600 hover:underline" href={ig} target="_blank" rel="noreferrer"><Instagram className="h-4 w-4" />@{l.handle}<ExternalLink className="h-3 w-3" /></a>}
-            {wa && <a className="inline-flex items-center gap-1 text-sm text-emerald-600 hover:underline" href={wa} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4" />WhatsApp<ExternalLink className="h-3 w-3" /></a>}
-            {accountsOf(l, defaultAccountKey(cfg)).map((a) => <span key={a} className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600">{accountsMap(cfg)[a] || a}</span>)}
-          </div>
-        </SheetHeader>
-
-        {blocked && (
-          <div className="mt-3 flex items-start gap-2 rounded-md border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
-            <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />Mentorado/ex-aluno: nunca abordar. O sistema bloqueia o registro de mensagens para este perfil.
-          </div>
-        )}
-        {step && <p className="mt-3 rounded-md bg-amber-50 p-2 text-sm text-amber-800">Próximo passo: <b>{step.action}</b> · {fmtDate(step.due)}</p>}
-        {l.proposed_message && <p className="mt-3 rounded-md bg-slate-50 p-2 text-sm text-slate-700"><b>Mensagem guardada:</b> {l.proposed_message}</p>}
-        {error && <p className="mt-3 rounded-md bg-rose-50 p-2 text-sm text-rose-700">{error}</p>}
-
+  const main = (
+    <>
         <h4 className="mt-5 text-xs font-semibold uppercase tracking-wide text-slate-500">Dados do lead</h4>
         <div className="mt-2 grid grid-cols-2 gap-2">
           <label className="col-span-2 text-xs text-slate-500">Fase
@@ -190,6 +168,40 @@ export default function LeadSheet({ lead, menteeHandles, onClose, onChanged, cfg
             ))}
           </ol>
         )}
+    </>
+  );
+
+  return (
+    <Sheet open={!!lead} onOpenChange={(o) => !o && onClose()}>
+      <SheetContent className="w-full overflow-y-auto sm:max-w-xl">
+        <SheetHeader>
+          <SheetTitle className="flex flex-wrap items-center gap-2">
+            {l.full_name || l.name || (l.handle ? `@${l.handle}` : l.dm_title || l.id)}
+            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">{statusLabel || PHASE[l.phase]?.nome || l.phase || 'sem fase'}</span>
+          </SheetTitle>
+          <p className="text-sm text-slate-500">{[l.specialty, l.city].filter(Boolean).join(' · ') || 'Especialidade/cidade não informadas'}</p>
+          <div className="flex flex-wrap gap-2 pt-1">
+            {ig && <a className="inline-flex items-center gap-1 text-sm text-blue-600 hover:underline" href={ig} target="_blank" rel="noreferrer"><Instagram className="h-4 w-4" />@{l.handle}<ExternalLink className="h-3 w-3" /></a>}
+            {wa && <a className="inline-flex items-center gap-1 text-sm text-emerald-600 hover:underline" href={wa} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4" />WhatsApp<ExternalLink className="h-3 w-3" /></a>}
+            {accountsOf(l, defaultAccountKey(cfg)).map((a) => <span key={a} className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600">{accountsMap(cfg)[a] || a}</span>)}
+          </div>
+        </SheetHeader>
+
+        {blocked && (
+          <div className="mt-3 flex items-start gap-2 rounded-md border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
+            <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />Mentorado/ex-aluno: nunca abordar. O sistema bloqueia o registro de mensagens para este perfil.
+          </div>
+        )}
+        {step && <p className="mt-3 rounded-md bg-amber-50 p-2 text-sm text-amber-800">Próximo passo: <b>{step.action}</b> · {fmtDate(step.due)}</p>}
+        {l.proposed_message && <p className="mt-3 rounded-md bg-slate-50 p-2 text-sm text-slate-700"><b>Mensagem guardada:</b> {l.proposed_message}</p>}
+        {error && <p className="mt-3 rounded-md bg-rose-50 p-2 text-sm text-rose-700">{error}</p>}
+
+        {tabs ? (
+          <Tabs defaultValue={initialTab || tabs[0].id} className="mt-4">
+            <TabsList className="h-auto flex-wrap justify-start">{tabs.map((x) => <TabsTrigger key={x.id} value={x.id}>{x.label}</TabsTrigger>)}</TabsList>
+            {tabs.map((x) => <TabsContent key={x.id} value={x.id} className="mt-3">{x.main ? main : x.render(l, { reload: load, onChanged })}</TabsContent>)}
+          </Tabs>
+        ) : main}
       </SheetContent>
     </Sheet>
   );

@@ -32,6 +32,10 @@ import Holdings from "@/pages/Holdings";
 import Forms from "@/pages/Forms";
 const Setup = lazy(() => import("@/pages/Setup"));
 const Prospect = lazy(() => import("@/pages/Prospect")); // módulo novo: só baixa quando abrir a tela
+const FlowLayout = lazy(() => import("@/pages/Flow").then((m) => ({ default: m.FlowLayout })));
+const Flow = lazy(() => import("@/pages/Flow"));
+const ConfigHub = lazy(() => import("@/pages/ConfigHub"));
+const FlowSettings = lazy(() => import("@/pages/FlowSettings"));
 import Integrations from "@/pages/Integrations";
 import Login from "@/pages/Login";
 import Register from "@/pages/Register";
@@ -81,6 +85,14 @@ const AuthenticatedApp = () => {
           <Route path="/" element={<Dashboard />} />
           <Route path="/holdings" element={<Holdings />} />
           <Route path="/trash" element={<TrashPage />} />
+          <Route element={<Suspense fallback={<div className="p-8 text-sm text-muted-foreground">Carregando…</div>}><FlowLayout /></Suspense>}>
+            <Route path="/social" element={<Flow module="social" />} />
+            <Route path="/atendimento" element={<Flow module="atendimento" />} />
+            <Route path="/vendas" element={<Flow module="vendas" />} />
+            <Route path="/pos-vendas" element={<Flow module="pos" />} />
+          </Route>
+          <Route path="/config" element={<Suspense fallback={null}><ConfigHub /></Suspense>} />
+          <Route path="/config/fluxo" element={<Suspense fallback={null}><FlowSettings /></Suspense>} />
           <Route path="/crm" element={<CRM />} />
           <Route path="/forms" element={<Forms />} />
           <Route path="/prospect" element={<Suspense fallback={<div className="p-8 text-sm text-slate-400">Carregando…</div>}><Prospect /></Suspense>} />

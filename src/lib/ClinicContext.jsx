@@ -137,7 +137,7 @@ export const ClinicProvider = ({ children }) => {
           } catch (e) {}
         }
         setClinics(allOrgs);
-        setSelectedClinic(prev => (prev && allOrgs.find(o => o.id === prev.id) ? prev : null));
+        setSelectedClinic(prev => (prev && allOrgs.find(o => o.id === prev.id)) || null); // usa o registro novo: configurações salvas aparecem na hora
         setLoading(false);
         return;
       }
@@ -190,7 +190,7 @@ export const ClinicProvider = ({ children }) => {
         const allOrgs = await base44.entities.Organization.filter({ holding_id: holdingId });
         const userOrgs = allOrgs.filter(o => clinicIds.includes(o.id));
         setClinics(userOrgs);
-        setSelectedClinic(prev => (prev && userOrgs.find(o => o.id === prev.id) ? prev : (userOrgs[0] || null)));
+        setSelectedClinic(prev => (prev && userOrgs.find(o => o.id === prev.id)) || userOrgs[0] || null); // usa o registro novo: configurações salvas aparecem na hora
         // Non-master users never load the full holdings list (that's master-only, above) — but
         // the sidebar still needs this one holding's own record for its name and customization.
         try {

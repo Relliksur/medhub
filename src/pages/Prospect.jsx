@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Loader2, Settings2, Target } from 'lucide-react';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { base44 } from '@/api/base44Client';
@@ -31,6 +31,8 @@ export default function Prospect() {
   const [open, setOpen] = useState(null);
   const [account, setAccount] = useState('');
   const timer = useRef(null);
+  const [params] = useSearchParams();
+  const startTab = ['hoje', 'funil', 'ligacoes', 'diario', 'agenda', 'sdr', 'metas', 'mensagens', 'verificacao', 'ancoras'].includes(params.get('tab')) ? params.get('tab') : 'hoje';
   const conf = useProspectConfig(selectedClinicId);
   const cfg = conf.cfg;
 
@@ -77,7 +79,7 @@ export default function Prospect() {
       {error && <p className="rounded-md bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
       {!conf.loading && !conf.row && <p className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Esta empresa ainda usa a configuração padrão. <Link className="font-semibold underline" to="/setup">Abrir o assistente de configuração</Link> para ajustar contas, metas, SDR, ligações e mensagens.</p>}
       {!leads && !error ? <Loader2 className="h-6 w-6 animate-spin text-slate-400" /> : leads && (
-        <Tabs defaultValue="hoje">
+        <Tabs defaultValue={startTab}>
           <TabsList className="h-auto flex-wrap justify-start">
             <TabsTrigger value="hoje">Hoje</TabsTrigger>
             <TabsTrigger value="funil">Funil e leads</TabsTrigger>
