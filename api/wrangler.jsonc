@@ -19,7 +19,7 @@
   // Variáveis públicas. Segredos NÃO ficam aqui: AUTH_PEPPER, RESEND_API_KEY, GOOGLE_CLIENT_ID,
   // GOOGLE_CLIENT_SECRET entram com `wrangler secret put`.
   "vars": {
-    "APP_URL": "http://127.0.0.1:8787",
+    "APP_URL": "https://medhub-api.rubenscorteztrindade.workers.dev",
     "MFA_POLICY": "off",
     "ALLOW_SIGNUP": "false"
   },
