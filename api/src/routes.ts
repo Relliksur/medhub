@@ -54,7 +54,7 @@ export function createApp<E extends object>(deps: Deps<E>) {
       .all<{ name: string }>();
     const present = new Set(results.map((r) => r.name));
     const missing = expected.filter((n) => !present.has(n));
-    return c.json({ ok: missing.length === 0, service: "medhub-api", entities: expected.length, missing });
+    return c.json({ ok: missing.length === 0, service: "rubro-crm-api", entities: expected.length, missing });
   });
 
   if (deps.functions) mountFunctions(app, deps.functions);

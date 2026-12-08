@@ -1,9 +1,10 @@
-// Configuração do Worker da API do MedHub (migração Base44 -> Cloudflare).
+// Configuração do Worker da API do RubroCRM (migração Base44 -> Cloudflare; nome interno "medhub"
+// mantido no D1/código por não valer a pena recriar o banco só por causa do nome).
 // FASE 1: banco D1 `medhub-db` criado na conta (região ENAM). `wrangler dev` continua
 // usando um D1 simulado local em .wrangler/; use --remote para falar com o banco real.
 // R2 já está habilitado na conta, mas NENHUM bucket foi criado: só entra na fase de uploads (custo).
 {
-  "name": "medhub-api",
+  "name": "rubro-crm-api",
   "main": "src/index.ts",
   "compatibility_date": "2026-10-01",
   "compatibility_flags": ["nodejs_compat"],
@@ -18,8 +19,11 @@
   },
   // Variáveis públicas. Segredos NÃO ficam aqui: AUTH_PEPPER, RESEND_API_KEY, GOOGLE_CLIENT_ID,
   // GOOGLE_CLIENT_SECRET entram com `wrangler secret put`.
+  "routes": [
+    { "pattern": "crm.rubrostudios.com.br", "custom_domain": true }
+  ],
   "vars": {
-    "APP_URL": "https://medhub-api.rubenscorteztrindade.workers.dev",
+    "APP_URL": "https://crm.rubrostudios.com.br",
     "MFA_POLICY": "off",
     "ALLOW_SIGNUP": "false"
   },
