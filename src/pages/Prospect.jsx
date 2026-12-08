@@ -65,7 +65,7 @@ export default function Prospect() {
     <div className="mx-auto flex max-w-6xl flex-col gap-4 p-4 md:p-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">Prospecção · {selectedClinic?.name}</h1>
+          <h1 className="font-heading text-xl font-bold text-slate-900">Prospecção · {selectedClinic?.name}</h1>
           <p className="text-sm text-slate-500">Social Selling no Instagram: do primeiro contato até o médico passar o WhatsApp para o SDR.</p>
         </div>
         <div className="flex items-center gap-2">

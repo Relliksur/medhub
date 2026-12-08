@@ -59,7 +59,7 @@ export default function Setup() {
   if (!selectedClinicId) {
     return (
       <div className="mx-auto max-w-2xl p-6">
-        <h1 className="text-xl font-bold text-slate-900">Configuração da prospecção</h1>
+        <h1 className="font-heading text-xl font-bold text-slate-900">Configuração da prospecção</h1>
         <p className="mt-2 text-sm text-slate-600">Escolha a empresa para configurar{clinics.length === 0 ? ' (nenhuma criada ainda: crie a primeira abaixo)' : ''}.</p>
         <CompanyPicker clinics={clinics} selected="" onSelect={selectClinic} holdingId={holdingId} reload={reload} canCreate />
       </div>
@@ -72,7 +72,7 @@ export default function Setup() {
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-4 p-4 md:p-6">
       <header>
-        <h1 className="text-xl font-bold text-slate-900">Configuração da prospecção · {selectedClinic?.name}</h1>
+        <h1 className="font-heading text-xl font-bold text-slate-900">Configuração da prospecção · {selectedClinic?.name}</h1>
         <p className="text-sm text-slate-500">Cada empresa tem a sua configuração. Você pode voltar a qualquer passo; nada é enviado a ninguém aqui.</p>
       </header>
       <div className="grid gap-4 md:grid-cols-[220px_1fr]">
