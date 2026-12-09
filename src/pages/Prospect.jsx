@@ -14,7 +14,8 @@ import CallsTab from '@/components/prospect/CallsTab';
 import DiaryTab from '@/components/prospect/DiaryTab';
 import AgendaTab from '@/components/prospect/AgendaTab';
 import SdrTab from '@/components/prospect/SdrTab';
-import TemplatesTab from '@/components/prospect/TemplatesTab';
+import SocialMessageLibraryTab from '@/components/prospect/SocialMessageLibraryTab';
+import SdrMessageLibraryTab from '@/components/prospect/SdrMessageLibraryTab';
 import VerifyTab from '@/components/prospect/VerifyTab';
 import LeadSheet from '@/components/prospect/LeadSheet';
 
@@ -32,7 +33,7 @@ export default function Prospect() {
   const [account, setAccount] = useState('');
   const timer = useRef(null);
   const [params] = useSearchParams();
-  const startTab = ['hoje', 'funil', 'ligacoes', 'diario', 'agenda', 'sdr', 'metas', 'mensagens', 'verificacao', 'ancoras'].includes(params.get('tab')) ? params.get('tab') : 'hoje';
+  const startTab = ['hoje', 'funil', 'ligacoes', 'diario', 'agenda', 'sdr', 'metas', 'mensagens-social', 'mensagens-sdr', 'verificacao', 'ancoras'].includes(params.get('tab')) ? params.get('tab') : 'hoje';
   const conf = useProspectConfig(selectedClinicId);
   const cfg = conf.cfg;
 
@@ -88,7 +89,8 @@ export default function Prospect() {
             <TabsTrigger value="agenda">Agenda</TabsTrigger>
             <TabsTrigger value="sdr">SDR · JP</TabsTrigger>
             <TabsTrigger value="metas">Metas e taxas</TabsTrigger>
-            <TabsTrigger value="mensagens">Mensagens</TabsTrigger>
+            <TabsTrigger value="mensagens-social">Mensagens · Social</TabsTrigger>
+            <TabsTrigger value="mensagens-sdr">Mensagens · SDR</TabsTrigger>
             <TabsTrigger value="verificacao">Verificação</TabsTrigger>
             <TabsTrigger value="ancoras">Âncoras e mentorados</TabsTrigger>
           </TabsList>
@@ -99,7 +101,8 @@ export default function Prospect() {
           <TabsContent value="agenda"><AgendaTab clinicId={selectedClinicId} cfg={cfg} /></TabsContent>
           <TabsContent value="sdr"><SdrTab leads={leads} cfg={cfg} onOpen={setOpen} onChanged={load} /></TabsContent>
           <TabsContent value="metas"><MetricsTab clinicId={selectedClinicId} accountFilter={account} cfg={cfg} /></TabsContent>
-          <TabsContent value="mensagens"><TemplatesTab clinicId={selectedClinicId} templates={conf.templates} cfg={cfg} onChanged={conf.reload} /></TabsContent>
+          <TabsContent value="mensagens-social"><SocialMessageLibraryTab clinicId={selectedClinicId} templates={conf.templates} cfg={cfg} onChanged={conf.reload} /></TabsContent>
+          <TabsContent value="mensagens-sdr"><SdrMessageLibraryTab clinicId={selectedClinicId} templates={conf.templates} cfg={cfg} onChanged={conf.reload} /></TabsContent>
           <TabsContent value="verificacao"><VerifyTab clinicId={selectedClinicId} cfg={cfg} leads={leads} onOpen={setOpen} /></TabsContent>
           <TabsContent value="ancoras"><AnchorsTab anchors={anchors} mentees={mentees} clinicId={selectedClinicId} onChanged={load} /></TabsContent>
         </Tabs>

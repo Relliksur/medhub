@@ -11,7 +11,7 @@ import { DEFAULT_TEMPLATES } from '@/lib/prospect-defaults';
 import { KPIS, PHASE, SEQ } from '@/lib/prospect';
 import { missingDefaults } from '@/lib/prospect-templates';
 import { errMsg } from '@/lib/prospect-actions';
-import { seedTemplates } from '@/components/prospect/TemplatesTab';
+import { seedTemplates } from '@/components/prospect/templates/shared';
 import VoipPanel from '@/components/setup/VoipPanel';
 import ApiPanel from '@/components/setup/ApiPanel';
 
