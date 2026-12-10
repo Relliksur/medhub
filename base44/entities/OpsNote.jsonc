@@ -1,0 +1,90 @@
+{
+  "name": "OpsNote",
+  "type": "object",
+  "properties": {
+    "clinic_id": {
+      "type": "string",
+      "title": "Clínica"
+    },
+    "collection": {
+      "type": "string",
+      "title": "Coleção (ex.: controle, jp, respostas, verificacoes)"
+    },
+    "doc_id": {
+      "type": "string",
+      "title": "Id do documento dentro da coleção"
+    },
+    "data": {
+      "type": "object",
+      "title": "Conteúdo (JSON livre)"
+    },
+    "version": {
+      "type": "number",
+      "title": "Versão (concorrência otimista)",
+      "default": 1
+    }
+  },
+  "required": [
+    "clinic_id",
+    "collection",
+    "doc_id"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "data.clinic_id": {
+            "$in": "{{user.data.clinic_ids}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "master"
+          }
+        }
+      ]
+    }
+  }
+}
