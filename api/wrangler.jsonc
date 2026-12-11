@@ -17,6 +17,10 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*", "/functions/*"]
   },
+  // E-mail transacional (verificação, redefinição de senha, convites) via Cloudflare Email
+  // Service — nativo do Worker, sem chave de API. Exige o domínio de MAIL_FROM habilitado
+  // em Email Sending na conta (`wrangler email sending enable rubrostudios.com.br`).
+  "send_email": [{ "name": "EMAIL" }],
   // Variáveis públicas. Segredos NÃO ficam aqui: AUTH_PEPPER, RESEND_API_KEY, GOOGLE_CLIENT_ID,
   // GOOGLE_CLIENT_SECRET entram com `wrangler secret put`.
   "routes": [
@@ -25,7 +29,8 @@
   "vars": {
     "APP_URL": "https://crm.rubrostudios.com.br",
     "MFA_POLICY": "off",
-    "ALLOW_SIGNUP": "false"
+    "ALLOW_SIGNUP": "false",
+    "MAIL_FROM": "RubroCRM <nao-responda@rubrostudios.com.br>"
   },
   // UM único agendador de 5 em 5 minutos: automações, planilhas (15 min), manutenção Meta (1 h),
   // lembretes (08:00 Brasília) e limpeza do login (diária). O que rodar a cada horário é decidido em

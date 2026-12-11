@@ -1,6 +1,6 @@
 import type { Db } from "./db.ts";
 import { AuthService, type AuthConfig } from "./auth.ts";
-import { ResendMailer, UnconfiguredMailer } from "./mailer.ts";
+import { CloudflareEmailMailer, ResendMailer, UnconfiguredMailer, type CloudflareEmailBinding } from "./mailer.ts";
 import { R2MediaStore, type MediaStore } from "./meta/media.ts";
 import { serviceClient } from "./meta/service-client.ts";
 
@@ -8,11 +8,14 @@ export type Env = {
   DB: D1Database;
   // Bucket R2 de mídia. OPCIONAL e só existe depois que o bucket for criado (custo).
   MEDIA?: R2Bucket;
+  // Binding nativo de e-mail (Cloudflare Email Service). OPCIONAL: só existe depois que o
+  // domínio de MAIL_FROM for habilitado em Email Sending na conta (`wrangler email sending enable`).
+  EMAIL?: CloudflareEmailBinding;
   // variáveis (wrangler.jsonc)
   APP_URL?: string; // endereço público do app, ex.: https://app.exemplo.com.br
   MFA_POLICY?: string; // "required" liga o 2º fator por e-mail
   ALLOW_SIGNUP?: string; // "false" fecha o cadastro por conta própria
-  MAIL_FROM?: string; // ex.: "MedHub <nao-responda@exemplo.com.br>"
+  MAIL_FROM?: string; // ex.: "RubroCRM <nao-responda@exemplo.com.br>"
   // segredos (wrangler secret put ...)
   AUTH_PEPPER?: string;
   SECRETS_KEY?: string; // chave que cifra os tokens da Meta no banco (≥ 32 caracteres, aleatória)
@@ -35,7 +38,12 @@ export function configFor(env: Env): AuthConfig {
 }
 
 export function authFor(env: Env): AuthService {
-  const mailer = env.RESEND_API_KEY && env.MAIL_FROM ? new ResendMailer(env.RESEND_API_KEY, env.MAIL_FROM) : new UnconfiguredMailer();
+  const mailer =
+    env.EMAIL && env.MAIL_FROM
+      ? new CloudflareEmailMailer(env.EMAIL, env.MAIL_FROM)
+      : env.RESEND_API_KEY && env.MAIL_FROM
+        ? new ResendMailer(env.RESEND_API_KEY, env.MAIL_FROM)
+        : new UnconfiguredMailer();
   return new AuthService(env.DB as unknown as Db, mailer, configFor(env));
 }
 
