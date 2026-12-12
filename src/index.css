@@ -28,7 +28,7 @@
     --chart-3: oklch(73.69% 0.0673 62.65);
     --chart-4: oklch(66.64% 0.1092 77.73);
     --chart-5: oklch(55.59% 0.0517 310.83);
-    --radius: 9999px;
+    --radius: 0.5rem;
     --font-heading: Fraunces, Georgia, serif;
     --font-body: Inter, system-ui, sans-serif;
     --font-display: Fraunces, Georgia, serif;

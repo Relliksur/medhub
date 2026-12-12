@@ -47,8 +47,7 @@ export default function Sidebar() {
   const { user } = useAuth();
   const { clinics, selectedClinic, selectClinic, clearClinicSelection, isMaster, holdings, clinicRole, simulatedRole, setSimulatedRole } = useClinic();
   const [collapsed, setCollapsed] = useState(false);
-  const [clinicOpen, setClinicOpen] = useState(false);
-  const [roleOpen, setRoleOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [roles, setRoles] = useState([]);
   const builtinRoleNames = permissionsStore.getRoleNames();
 
@@ -111,124 +110,12 @@ export default function Sidebar() {
         </button>
       </div>
 
-      {!collapsed && (insideClinic || isMaster) && clinics.length > 0 && (
-        <div className="px-4 py-3 border-b border-sidebar-border relative">
-          <button
-            onClick={() => setClinicOpen(!clinicOpen)}
-            className="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-sidebar-accent text-sidebar-accent-foreground text-sm hover:bg-sidebar-primary hover:text-sidebar-primary-foreground transition-colors"
-          >
-            <span className="flex items-center gap-2 min-w-0">
-              <Building2 className="w-4 h-4 shrink-0" />
-              <span className="truncate">
-                {selectedClinic ? selectedClinic.name : "Master"}
-              </span>
-            </span>
-            <ChevronDown className={cn("w-4 h-4 shrink-0 transition-transform", clinicOpen && "rotate-180")} />
-          </button>
-          {clinicOpen && (
-            <>
-              <div className="fixed inset-0 z-40" onClick={() => setClinicOpen(false)} />
-              <div className="absolute left-4 right-4 top-full mt-1 rounded-lg bg-card border border-border shadow-xl py-1 z-50 max-h-80 overflow-y-auto">
-                {isMaster && (
-                  <button
-                    onClick={() => { clearClinicSelection(); setClinicOpen(false); }}
-                    className={cn("w-full text-left px-3 py-2 text-sm hover:bg-muted transition-colors flex items-center justify-between", !selectedClinic && "text-primary font-medium")}
-                  >
-                    <span className="flex items-center gap-2">
-                      <Building2 className="w-3.5 h-3.5" />
-                      Master
-                    </span>
-                    {!selectedClinic && <ChevronRight className="w-3 h-3" />}
-                  </button>
-                )}
-                {isMaster && holdings.map(h => {
-                  const hClinics = clinics.filter(c => c.holding_id === h.id);
-                  return (
-                    <div key={h.id}>
-                      <p className="w-full text-left px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider flex items-center gap-1.5 text-muted-foreground">
-                        <Building2 className="w-3 h-3" />
-                        {h.name}
-                      </p>
-                      {hClinics.map(c => (
-                        <button
-                          key={c.id}
-                          onClick={() => { selectClinic(c.id); setClinicOpen(false); }}
-                          className={cn("w-full text-left pl-6 pr-3 py-2 text-sm hover:bg-muted transition-colors flex items-center justify-between", selectedClinic && c.id === selectedClinic.id && "text-primary font-medium")}
-                        >
-                          {c.name}
-                          {selectedClinic && c.id === selectedClinic.id && <ChevronRight className="w-3 h-3" />}
-                        </button>
-                      ))}
-                    </div>
-                  );
-                })}
-                {!isMaster && clinics.map(c => (
-                  <button
-                    key={c.id}
-                    onClick={() => { selectClinic(c.id); setClinicOpen(false); }}
-                    className={cn("w-full text-left px-3 py-2 text-sm hover:bg-muted transition-colors flex items-center justify-between", selectedClinic && c.id === selectedClinic.id && "text-primary font-medium")}
-                  >
-                    {c.name}
-                    {selectedClinic && c.id === selectedClinic.id && <ChevronRight className="w-3 h-3" />}
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
-        </div>
-      )}
-
-      {!collapsed && isMaster && selectedClinic && (
-        <div className="px-4 py-2 border-b border-sidebar-border relative">
-          <button
-            onClick={() => setRoleOpen(!roleOpen)}
-            className="w-full flex items-center justify-between px-3 py-1.5 rounded-lg bg-sidebar-accent/50 text-sidebar-accent-foreground text-xs hover:bg-sidebar-primary hover:text-sidebar-primary-foreground transition-colors"
-          >
-            <span className="flex items-center gap-2 min-w-0">
-              <Eye className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">{simulatedRole ? simulatedRole.name : "Simular papel"}</span>
-            </span>
-            <ChevronDown className={cn("w-3.5 h-3.5 shrink-0 transition-transform", roleOpen && "rotate-180")} />
-          </button>
-          {roleOpen && (
-            <>
-              <div className="fixed inset-0 z-40" onClick={() => setRoleOpen(false)} />
-              <div className="absolute left-4 right-4 top-full mt-1 rounded-lg bg-card border border-border shadow-xl py-1 z-50 max-h-80 overflow-y-auto">
-                <p className="px-3 py-1.5 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Papéis do sistema</p>
-                {builtinRoleNames.map(r => (
-                  <button
-                    key={r}
-                    onClick={() => { setSimulatedRole({ name: r, permissions: permissionsStore.getRolePermissions(r) }); setRoleOpen(false); }}
-                    className={cn("w-full text-left px-3 py-2 text-sm hover:bg-muted transition-colors", simulatedRole?.name === r && "text-primary font-medium")}
-                  >
-                    {r}
-                  </button>
-                ))}
-                {roles.length > 0 && (
-                  <>
-                    <p className="px-3 py-1.5 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider border-t border-border mt-1">Papéis personalizados</p>
-                    {roles.map(r => (
-                      <button
-                        key={r.id}
-                        onClick={() => { setSimulatedRole(r); setRoleOpen(false); }}
-                        className={cn("w-full text-left px-3 py-2 text-sm hover:bg-muted transition-colors", simulatedRole?.id === r.id && "text-primary font-medium")}
-                      >
-                        {r.name}
-                      </button>
-                    ))}
-                  </>
-                )}
-                <div className="border-t border-border mt-1 pt-1">
-                  <button
-                    onClick={() => { setSimulatedRole(null); setRoleOpen(false); }}
-                    className="w-full text-left px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors"
-                  >
-                    Restaurar papel real
-                  </button>
-                </div>
-              </div>
-            </>
-          )}
+      {!collapsed && !isMaster && selectedClinic && (
+        <div className="px-4 py-3 border-b border-sidebar-border">
+          <div className="w-full flex items-center gap-2 px-3 py-2 rounded-lg bg-sidebar-accent text-sidebar-accent-foreground text-sm">
+            <Building2 className="w-4 h-4 shrink-0" />
+            <span className="truncate">{selectedClinic.name}</span>
+          </div>
         </div>
       )}
 
@@ -238,7 +125,7 @@ export default function Sidebar() {
             {!collapsed && (
               <p className="px-3 mb-2 text-[11px] font-semibold text-sidebar-foreground/40 uppercase tracking-wider">{section.label}</p>
             )}
-            <div className={cn("space-y-0.5", section.flow && "relative before:absolute before:left-[1.35rem] before:top-5 before:bottom-5 before:w-0.5 before:bg-sidebar-border")}>
+            <div className="space-y-0.5">
             {section.items.map((item) => {
               const Icon = item.icon;
               const active = item.path === "/" ? location.pathname === "/" : location.pathname === item.path || location.pathname.startsWith(item.path + "/");
@@ -269,18 +156,116 @@ export default function Sidebar() {
         ))}
       </nav>
 
-      <div className="p-3 border-t border-sidebar-border">
-        <Link to="/profile" className="flex items-center gap-3 hover:bg-sidebar-accent rounded-lg p-2 transition-colors" title={collapsed ? "Meu Perfil" : undefined}>
+      <div className="p-3 border-t border-sidebar-border relative">
+        <button
+          onClick={() => (isMaster ? setUserMenuOpen(!userMenuOpen) : null)}
+          className="w-full flex items-center gap-3 hover:bg-sidebar-accent rounded-lg p-2 transition-colors"
+          title={collapsed ? "Meu Perfil" : undefined}
+        >
           <div className="w-9 h-9 rounded-full bg-sidebar-accent flex items-center justify-center text-sidebar-accent-foreground font-semibold text-sm shrink-0">
             {(user?.data?.display_name || user?.full_name || user?.email || "U").split(" ").map(n => n[0]).join("").slice(0, 2).toUpperCase()}
           </div>
           {!collapsed && (
-            <div className="flex-1 min-w-0">
+            <div className="flex-1 min-w-0 text-left">
               <p className="text-sm font-medium text-sidebar-foreground truncate">{user?.data?.display_name || user?.full_name || "Usuário"}</p>
-              <p className="text-xs text-sidebar-foreground/50 truncate">{user?.email || ""}</p>
+              <p className="text-xs text-sidebar-foreground/50 truncate">
+                {isMaster ? (selectedClinic ? selectedClinic.name : "Master") : (user?.email || "")}
+              </p>
             </div>
           )}
-        </Link>
+          {!collapsed && isMaster && (
+            <ChevronDown className={cn("w-3.5 h-3.5 shrink-0 text-sidebar-foreground/50 transition-transform", userMenuOpen && "rotate-180")} />
+          )}
+        </button>
+
+        {!collapsed && !isMaster && (
+          <Link
+            to="/profile"
+            className="mt-1 block px-2 py-1.5 text-xs text-center rounded-lg text-sidebar-foreground/60 hover:bg-sidebar-accent hover:text-sidebar-foreground transition-colors"
+          >
+            Meu perfil
+          </Link>
+        )}
+
+        {userMenuOpen && isMaster && (
+          <>
+            <div className="fixed inset-0 z-40" onClick={() => setUserMenuOpen(false)} />
+            <div className="absolute left-3 right-3 bottom-full mb-1 rounded-lg bg-card border border-border shadow-xl py-1 z-50 max-h-[70vh] overflow-y-auto">
+              <p className="px-3 py-1.5 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Visualizar como empresa</p>
+              <button
+                onClick={() => { clearClinicSelection(); setUserMenuOpen(false); }}
+                className={cn("w-full text-left px-3 py-2 text-sm hover:bg-muted transition-colors flex items-center justify-between", !selectedClinic && "text-primary font-medium")}
+              >
+                <span className="flex items-center gap-2">
+                  <Building2 className="w-3.5 h-3.5" />
+                  Master
+                </span>
+                {!selectedClinic && <ChevronRight className="w-3 h-3" />}
+              </button>
+              {holdings.map(h => {
+                const hClinics = clinics.filter(c => c.holding_id === h.id);
+                if (hClinics.length === 0) return null;
+                return (
+                  <div key={h.id}>
+                    <p className="w-full text-left px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider flex items-center gap-1.5 text-muted-foreground">
+                      <Building2 className="w-3 h-3" />
+                      {h.name}
+                    </p>
+                    {hClinics.map(c => (
+                      <button
+                        key={c.id}
+                        onClick={() => { selectClinic(c.id); setUserMenuOpen(false); }}
+                        className={cn("w-full text-left pl-6 pr-3 py-2 text-sm hover:bg-muted transition-colors flex items-center justify-between", selectedClinic && c.id === selectedClinic.id && "text-primary font-medium")}
+                      >
+                        {c.name}
+                        {selectedClinic && c.id === selectedClinic.id && <ChevronRight className="w-3 h-3" />}
+                      </button>
+                    ))}
+                  </div>
+                );
+              })}
+
+              {selectedClinic && (
+                <>
+                  <p className="px-3 py-1.5 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider border-t border-border mt-1 flex items-center gap-1.5">
+                    <Eye className="w-3 h-3" />
+                    Simular papel
+                  </p>
+                  {builtinRoleNames.map(r => (
+                    <button
+                      key={r}
+                      onClick={() => setSimulatedRole({ name: r, permissions: permissionsStore.getRolePermissions(r) })}
+                      className={cn("w-full text-left px-3 py-2 text-sm hover:bg-muted transition-colors", simulatedRole?.name === r && "text-primary font-medium")}
+                    >
+                      {r}
+                    </button>
+                  ))}
+                  {roles.map(r => (
+                    <button
+                      key={r.id}
+                      onClick={() => setSimulatedRole(r)}
+                      className={cn("w-full text-left px-3 py-2 text-sm hover:bg-muted transition-colors", simulatedRole?.id === r.id && "text-primary font-medium")}
+                    >
+                      {r.name}
+                    </button>
+                  ))}
+                  <button
+                    onClick={() => setSimulatedRole(null)}
+                    className="w-full text-left px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors"
+                  >
+                    Restaurar papel real
+                  </button>
+                </>
+              )}
+
+              <div className="border-t border-border mt-1 pt-1">
+                <Link to="/profile" onClick={() => setUserMenuOpen(false)} className="block px-3 py-2 text-sm hover:bg-muted transition-colors">
+                  Meu perfil
+                </Link>
+              </div>
+            </div>
+          </>
+        )}
       </div>
     </aside>
   );
