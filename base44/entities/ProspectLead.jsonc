@@ -6,6 +6,10 @@
       "type": "string",
       "title": "Clínica"
     },
+    "holding_id": {
+      "type": "string",
+      "title": "Holding (dono dos dados; clínica é só filtro de visualização)"
+    },
     "handle": {
       "type": "string",
       "title": "Instagram (@, sem arroba)"
@@ -241,6 +245,9 @@
           }
         },
         {
+          "data.holding_id": "{{user.data.holding_id}}"
+        },
+        {
           "user_condition": {
             "role": "master"
           }
@@ -253,6 +260,9 @@
           "data.clinic_id": {
             "$in": "{{user.data.clinic_ids}}"
           }
+        },
+        {
+          "data.holding_id": "{{user.data.holding_id}}"
         },
         {
           "user_condition": {
@@ -269,6 +279,9 @@
           }
         },
         {
+          "data.holding_id": "{{user.data.holding_id}}"
+        },
+        {
           "user_condition": {
             "role": "master"
           }
@@ -281,6 +294,9 @@
           "data.clinic_id": {
             "$in": "{{user.data.clinic_ids}}"
           }
+        },
+        {
+          "data.holding_id": "{{user.data.holding_id}}"
         },
         {
           "user_condition": {
