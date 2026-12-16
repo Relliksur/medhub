@@ -111,7 +111,6 @@ export default function FlowBoard({ module, M, items, lic, showSide, canManage, 
                   )}
                 </div>
               </header>
-              {win && M.next && <p className="mb-2 px-1 text-[11px] text-muted-foreground">{nextOn ? `Ao soltar aqui, a ficha passa para ${MODULES[M.next].name}` : `${MODULES[M.next].name} não contratado: a lista fica aqui para exportar`}</p>}
               <Droppable droppableId={c.id}>
                 {(prov, snap) => (
                   <div ref={prov.innerRef} {...prov.droppableProps} className={cn('min-h-[100px] flex-1 space-y-2 overflow-y-auto rounded-lg p-1 transition-colors', snap.isDraggingOver && 'bg-primary/5', win && 'border border-dashed border-border')}>
