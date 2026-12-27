@@ -135,10 +135,10 @@ export default function Automations() {
   const pendingWa = templates.filter((t) => t.kind === "whatsapp" && t.status === "pending").length;
 
   return (
-    <div className="p-6 space-y-6 max-w-[1400px] mx-auto">
+    <div className="page space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div>
-          <h1 className="text-2xl font-heading font-bold">Automações</h1>
+          <h1 className="text-2xl font-semibold">Automações</h1>
           <p className="text-muted-foreground text-sm">Respostas, lembretes e follow-ups automáticos no WhatsApp, Messenger e Instagram, mais tarefas e movimentações no CRM.</p>
         </div>
         <div className="flex gap-2">
@@ -149,7 +149,7 @@ export default function Automations() {
       </div>
 
       {liveChannels.length === 0 && (
-        <div className="flex items-start gap-3 p-4 rounded-xl border border-amber-200 bg-amber-50 text-sm text-amber-900">
+        <div className="flex items-start gap-3 p-4 rounded-xl border border-warning/25 bg-warning/10 text-sm text-warning">
           <Plug className="w-5 h-5 shrink-0 mt-0.5" />
           <div>Nenhuma conta do WhatsApp, Messenger ou Instagram está conectada. As automações de CRM (tarefas, etapas) funcionam, mas o envio de mensagens só começa depois de conectar em <Link to="/integrations" className="underline font-medium">Integrações</Link>.</div>
         </div>
@@ -158,7 +158,7 @@ export default function Automations() {
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList>
           <TabsTrigger value="automations">Automações <span className="ml-1.5 text-[10px] text-muted-foreground">{automations.length}</span></TabsTrigger>
-          <TabsTrigger value="messages">Mensagens <span className="ml-1.5 text-[10px] text-muted-foreground">{templates.length}</span>{pendingWa > 0 && <span className="ml-1.5 text-[10px] px-1.5 rounded-full bg-amber-100 text-amber-700">{pendingWa} em análise</span>}</TabsTrigger>
+          <TabsTrigger value="messages">Mensagens <span className="ml-1.5 text-[10px] text-muted-foreground">{templates.length}</span>{pendingWa > 0 && <span className="ml-1.5 text-[10px] px-1.5 rounded-full bg-warning/10 text-warning">{pendingWa} em análise</span>}</TabsTrigger>
           <TabsTrigger value="runs">Execuções</TabsTrigger>
         </TabsList>
 
@@ -190,7 +190,7 @@ export default function Automations() {
                       <div className="flex items-center gap-1 shrink-0">
                         {canEdit && <button title="Editar" onClick={() => setBuilder({ open: true, rule: a, initial: null })} className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground"><Pencil className="w-4 h-4" /></button>}
                         {canCreate && <button title="Duplicar" onClick={() => duplicate(a)} className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground"><Copy className="w-4 h-4" /></button>}
-                        {canDelete && <button title="Excluir" onClick={() => remove(a)} className="p-1.5 rounded-lg hover:bg-rose-50 text-muted-foreground hover:text-rose-600"><Trash2 className="w-4 h-4" /></button>}
+                        {canDelete && <button title="Excluir" onClick={() => remove(a)} className="p-1.5 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive"><Trash2 className="w-4 h-4" /></button>}
                         <Switch disabled={!canEdit || busy === a.id} checked={!!a.enabled} onCheckedChange={(v) => toggle(a, v)} />
                       </div>
                     </div>
@@ -211,7 +211,7 @@ export default function Automations() {
                       <div className="flex flex-wrap gap-1.5">{scoped.map((c) => { const I = CHANNELS[c.type].icon; return <span key={c.id} className={cn("inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full", CHANNELS[c.type].bg, CHANNELS[c.type].color)}><I className="w-3 h-3" />{channelName(c)}</span>; })}</div>
                     )}
                     {a.enabled && unapproved.length > 0 && (
-                      <p className="text-xs text-amber-700 flex gap-1.5"><AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />Aguardando a Meta aprovar “{tplById[unapproved[0].template_id].name}” para enviar.</p>
+                      <p className="text-xs text-warning flex gap-1.5"><AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />Aguardando a Meta aprovar “{tplById[unapproved[0].template_id].name}” para enviar.</p>
                     )}
                   </div>
                 );
@@ -239,14 +239,14 @@ export default function Automations() {
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0"><p className="text-sm font-semibold truncate">{t.name}</p>
                         <p className="text-[11px] text-muted-foreground">{t.kind === "whatsapp" ? `Modelo do WhatsApp · ${t.category === "marketing" ? "Marketing" : "Utilidade"}` : "Texto livre"}</p></div>
-                      {t.kind === "whatsapp" ? <span className={cn("text-[11px] font-medium px-2 py-0.5 rounded-full shrink-0", st.cls)}>{st.label}</span> : <span className="text-[11px] font-medium px-2 py-0.5 rounded-full shrink-0 bg-emerald-50 text-emerald-700">Pronta</span>}
+                      {t.kind === "whatsapp" ? <span className={cn("text-[11px] font-medium px-2 py-0.5 rounded-full shrink-0", st.cls)}>{st.label}</span> : <span className="text-[11px] font-medium px-2 py-0.5 rounded-full shrink-0 bg-success/10 text-success">Pronta</span>}
                     </div>
                     <p className="text-xs text-muted-foreground whitespace-pre-wrap line-clamp-4 flex-1">{t.body}</p>
                     <div className="flex items-center justify-between pt-2 border-t border-border">
                       <span className="text-[11px] text-muted-foreground">{n ? `Em ${n} automação(ões)` : "Sem uso"}</span>
                       <div className="flex gap-1">
                         <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => openEditor(t)}>{canEdit ? (t.kind === "whatsapp" && t.status === "draft" ? "Editar e enviar" : "Abrir") : "Ver"}</Button>
-                        {canDelete && <button onClick={() => removeTemplate(t)} className="p-1.5 rounded-lg hover:bg-rose-50 text-muted-foreground hover:text-rose-600"><Trash2 className="w-3.5 h-3.5" /></button>}
+                        {canDelete && <button onClick={() => removeTemplate(t)} className="p-1.5 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive"><Trash2 className="w-3.5 h-3.5" /></button>}
                       </div>
                     </div>
                   </div>
@@ -282,7 +282,7 @@ export default function Automations() {
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-semibold">{r.title}</p>
                   <p className="text-xs text-muted-foreground mt-0.5">{r.desc}</p>
-                  {r.templates.some((k) => TEMPLATE_PRESETS[k].kind === "whatsapp") && <p className="text-[11px] text-amber-700 mt-1">Inclui um modelo do WhatsApp que precisa da aprovação da Meta antes de enviar.</p>}
+                  {r.templates.some((k) => TEMPLATE_PRESETS[k].kind === "whatsapp") && <p className="text-[11px] text-warning mt-1">Inclui um modelo do WhatsApp que precisa da aprovação da Meta antes de enviar.</p>}
                 </div>
                 <Button size="sm" onClick={() => applyRecipe(r)} disabled={busy === r.id}>{busy === r.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : "Usar"}</Button>
               </div>

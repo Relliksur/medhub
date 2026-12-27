@@ -1,35 +1,48 @@
-import React from "react";
-import { Link, useLocation } from "react-router-dom";
-import { LayoutDashboard, MessageCircle } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { useClinic } from "@/lib/ClinicContext";
-import { MODULES, MODULE_ORDER, licenseOf } from "@/lib/flow";
-import { FLOW_ICONS } from "@/components/flow/icons";
+import React, { useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { Menu } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { useClinic } from '@/lib/ClinicContext';
+import { usePermissions } from '@/lib/permissions';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { isActive, navFor } from '@/components/shell/nav';
 
-/** Barra inferior no celular: Início, as quatro fases em ordem e Conversas. A administração fica no menu da bolinha do usuário. */
+const cell = 'flex min-w-0 flex-1 flex-col items-center gap-1 py-2 text-[11px]';
+
+/** Celular: os quatro destinos do dia a dia à mão e o resto em "Mais". */
 export default function MobileNav() {
   const { pathname } = useLocation();
+  const { can } = usePermissions();
   const { selectedClinic, isMaster } = useClinic();
+  const [open, setOpen] = useState(false);
   if (isMaster && !selectedClinic) return null;
-  const lic = licenseOf(selectedClinic);
-  const items = [
-    { label: "Início", Icon: LayoutDashboard, path: "/" },
-    ...MODULE_ORDER.filter((k) => lic[k]).map((k) => ({ label: MODULES[k].short, Icon: FLOW_ICONS[MODULES[k].icon], path: MODULES[k].path, color: MODULES[k].color })),
-    { label: "Conversas", Icon: MessageCircle, path: "/inbox" },
-  ];
+  const sections = navFor({ clinic: selectedClinic, can: (m) => can(m, 'view') });
+  const main = (sections.find((s) => s.id === 'dia')?.items || []).slice(0, 4);
+  const inMain = main.some((i) => isActive(pathname, i.path));
   return (
-    <nav aria-label="Navegação" className="flex shrink-0 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] md:hidden">
-      {items.map(({ label, Icon, path, color }) => {
-        const active = path === "/" ? pathname === "/" : pathname === path || pathname.startsWith(path + "/");
-        return (
-          <Link key={path} to={path} aria-current={active ? "page" : undefined}
-            className={cn("relative flex min-w-0 flex-1 flex-col items-center gap-0.5 px-1 py-2 text-[10px] text-muted-foreground", active && "font-semibold text-foreground")}
-            style={active && color ? { boxShadow: `inset 0 3px 0 ${color}` } : undefined}>
-            <Icon className="h-5 w-5" style={color ? { color } : undefined} />
-            <span className="max-w-full truncate">{label}</span>
-          </Link>
-        );
-      })}
-    </nav>
+    <>
+      <nav aria-label="Navegação" className="flex shrink-0 border-t border-border bg-sidebar pb-[env(safe-area-inset-bottom)] md:hidden">
+        {main.map(({ label, icon: Icon, path }) => {
+          const active = isActive(pathname, path);
+          return <Link key={path} to={path} aria-current={active ? 'page' : undefined} className={cn(cell, active ? 'font-medium text-foreground' : 'text-muted-foreground')}><Icon className={cn('h-5 w-5', active && 'text-primary')} strokeWidth={1.75} />{label}</Link>;
+        })}
+        <button type="button" onClick={() => setOpen(true)} className={cn(cell, inMain ? 'text-muted-foreground' : 'font-medium text-foreground')}><Menu className={cn('h-5 w-5', !inMain && 'text-primary')} strokeWidth={1.75} />Mais</button>
+      </nav>
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetContent side="bottom" className="rounded-t-2xl md:hidden">
+          <SheetHeader><SheetTitle>Ir para</SheetTitle></SheetHeader>
+          <div className="mt-4 space-y-5">
+            {sections.filter((s) => s.id !== 'dia').map((s) => (
+              <div key={s.id}>
+                <p className="mb-1 text-xs text-muted-foreground">{s.label}</p>
+                <div className="grid grid-cols-2 gap-2">
+                  {s.items.map(({ label, icon: Icon, path }) => <Link key={path} to={path} onClick={() => setOpen(false)} className="flex h-12 items-center gap-2.5 rounded-lg border border-border bg-card px-3 text-sm"><Icon className="h-[18px] w-[18px] text-muted-foreground" strokeWidth={1.75} />{label}</Link>)}
+                </div>
+              </div>
+            ))}
+          </div>
+        </SheetContent>
+      </Sheet>
+    </>
   );
 }

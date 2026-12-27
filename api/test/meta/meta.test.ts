@@ -4,6 +4,7 @@ import { assert, assertEquals, assertRejects, test, Deno } from './shim.ts';
 import * as lib from '../../src/meta/lib.ts';
 import * as core from '../../src/meta/core.ts';
 import { handler } from './stub.ts';
+import { mediaIntegration } from '../../src/meta/media.ts';
 import { __setUser, __db } from './stub.ts';
 
 import { calls, clearTable, installFetch, makeDb, patchRow, realFetch, resetRoutes, route, seedClinic, setFields } from './testkit.ts';
@@ -108,9 +109,11 @@ test('janela de atendimento por canal', () => {
   assertEquals(lib.serviceWindow('whatsapp', ago(2), now).mode, 'free');
   assertEquals(lib.serviceWindow('whatsapp', ago(25), now).mode, 'template_only');
   assertEquals(lib.serviceWindow('whatsapp', undefined, now).mode, 'template_only');
-  assertEquals(lib.serviceWindow('messenger', ago(25), now).mode, 'human_agent');
-  assertEquals(lib.serviceWindow('instagram', ago(24 * 6), now).mode, 'human_agent');
-  assertEquals(lib.serviceWindow('instagram', ago(24 * 8), now).mode, 'closed');
+  assertEquals(lib.serviceWindow('messenger', ago(25), now).mode, 'closed'); // 7 dias só com a opção ligada
+  assertEquals(lib.serviceWindow('messenger', ago(25), now, true).mode, 'human_agent');
+  assertEquals(lib.serviceWindow('instagram', ago(24 * 6), now, true).mode, 'human_agent');
+  assertEquals(lib.serviceWindow('instagram', ago(24 * 8), now, true).mode, 'closed');
+  assertEquals(lib.serviceWindow('whatsapp', ago(25), now, true).mode, 'template_only');
   assertEquals(lib.serviceWindow('messenger', null, now).open, false);
   assertEquals(lib.serviceWindow('whatsapp', ago(23), now).expires_at, new Date(now + 3600e3).toISOString());
 });
@@ -302,12 +305,18 @@ test('eco de mensagem enviada fora do sistema vira mensagem de saída', async ()
   installFetch();
   route('GET', '/IGSID1', { name: 'Ana', username: 'Ana.Silva' });
   const echo = { object: 'instagram', entry: [{ id: 'IG1', messaging: [{ sender: { id: 'IG1' }, recipient: { id: 'IGSID1' }, timestamp: 1760000000000, message: { mid: 'ig.echo', text: 'respondi pelo app' } }] }] };
+  // prospecção pelo celular: quem nunca escreveu não vira contato nem conversa
   await core.processWebhook(db, app, echo);
-  assertEquals(db.tables.Message[0].direction, 'out');
-  assertEquals(db.tables.Message[0].sender_name, 'Enviado fora do sistema');
+  assertEquals([(db.tables.Message || []).length, (db.tables.Contact || []).length], [0, 0]);
+
+  // a pessoa respondeu: a conversa nasce e, daí em diante, o que é mandado pelo celular aparece nela
+  const msg = (from: string, to: string, mid: string, ts: number) => ({ object: 'instagram', entry: [{ id: 'IG1', messaging: [{ sender: { id: from }, recipient: { id: to }, timestamp: ts, message: { mid, text: 'oi' } }] }] });
+  await core.processWebhook(db, app, msg('IGSID1', 'IG1', 'ig.in', 1760000001000));
+  await core.processWebhook(db, app, msg('IG1', 'IGSID1', 'ig.echo2', 1760000002000));
+  const out = db.tables.Message.find((m: any) => m.external_id === 'ig.echo2');
+  assertEquals([out.direction, out.sender_name], ['out', 'Enviado fora do sistema']);
   const conv = db.tables.Conversation[0];
-  assertEquals([conv.unread_count, conv.last_direction, conv.username], [0, 'out', 'ana.silva']);
-  assertEquals(conv.last_inbound_at, undefined);
+  assertEquals([conv.last_direction, conv.username], ['out', 'ana.silva']);
   assertEquals(db.tables.Contact[0].instagram, 'ana.silva');
   globalThis.fetch = realFetch;
 });
@@ -330,7 +339,7 @@ test('envio: WhatsApp dentro da janela, grava mensagem e zera não lidas', async
   globalThis.fetch = realFetch;
 });
 
-test('envio: fora de 24h no WhatsApp só aceita modelo; no Messenger usa a tag de atendente', async () => {
+test('envio: fora de 24h no WhatsApp só aceita modelo; no Messenger a tag de atendente depende da opção do app', async () => {
   const db: any = makeDb();
   const { app, wa, page } = await seedClinic(db);
   const old = new Date(Date.now() - 30 * 3600e3).toISOString();
@@ -347,6 +356,11 @@ test('envio: fora de 24h no WhatsApp só aceita modelo; no Messenger usa a tag d
   const tpl = await core.sendMessage(db, { conversation_id: c1.id, template: { name: 'lembrete', language: 'pt_BR', preview: 'Olá, Ana! Lembrete da consulta.' } });
   assertEquals([tpl.msg_type, tpl.body], ['template', 'Olá, Ana! Lembrete da consulta.']);
 
+  const before = calls.length;
+  const off = await assertRejects(() => core.sendMessage(db, { conversation_id: c2.id, text: 'retorno' })) as any;
+  assertEquals([off.code, calls.length], ['window_closed', before]);
+  await core.setHumanAgent(db, app, true);
+  await assertRejects(() => core.sendMessage(db, { conversation_id: c2.id, text: 'robô', automation: { id: 'A1', name: 'Auto' } }));
   const tag = await core.sendMessage(db, { conversation_id: c2.id, text: 'retorno' });
   assertEquals(tag.external_id, 'mid.tag');
   const sent = calls.find((c) => c.url.pathname.includes('/PAGE1/messages'))!;
@@ -356,7 +370,6 @@ test('envio: fora de 24h no WhatsApp só aceita modelo; no Messenger usa a tag d
   const closed = await assertRejects(() => core.sendMessage(db, { conversation_id: c2.id, text: 'x' })) as any;
   assertEquals(closed.code, 'window_closed');
   await assertRejects(() => core.sendMessage(db, { conversation_id: c2.id, template: { name: 'a', language: 'pt_BR' } }));
-  void app;
   globalThis.fetch = realFetch;
 });
 
@@ -719,4 +732,244 @@ test('entry: erro da Meta no envio volta como ok:false com explicação (HTTP 20
   const w = await handler(post({ action: 'send', conversation_id: conv.id }));
   assertEquals((await w.json()).error, 'empty');
   globalThis.fetch = realFetch;
+});
+
+// =====================================================================
+// WhatsApp sem telefone (username / BSUID)
+// =====================================================================
+const BSUID_A = 'BR.13491208655302741918';
+const BSUID_B = 'BR.99887766554433221100';
+const bsuidPayload = (userId: string, mid: string, o: { phone?: string; username?: string; name?: string } = {}) => waPayload({
+  contacts: [{ profile: { name: o.name, username: o.username }, user_id: userId, ...(o.phone ? { wa_id: o.phone } : {}) }],
+  messages: [{ ...(o.phone ? { from: o.phone } : {}), from_user_id: userId, id: mid, timestamp: String(Math.floor(Date.now() / 1000)), type: 'text', text: { body: mid } }],
+});
+
+test('BSUID: sem telefone, cada pessoa tem a própria conversa e o ID não vira telefone', async () => {
+  const db: any = makeDb();
+  const { app } = await seedClinic(db);
+  await core.processWebhook(db, app, bsuidPayload(BSUID_A, 'a1', { username: 'ana', name: 'Ana' }));
+  await core.processWebhook(db, app, bsuidPayload(BSUID_B, 'b1', { username: 'bia' }));
+  await core.processWebhook(db, app, bsuidPayload(BSUID_A, 'a2', { username: 'ana', name: 'Ana' }));
+  assertEquals(db.tables.Conversation.map((c: any) => [c.external_user_id, c.unread_count]), [[BSUID_A, 2], [BSUID_B, 1]]);
+  assertEquals(db.tables.Contact.map((c: any) => [c.name, c.phone ?? null, c.custom_fields.wa_user_id]), [['Ana', null, BSUID_A], ['@bia', null, BSUID_B]]);
+
+  installFetch();
+  route('POST', '/PN1/messages', { messages: [{ id: 'wamid.r' }] });
+  await core.sendMessage(db, { conversation_id: db.tables.Conversation[0].id, text: 'oi' });
+  assertEquals([calls[0].body.recipient, 'to' in calls[0].body], [BSUID_A, false]);
+  globalThis.fetch = realFetch;
+});
+
+test('BSUID: quem esconde o telefone depois continua na mesma conversa; telefone compartilhado depois é salvo', async () => {
+  const db: any = makeDb();
+  const { app } = await seedClinic(db);
+  await core.processWebhook(db, app, bsuidPayload(BSUID_A, 'a1', { phone: '5511999998888', name: 'Ana' }));
+  await core.processWebhook(db, app, bsuidPayload(BSUID_A, 'a2', { username: 'ana' }));
+  assertEquals([db.tables.Conversation.length, db.tables.Contact.length], [1, 1]);
+  assertEquals([db.tables.Conversation[0].external_user_id, db.tables.Contact[0].phone], ['5511999998888', '(11) 99999-8888']);
+
+  await core.processWebhook(db, app, bsuidPayload(BSUID_B, 'b1', { username: 'bia' }));
+  await core.processWebhook(db, app, bsuidPayload(BSUID_B, 'b2', { username: 'bia', phone: '5521988887777' }));
+  assertEquals([db.tables.Conversation.length, db.tables.Contact.length], [2, 2]);
+  assertEquals(db.tables.Contact[1].phone, '(21) 98888-7777');
+});
+
+test('WhatsApp: mensagem sem nenhum identificador é ignorada, não misturada', async () => {
+  const db: any = makeDb();
+  const { app } = await seedClinic(db);
+  const r = await core.processWebhook(db, app, waPayload({ contacts: [], messages: [{ id: 'x', timestamp: '1', type: 'text', text: { body: '?' } }] }));
+  assertEquals([r.ignored, r.created, db.tables.Conversation?.length ?? 0], [1, 0, 0]);
+});
+
+// =====================================================================
+// conexão: número verificado, descoberta de contas, chave do Instagram
+// =====================================================================
+test('registro: número já verificado (136024) segue para o PIN; outros erros continuam aparecendo', async () => {
+  const db: any = makeDb();
+  const { app } = await seedClinic(db);
+  installFetch();
+  route('POST', '/PN1/request_code', { error: { message: 'already verified', code: 136024 } }, 400);
+  const r = await core.whatsappRegistration(db, app, { phone_number_id: 'PN1', step: 'request_code' });
+  assertEquals(r.code_verification_status, 'VERIFIED');
+  resetRoutes();
+  route('POST', '/PN1/request_code', { error: { message: 'x', code: 100 } }, 400);
+  await assertRejects(() => core.whatsappRegistration(db, app, { phone_number_id: 'PN1', step: 'request_code' }));
+  globalThis.fetch = realFetch;
+});
+
+test('discover: sem target_ids procura pelas empresas do token e aceita o ID digitado', async () => {
+  const db: any = makeDb();
+  const { app } = await seedClinic(db);
+  await clearTable(db, 'MessagingChannel');
+  installFetch();
+  route('GET', '/debug_token', { data: { is_valid: true, scopes: lib.REQUIRED_SCOPES, granular_scopes: [{ scope: 'whatsapp_business_management' }] } });
+  route('GET', '/me/businesses', { data: [{ id: 'BIZ1' }] });
+  route('GET', '/BIZ1/owned_whatsapp_business_accounts', { data: [{ id: '1111111111' }] });
+  route('GET', '/BIZ1/client_whatsapp_business_accounts', { data: [] });
+  route('GET', '/phone_numbers', { data: [] });
+  route('GET', '/1111111111', { id: '1111111111', name: 'Própria' });
+  route('GET', '/2222222222', { id: '2222222222', name: 'Digitada' });
+  route('GET', '/me/accounts', { data: [] });
+  assertEquals((await core.discover(db, app)).wabas.map((w: any) => w.name), ['Própria']);
+  assertEquals((await core.discover(db, app, { waba_id: ' 2222222222 ' })).wabas.map((w: any) => w.name), ['Própria', 'Digitada']);
+  const bad = await core.discover(db, app, { waba_id: '3333333333' });
+  assert(bad.warnings.some((w: string) => w.includes('3333333333')));
+  const err = await assertRejects(() => core.discover(db, app, { waba_id: 'abc' })) as any;
+  assertEquals(err.code, 'bad_waba_id');
+  globalThis.fetch = realFetch;
+});
+
+test('assinatura do webhook: aceita a chave principal ou a do Instagram; a do Instagram nunca volta para a tela', async () => {
+  Object.assign(__db, makeDb());
+  await seedClinic(__db);
+  const igKey = 'abcdef0123456789abcdef0123456789';
+  const raw = JSON.stringify({ object: 'instagram', entry: [] });
+  const send = async (key: string) => (await handler(post(raw, { 'X-Hub-Signature-256': 'sha256=' + await lib.hmacSha256Hex(key, raw) }, '?k=pk_abc'))).status;
+  assertEquals(await send(igKey), 403);
+  assert(String(__db.tables.MetaApp[0].last_error).includes('Instagram'));
+
+  installFetch();
+  route('GET', '/123456789012345', { id: '123456789012345', name: 'App' });
+  const bad = await assertRejects(() => core.saveApp(__db, 'C1', { app_id: '123456789012345', ig_app_secret: 'curta' })) as any;
+  assertEquals(bad.code, 'bad_ig_secret');
+  await core.saveApp(__db, 'C1', { app_id: '123456789012345', ig_app_secret: igKey });
+  assertEquals([await send(igKey), await send('shh'), await send('outra')], [200, 200, 403]);
+
+  __setUser({ id: 'M', role: 'master' });
+  const st = await (await handler(post({ action: 'status', clinic_id: 'C1' }))).json();
+  assertEquals([st.app.has_ig_secret, st.app.human_agent], [true, false]);
+  assert(!JSON.stringify(st).includes(igKey));
+
+  // salvar de novo sem a chave mantém; trocar de app descarta a chave do app antigo
+  await core.saveApp(__db, 'C1', { app_id: '123456789012345' });
+  assertEquals(await send(igKey), 200);
+  route('GET', '/999999999999999', { id: '999999999999999', name: 'Outro' });
+  await core.saveApp(__db, 'C1', { app_id: '999999999999999' });
+  assertEquals(await send(igKey), 403);
+  globalThis.fetch = realFetch;
+});
+
+test('extensão de 7 dias: só administrador liga, sobrevive à troca de token e chega ao Atendimento', async () => {
+  Object.assign(__db, makeDb());
+  const { app } = await seedClinic(__db);
+  const call = async (body: any) => { const r = await handler(post(body)); return { status: r.status, json: await r.json() }; };
+  __setUser({ id: 'U1', email: 'u@x.com', role: 'user', clinic_ids: ['C1'] });
+  assertEquals((await call({ action: 'set_human_agent', clinic_id: 'C1', enabled: true })).status, 403);
+  assertEquals((await call({ action: 'inbox_config', clinic_id: 'C1' })).status, 403);
+  __setUser({ id: 'M', role: 'master' });
+  assertEquals((await call({ action: 'inbox_config', clinic_id: 'C1' })).json, { ok: true, human_agent: false, media_storage: true });
+  assertEquals((await call({ action: 'set_human_agent', clinic_id: 'C1', enabled: true })).json.human_agent, true);
+  installFetch();
+  route('GET', '/debug_token', { data: { is_valid: true, app_id: '123456789012345', scopes: [] } });
+  await core.saveSystemToken(__db, await __db.entities.MetaApp.get(app.id), 'NEW_TOKEN_1234567890123');
+  assertEquals((await call({ action: 'inbox_config', clinic_id: 'C1' })).json.human_agent, true);
+  globalThis.fetch = realFetch;
+});
+
+// =====================================================================
+// Instagram: eco das respostas dadas pelo celular
+// =====================================================================
+test('message_echoes é assinado no app e na conta do Instagram', async () => {
+  const db: any = makeDb();
+  const { app } = await seedClinic(db);
+  installFetch();
+  route('POST', '/subscriptions', { success: true });
+  route('GET', '/me', { user_id: 'IG1', username: 'clinica' });
+  route('POST', '/IG1/subscribed_apps', { success: true });
+  await core.registerWebhook(db, app, 'https://x/functions/meta?k=pk_abc');
+  await core.connectInstagram(db, app, { ig_token: 'IG_LONG_TOKEN_0000000000' });
+  const ig = calls.find((c) => c.url.searchParams.get('object') === 'instagram')!;
+  assert(ig.url.searchParams.get('fields')!.split(',').includes('message_echoes'));
+  const acc = calls.find((c) => c.url.pathname.endsWith('/IG1/subscribed_apps'))!;
+  assert(acc.url.searchParams.get('subscribed_fields')!.split(',').includes('message_echoes'));
+  globalThis.fetch = realFetch;
+});
+
+test('eco do Instagram não duplica o que o CRM enviou, chegue antes ou durante o envio', async () => {
+  const db: any = makeDb();
+  const { app, igc } = await seedClinic(db);
+  const contact = await db.entities.Contact.create({ clinic_id: 'C1', name: 'Ana' });
+  const conv = await db.entities.Conversation.create({ clinic_id: 'C1', channel_id: igc.id, channel_type: 'instagram', contact_id: contact.id, external_user_id: 'IGSID1', last_inbound_at: new Date().toISOString() });
+  const echo = (mid: string) => ({ object: 'instagram', entry: [{ id: 'IG1', messaging: [{ sender: { id: 'IG1' }, recipient: { id: 'IGSID1' }, timestamp: Date.now(), message: { mid, text: 'olá', is_echo: true } }] }] });
+
+  // o eco é gravado antes de a resposta do envio voltar da Meta
+  installFetch();
+  route('POST', '/IG1/messages', { message_id: 'mid.1' });
+  await core.processWebhook(db, app, echo('mid.1'));
+  await core.sendMessage(db, { conversation_id: conv.id, text: 'olá', sender: { id: 'U1', name: 'Bia' } });
+  assertEquals(db.tables.Message.map((m: any) => [m.external_id, m.direction, m.sender_name]), [['mid.1', 'out', 'Bia']]);
+
+  // o envio grava enquanto o eco ainda localiza a conversa
+  const orig = db.entities;
+  let injected = false;
+  const racing = { ...db, entities: new Proxy({}, { get: (_t, p: string) => (p !== 'Conversation' ? orig[p] : { ...orig[p], filter: async (...a: any[]) => {
+    if (!injected) { injected = true; await orig.Message.create({ clinic_id: 'C1', channel: 'instagram', channel_id: igc.id, conversation_id: conv.id, direction: 'out', external_id: 'mid.2', status: 'sent', sender_name: 'Bia' }); }
+    return orig[p].filter(...a);
+  } }) }) };
+  const r = await core.processWebhook(racing, app, echo('mid.2'));
+  assertEquals([r.duplicates, db.tables.Message.filter((m: any) => m.external_id === 'mid.2').map((m: any) => m.sender_name)], [1, ['Bia']]);
+
+  // resposta dada pelo celular: aparece como enviada e não conta como não lida
+  await core.processWebhook(db, app, echo('mid.3'));
+  const m3 = db.tables.Message.find((m: any) => m.external_id === 'mid.3');
+  assertEquals([m3.direction, m3.sender_name, m3.conversation_id], ['out', 'Enviado fora do sistema', conv.id]);
+  assertEquals([conv.unread_count || 0, conv.last_direction], [0, 'out']);
+  globalThis.fetch = realFetch;
+});
+
+// =====================================================================
+// mídia sem armazenamento; funções da tela (src/lib/meta.js)
+// =====================================================================
+test('mídia sem armazenamento: aviso claro, sem erro interno e sem baixar da Meta', async () => {
+  const seed: any = makeDb();
+  seed.integrations = mediaIntegration(null, 'https://x', 's');
+  Object.assign(__db, seed);
+  const { app } = await seedClinic(__db);
+  await core.processWebhook(__db, app, waPayload({ messages: [{ from: '5511999998888', id: 'wamid.img', timestamp: '1760000000', type: 'image', image: { id: 'MEDIA1' } }] }));
+  installFetch();
+  __setUser({ id: 'M', role: 'master' });
+  const r = await handler(post({ action: 'media', message_id: __db.tables.Message[0].id }));
+  const j = await r.json();
+  assertEquals([r.status, j.ok, j.error, calls.length], [200, false, 'storage_unavailable', 0]);
+  assert(j.message.includes('ainda não foi ativado'));
+  assertEquals((await (await handler(post({ action: 'status', clinic_id: 'C1' }))).json()).media_storage, false);
+  globalThis.fetch = realFetch;
+});
+
+// O arquivo da tela usa atalhos do Vite: aqui só as funções puras interessam, sem os imports.
+async function loadFrontLib(): Promise<any> {
+  const src = await Deno.readTextFile(new URL('../../../src/lib/meta.js', import.meta.url));
+  const stubs = 'const MessageCircle=0,Instagram=0,Facebook=0,base44={};';
+  return import('data:text/javascript,' + encodeURIComponent(stubs + src.replace(/^import .*$/gm, '')));
+}
+
+test('tela: variáveis de modelo com nome e numeradas', async () => {
+  const f = await loadFrontLib();
+  const named = { components: [
+    { type: 'HEADER', format: 'TEXT', text: 'Oi {{primeiro_nome}}' },
+    { type: 'BODY', text: '{{primeiro_nome}}, sua consulta é {{data_consulta}} às {{hora_consulta}}. Até {{data_consulta}}!' }] };
+  assertEquals(f.templateVariables(named), ['primeiro_nome', 'data_consulta', 'hora_consulta']);
+  assertEquals(f.templateVariableCount(named), 3);
+  assertEquals(f.renderTemplate(named, ['Ana', '10/01', '']), 'Ana, sua consulta é 10/01 às {{hora_consulta}}. Até 10/01!');
+  const t = (parameter_name: string, text: string) => ({ type: 'text', parameter_name, text });
+  assertEquals(f.templateComponents(['Ana', '10/01', '9h'], named), [
+    { type: 'header', parameters: [t('primeiro_nome', 'Ana')] },
+    { type: 'body', parameters: [t('primeiro_nome', 'Ana'), t('data_consulta', '10/01'), t('hora_consulta', '9h')] },
+  ]);
+  const num = { components: [{ type: 'BODY', text: '{{2}} e {{1}}' }] };
+  assertEquals([f.templateVariableCount(num), f.renderTemplate(num, ['A', 'B'])], [2, 'B e A']);
+  const plain = [{ type: 'body', parameters: [{ type: 'text', text: 'A' }, { type: 'text', text: 'B' }] }];
+  assertEquals(f.templateComponents(['A', 'B'], num), plain);
+  assertEquals(f.templateComponents(['A', 'B']), plain);
+  assertEquals(f.templateVariableCount({ components: [{ type: 'BODY', text: 'sem variável' }] }), 0);
+});
+
+test('tela: etapa do registro e janela de resposta', async () => {
+  const f = await loadFrontLib();
+  assertEquals(f.registrationStage({ code_verification_status: 'VERIFIED' }), 'pin');
+  assertEquals(f.registrationStage({ code_verification_status: 'NOT_VERIFIED' }), 'start');
+  assertEquals(f.registrationStage({ code_verification_status: 'VERIFIED' }, 'done'), 'done');
+  const now = Date.now();
+  const old = new Date(now - 30 * 3600e3).toISOString();
+  assertEquals([f.serviceWindow('instagram', old, now).mode, f.serviceWindow('instagram', old, now, true).mode], ['closed', 'human_agent']);
 });

@@ -151,10 +151,10 @@ export default function Holdings() {
   };
 
   return (
-    <div className="p-6 space-y-6 max-w-[1200px] mx-auto">
+    <div className="page space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div>
-          <h1 className="text-2xl font-heading font-bold">Holdings</h1>
+          <h1 className="text-2xl font-semibold">Holdings</h1>
           <p className="text-muted-foreground text-sm">Gerencie clientes, clínicas e convites</p>
         </div>
         <Button onClick={() => setNewHoldingOpen(true)}><Plus className="w-4 h-4 mr-1" />Nova Holding</Button>
@@ -190,13 +190,13 @@ export default function Holdings() {
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className={cn("text-xs font-semibold px-2 py-1 rounded-full", h.status === "active" ? "bg-emerald-50 text-emerald-600" : "bg-amber-50 text-amber-600")}>
+                    <span className={cn("text-xs font-semibold px-2 py-1 rounded-full", h.status === "active" ? "bg-success/10 text-success" : "bg-warning/10 text-warning")}>
                       {h.status === "active" ? "Ativa" : "Suspensa"}
                     </span>
                     {isExpanded && (
                       <button
                         onClick={(e) => { e.stopPropagation(); setDeleteTarget({ type: "holding", id: h.id, name: h.name }); }}
-                        className="p-1.5 rounded-lg text-muted-foreground hover:bg-rose-50 hover:text-rose-600 transition-colors"
+                        className="p-1.5 rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors"
                         title="Excluir holding"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -229,12 +229,12 @@ export default function Holdings() {
                             </Button>
                             <button
                               onClick={() => setDeleteTarget({ type: "clinic", id: o.id, name: o.name, holdingId: h.id })}
-                              className="p-1.5 rounded-lg text-muted-foreground hover:bg-rose-50 hover:text-rose-600 transition-colors"
+                              className="p-1.5 rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors"
                               title="Excluir clínica"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
-                            <span className={cn("text-xs font-semibold px-2 py-1 rounded-full", o.status === "active" ? "bg-emerald-50 text-emerald-600" : o.status === "suspended" ? "bg-rose-50 text-rose-600" : "bg-amber-50 text-amber-600")}>
+                            <span className={cn("text-xs font-semibold px-2 py-1 rounded-full", o.status === "active" ? "bg-success/10 text-success" : o.status === "suspended" ? "bg-destructive/10 text-destructive" : "bg-warning/10 text-warning")}>
                               {o.status === "active" ? "Ativa" : o.status === "suspended" ? "Suspensa" : "Onboarding"}
                             </span>
                           </div>
@@ -331,8 +331,8 @@ export default function Holdings() {
         <DialogContent className="max-w-md">
           <DialogHeader>
             <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-rose-50">
-                <AlertTriangle className="w-5 h-5 text-rose-600" />
+              <div className="p-2 rounded-lg bg-destructive/10">
+                <AlertTriangle className="w-5 h-5 text-destructive" />
               </div>
               <DialogTitle>Excluir {deleteTarget?.type === "holding" ? "Holding" : "Clínica"}</DialogTitle>
             </div>

@@ -8,7 +8,7 @@ import { base44 } from '@/api/base44Client';
 import { MODULES, menteeCol } from '@/lib/flow';
 import { igUrl } from '@/lib/prospect';
 
-const sel = 'h-9 w-full rounded-md border border-input bg-background px-2 text-sm';
+const sel = 'native-select';
 
 /** Ficha do cliente em Pós-vendas (ProspectMentee). */
 export default function MenteeSheet({ mentee, onClose, onChanged }) {

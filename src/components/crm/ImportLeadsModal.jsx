@@ -240,7 +240,7 @@ export default function ImportLeadsModal({ open, onClose }) {
               />
             </div>
             {parseError && (
-              <div className="flex items-start gap-2 p-3 rounded-lg bg-rose-50 text-rose-700 text-sm">
+              <div className="flex items-start gap-2 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                 {parseError}
               </div>
@@ -318,8 +318,8 @@ export default function ImportLeadsModal({ open, onClose }) {
                 </tbody>
               </table>
             </div>
-            {!hasName && !hasInstagram && <p className="text-xs text-rose-600">Selecione qual coluna é o Nome (ou mapeie o Instagram — o nome é gerado a partir do usuário).</p>}
-            {!hasPhone && !hasInstagram && <p className="text-xs text-rose-600">Selecione qual coluna é o Telefone ou o Instagram.</p>}
+            {!hasName && !hasInstagram && <p className="text-xs text-destructive">Selecione qual coluna é o Nome (ou mapeie o Instagram — o nome é gerado a partir do usuário).</p>}
+            {!hasPhone && !hasInstagram && <p className="text-xs text-destructive">Selecione qual coluna é o Telefone ou o Instagram.</p>}
             {!hasName && hasInstagram && (
               <p className="text-xs text-muted-foreground">Sem coluna de Nome: o nome de cada contato será estimado a partir do usuário do Instagram.</p>
             )}
@@ -363,7 +363,7 @@ export default function ImportLeadsModal({ open, onClose }) {
             <div>
               <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Contatos duplicados (mesmo telefone)</label>
               {dupStats.dup > 0 && (
-                <p className="text-xs text-amber-600 mt-1">{dupStats.dup} de {dupStats.total} linha(s) já existem na base (mesmo telefone ou Instagram).</p>
+                <p className="text-xs text-warning mt-1">{dupStats.dup} de {dupStats.total} linha(s) já existem na base (mesmo telefone ou Instagram).</p>
               )}
               <div className="mt-2 space-y-2">
                 {[
@@ -405,10 +405,10 @@ export default function ImportLeadsModal({ open, onClose }) {
                 : allSkipped
                 ? "Nenhum contato novo"
                 : "Importação concluída";
-              const boxClass = ok ? "bg-emerald-50" : "bg-rose-50";
-              const iconClass = ok ? "text-emerald-600" : "text-rose-600";
-              const titleClass = ok ? "text-emerald-800" : "text-rose-800";
-              const textClass = ok ? "text-emerald-700" : "text-rose-700";
+              const boxClass = ok ? "bg-success/10" : "bg-destructive/10";
+              const iconClass = ok ? "text-success" : "text-destructive";
+              const titleClass = ok ? "text-success" : "text-destructive";
+              const textClass = ok ? "text-success" : "text-destructive";
               return (
                 <div className={cn("flex items-center gap-3 p-4 rounded-lg", boxClass)}>
                   <Icon className={cn("w-6 h-6 shrink-0", iconClass)} />
@@ -420,10 +420,10 @@ export default function ImportLeadsModal({ open, onClose }) {
                       {result.tasksCreated > 0 && ` · ${result.tasksCreated} tarefa(s) padrão criada(s)`}
                     </p>
                     {nothingLanded && (
-                      <p className="text-xs text-rose-700 mt-1">Nenhuma linha foi gravada — confira os erros abaixo.</p>
+                      <p className="text-xs text-destructive mt-1">Nenhuma linha foi gravada — confira os erros abaixo.</p>
                     )}
                     {allSkipped && (
-                      <p className="text-xs text-amber-700 mt-1">Todas as linhas já existiam na base (mesmo telefone ou Instagram).</p>
+                      <p className="text-xs text-warning mt-1">Todas as linhas já existiam na base (mesmo telefone ou Instagram).</p>
                     )}
                   </div>
                 </div>
@@ -432,14 +432,14 @@ export default function ImportLeadsModal({ open, onClose }) {
             {result.errors.length > 0 && (
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <p className="text-sm font-medium flex items-center gap-1.5"><AlertTriangle className="w-4 h-4 text-amber-500" />Linhas com erro</p>
+                  <p className="text-sm font-medium flex items-center gap-1.5"><AlertTriangle className="w-4 h-4 text-warning" />Linhas com erro</p>
                   <Button variant="outline" size="sm" onClick={handleDownloadErrors}><Download className="w-3.5 h-3.5 mr-1" />Baixar relatório</Button>
                 </div>
                 <div className="rounded-lg border border-border max-h-40 overflow-y-auto divide-y divide-border">
                   {result.errors.slice(0, 50).map((e, i) => (
                     <div key={i} className="px-3 py-2 text-xs flex justify-between gap-2">
                       <span className="text-muted-foreground truncate">{e.raw}</span>
-                      <span className="text-rose-600 shrink-0">{e.reason}{e.row ? ` (linha ${e.row})` : ""}</span>
+                      <span className="text-destructive shrink-0">{e.reason}{e.row ? ` (linha ${e.row})` : ""}</span>
                     </div>
                   ))}
                 </div>

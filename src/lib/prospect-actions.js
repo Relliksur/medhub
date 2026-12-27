@@ -2,7 +2,7 @@
 // as regras de decisão (respiro, vagas, desfechos) ficam em calls.js e são testadas lá.
 import { base44 } from '@/api/base44Client';
 import { afterAnswer, afterNoAnswer, last8, loadOf, pickSlot, stageAfterOutcome, canMoveSend } from '@/lib/calls';
-import { addDays, today } from '@/lib/prospect';
+import { addDays, phaseAfter, today } from '@/lib/prospect';
 
 const E = () => base44.entities;
 const nowHm = () => new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', hour12: false });
@@ -33,6 +33,19 @@ export async function findLeadByPhone(clinicId, phone) {
 
 export const whoOf = (user) => ({ who: user?.role === 'master' ? 'rubens' : 'equipe', label: user?.display_name || user?.email });
 
+/** Registra uma conversa feita fora do sistema (celular): mensagem nossa ou resposta da pessoa. O resumo da ficha é do servidor. */
+export async function logTalk({ lead, channel, direction, text, type, user, account }) {
+  const by = whoOf(user);
+  const kind = direction === 'in' ? (channel === 'whatsapp' ? 'lead-respondeu' : 'resposta-lead') : type || (channel === 'whatsapp' ? 'wa-followup' : 'msg-followup');
+  await E().ProspectTouch.create({
+    clinic_id: lead.clinic_id, lead_id: lead.id, type: kind, date: today(), time: nowHm(), channel, account: account || undefined, text: text || undefined,
+    by_who: direction === 'in' ? 'lead' : by.who, by_label: direction === 'in' ? undefined : by.label,
+  });
+  const phase = direction === 'out' && channel === 'instagram' ? phaseAfter(lead.phase, kind) : lead.phase;
+  const patch = { ...(phase !== lead.phase ? { phase } : {}), ...(direction === 'out' && channel === 'whatsapp' && lead.sdr_stage === 'novo' ? { sdr_stage: 'cadencia' } : {}) };
+  if (Object.keys(patch).length) await E().ProspectLead.update(lead.id, patch);
+}
+
 // ---------- fila de ligações ----------
 /** Põe um lead na fila no primeiro bloco livre (respeitando o limite por bloco). */
 export async function enqueueLead({ clinicId, cfg, queue, lead, name, wa, origin, priority = 2, closer, info, msg, block }) {
@@ -55,7 +68,7 @@ export async function markNoAnswer({ clinicId, cfg, queue, item, date = today(),
   if (item.lead_id) {
     const lead = (await E().ProspectLead.filter({ id: item.lead_id }, undefined, 1))[0];
     await touchLead(lead, clinicId, 'lig-tentativa', 'Ligação sem atender', whoOf(user));
-    if (lead) await E().ProspectLead.update(lead.id, { touch_count: (lead.touch_count || 0) + 1, last_interaction: today(), ...(r.paused ? { sdr_stage: 'follow-infinito' } : {}) });
+    if (lead && r.paused) await E().ProspectLead.update(lead.id, { sdr_stage: 'follow-infinito' });
   }
   return r;
 }
@@ -70,7 +83,7 @@ export async function markAnswered({ clinicId, cfg, item, outcome, nextDate, nex
   if (item.lead_id) {
     const lead = (await E().ProspectLead.filter({ id: item.lead_id }, undefined, 1))[0];
     if (lead) {
-      const patch = { sdr_stage: stageAfterOutcome(outcome, lead.sdr_stage), touch_count: (lead.touch_count || 0) + 1, last_interaction: today() };
+      const patch = { sdr_stage: stageAfterOutcome(outcome, lead.sdr_stage) };
       if (outcome === 'retorno' || outcome === 'conversou') { patch.sdr_next_date = nextDate; patch.sdr_next_action = outcome === 'retorno' ? 'Ligar de novo (combinado)' : 'Seguir a conversa'; }
       if (outcome === 'agendou' && meeting) { patch.sdr_meeting_date = meeting.date; patch.sdr_meeting = { data: meeting.date, hora: meeting.time, closer: meeting.owner, status: 'pendente' }; }
       await E().ProspectLead.update(lead.id, patch);
@@ -100,7 +113,6 @@ export async function markFollowSent({ log, user }) {
   if (log.lead_id) {
     const lead = (await E().ProspectLead.filter({ id: log.lead_id }, undefined, 1))[0];
     await touchLead(lead, log.clinic_id, 'wa-followup', 'Follow depois da ligação sem atender', whoOf(user));
-    if (lead) await E().ProspectLead.update(lead.id, { sdr_last_speaker: 'us', sdr_last_speech_date: today(), touch_count: (lead.touch_count || 0) + 1 });
   }
 }
 
@@ -137,7 +149,7 @@ export async function sentSend({ clinicId, dayId, key, send, via = 'enviado', us
   const lead = send.leadId ? (await E().ProspectLead.filter({ id: send.leadId }, undefined, 1))[0] : await findLeadByPhone(clinicId, send.wa);
   if (lead) {
     await touchLead(lead, clinicId, 'wa-followup', send.texto, whoOf(user));
-    await E().ProspectLead.update(lead.id, { sdr_last_speaker: 'us', sdr_last_speech_date: today(), sdr_waiting: true, touch_count: (lead.touch_count || 0) + 1, last_interaction: today() });
+    await E().ProspectLead.update(lead.id, { sdr_waiting: true });
   }
 }
 

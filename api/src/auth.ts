@@ -414,7 +414,7 @@ export class AuthService {
     if (!row) return null;
     const data = { display_name: row.display_name ?? undefined, phone: row.phone ?? undefined, holding_id: u.data.holding_id ?? undefined, clinic_ids: u.data.clinic_ids ?? [] };
     return {
-      id: row.id, email: row.email, full_name: row.full_name ?? undefined, role: row.role ?? "user",
+      id: row.id, email: row.email, full_name: row.full_name ?? undefined, role: u.role,
       display_name: data.display_name, phone: data.phone, holding_id: data.holding_id, clinic_ids: data.clinic_ids,
       created_date: row.created_date, data,
     };

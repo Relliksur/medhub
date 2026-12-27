@@ -8,9 +8,9 @@ import { useClinic } from "@/lib/ClinicContext";
 import { cn } from "@/lib/utils";
 
 const priorityConfig = {
-  high: { label: "Alta", color: "text-rose-600", bg: "bg-rose-50" },
-  medium: { label: "Média", color: "text-amber-600", bg: "bg-amber-50" },
-  low: { label: "Baixa", color: "text-blue-600", bg: "bg-blue-50" },
+  high: { label: "Alta", color: "text-destructive", bg: "bg-destructive/10" },
+  medium: { label: "Média", color: "text-warning", bg: "bg-warning/10" },
+  low: { label: "Baixa", color: "text-info", bg: "bg-info/10" },
 };
 
 export default function TaskTemplateModal({ open, onClose, pipelineId, pipelineName, stages = [] }) {
@@ -110,10 +110,10 @@ export default function TaskTemplateModal({ open, onClose, pipelineId, pipelineN
                       </div>
                     </div>
                     <div className="flex gap-1 shrink-0">
-                      <button onClick={() => handleEdit(tpl)} className="p-1.5 rounded-lg hover:bg-blue-50 text-muted-foreground hover:text-blue-600 transition-colors">
+                      <button onClick={() => handleEdit(tpl)} className="p-1.5 rounded-lg hover:bg-info/10 text-muted-foreground hover:text-info transition-colors">
                         <Pencil className="w-3.5 h-3.5" />
                       </button>
-                      <button onClick={() => handleDelete(tpl.id)} className="p-1.5 rounded-lg hover:bg-rose-50 text-muted-foreground hover:text-rose-600 transition-colors">
+                      <button onClick={() => handleDelete(tpl.id)} className="p-1.5 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors">
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>

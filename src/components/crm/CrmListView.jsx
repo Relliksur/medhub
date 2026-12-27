@@ -11,9 +11,9 @@ import { toast } from "@/components/ui/use-toast";
 import { cn } from "@/lib/utils";
 
 const qualityConfig = {
-  gold: { label: "Ouro", color: "text-amber-600", bg: "bg-amber-50" },
-  silver: { label: "Prata", color: "text-slate-600", bg: "bg-slate-100" },
-  bronze: { label: "Bronze", color: "text-orange-700", bg: "bg-orange-50" },
+  gold: { label: "Ouro", color: "text-warning", bg: "bg-warning/10" },
+  silver: { label: "Prata", color: "text-foreground/80", bg: "bg-muted" },
+  bronze: { label: "Bronze", color: "text-warning", bg: "bg-warning/10" },
 };
 
 const PER_PAGE = 15;

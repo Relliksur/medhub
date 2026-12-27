@@ -33,15 +33,15 @@ export default function TrashPage() {
   if (store.isLoading()) {
     return (
       <div className="flex items-center justify-center h-full">
-        <div className="w-8 h-8 border-4 border-slate-200 border-t-slate-800 rounded-full animate-spin"></div>
+        <div className="w-8 h-8 border-4 border-border border-t-border rounded-full animate-spin"></div>
       </div>
     );
   }
 
   return (
-    <div className="p-6 space-y-6 max-w-[1400px] mx-auto">
+    <div className="page space-y-6">
       <div>
-        <h1 className="text-2xl font-heading font-bold flex items-center gap-2"><Trash2 className="w-6 h-6" />Lixeira</h1>
+        <h1 className="text-2xl font-semibold flex items-center gap-2"><Trash2 className="w-6 h-6" />Lixeira</h1>
         <p className="text-muted-foreground text-sm">{trashed.length} contato(s) na lixeira. Restaure ou exclua definitivamente.</p>
       </div>
 

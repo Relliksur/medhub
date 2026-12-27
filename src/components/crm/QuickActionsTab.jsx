@@ -77,8 +77,8 @@ export default function QuickActionsTab({ lead }) {
       ) : (
         quickActions.map(t => (
           <div key={t.id} className="flex items-center gap-3 p-3 rounded-lg bg-muted/50 hover:bg-muted transition-colors group">
-            <div className={cn("p-2 rounded-lg shrink-0", t.channel === "whatsapp" ? "bg-emerald-50" : "bg-blue-50")}>
-              {t.channel === "whatsapp" ? <MessageSquare className="w-3.5 h-3.5 text-emerald-600" /> : <Mail className="w-3.5 h-3.5 text-blue-600" />}
+            <div className={cn("p-2 rounded-lg shrink-0", t.channel === "whatsapp" ? "bg-success/10" : "bg-info/10")}>
+              {t.channel === "whatsapp" ? <MessageSquare className="w-3.5 h-3.5 text-success" /> : <Mail className="w-3.5 h-3.5 text-info" />}
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium">{t.name}</p>
@@ -89,7 +89,7 @@ export default function QuickActionsTab({ lead }) {
                 <button onClick={() => { setIsNew(false); setEditAction(t); }} className="p-1.5 rounded-lg hover:bg-background text-muted-foreground hover:text-foreground transition-colors">
                   <Pencil className="w-3.5 h-3.5" />
                 </button>
-                <button onClick={() => store.deleteQuickAction(t.id)} className="p-1.5 rounded-lg hover:bg-rose-50 text-muted-foreground hover:text-rose-600 transition-colors">
+                <button onClick={() => store.deleteQuickAction(t.id)} className="p-1.5 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors">
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
               </div>

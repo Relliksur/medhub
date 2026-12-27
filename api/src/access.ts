@@ -12,6 +12,8 @@ type Rec = Record<string, unknown>;
 export interface Access {
   holding_id: string | null;
   clinic_ids: string[];
+  /** papel efetivo: quem tem um vínculo de administrador na holding é administrador dela */
+  role: string;
 }
 
 const norm = (s: unknown) => (typeof s === "string" ? s.trim().toLowerCase() : "");
@@ -30,10 +32,11 @@ function parseIds(v: unknown): string[] {
 export async function deriveAccess(db: Db, user: { id: string; email: string; role?: string | null; holding_id?: string | null; clinic_ids?: unknown }): Promise<Access> {
   const cachedHolding = (user.holding_id as string | null | undefined) ?? null;
   // master enxerga tudo pelo papel; mantemos o que já está gravado
-  if (user.role === "master") return { holding_id: cachedHolding, clinic_ids: parseIds(user.clinic_ids) };
+  const own = user.role || "user";
+  if (own === "master") return { holding_id: cachedHolding, clinic_ids: parseIds(user.clinic_ids), role: own };
 
   const { results: members } = await db
-    .prepare(`SELECT holding_id, organization_id, updated_date, created_date FROM "ClinicMember" WHERE user_id = ? OR lower(trim(email)) = ?`)
+    .prepare(`SELECT holding_id, organization_id, role, updated_date, created_date FROM "ClinicMember" WHERE user_id = ? OR lower(trim(email)) = ?`)
     .bind(user.id, norm(user.email))
     .all<Rec>();
 
@@ -44,8 +47,11 @@ export async function deriveAccess(db: Db, user: { id: string; email: string; ro
         String(b.updated_date ?? b.created_date ?? "").localeCompare(String(a.updated_date ?? a.created_date ?? "")))[0];
       holding = (recent.holding_id as string | null) ?? holding;
     }
-    const ids = [...new Set(members.filter((m) => m.holding_id === holding).map((m) => m.organization_id as string).filter(Boolean))];
-    return { holding_id: holding, clinic_ids: ids };
+    // o papel do vínculo só é gravado por administrador da holding, pelo dono dela ou pelo master (guards.ts)
+    const mine = members.filter((m) => m.holding_id === holding);
+    const role = mine.some((m) => m.role === "admin") ? "admin" : own;
+    const ids = [...new Set(mine.map((m) => m.organization_id as string).filter(Boolean))];
+    return { holding_id: holding, clinic_ids: ids, role };
   }
 
   // sem vínculos ainda (onboarding): vale a holding da qual a pessoa é dona
@@ -53,14 +59,14 @@ export async function deriveAccess(db: Db, user: { id: string; email: string; ro
     .prepare(`SELECT id FROM "Holding" WHERE master_user_id = ? ORDER BY created_date DESC LIMIT 1`)
     .bind(user.id)
     .first<{ id: string }>();
-  return { holding_id: owned?.id ?? null, clinic_ids: [] };
+  return { holding_id: owned?.id ?? null, clinic_ids: [], role: own };
 }
 
 export function toRlsUser(row: Rec, access: Access): RlsUser {
   return {
     id: String(row.id),
     email: String(row.email ?? "").trim().toLowerCase(),
-    role: String(row.role ?? "user"),
+    role: access.role,
     data: {
       clinic_ids: access.clinic_ids,
       holding_id: access.holding_id,

@@ -55,7 +55,7 @@ function OptionsListEditor({ options, onChange, showOther, allowOther, onToggleO
           <button onClick={() => moveOption(i, 1)} disabled={i === options.length - 1} className="p-1.5 rounded-lg hover:bg-muted disabled:opacity-30 transition-colors">
             <ChevronDown className="w-4 h-4" />
           </button>
-          <button onClick={() => removeOption(i)} className="p-1.5 rounded-lg hover:bg-rose-50 text-muted-foreground hover:text-rose-600 transition-colors">
+          <button onClick={() => removeOption(i)} className="p-1.5 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors">
             <Trash2 className="w-4 h-4" />
           </button>
         </div>
@@ -260,7 +260,7 @@ export default function CustomFieldEditor({ onSave, editingField, onCancelEdit }
         </div>
       )}
 
-      {error && <p className="text-xs text-rose-600 -mb-1">{error}</p>}
+      {error && <p className="text-xs text-destructive -mb-1">{error}</p>}
       <div className="flex gap-2 pt-2 border-t border-border">
         <Button size="sm" onClick={handleSave} disabled={!label.trim()}>{editingField ? "Salvar alterações" : "Adicionar campo"}</Button>
         {editingField && <Button size="sm" variant="outline" onClick={onCancelEdit}>Cancelar</Button>}

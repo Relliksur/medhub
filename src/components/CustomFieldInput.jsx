@@ -108,7 +108,7 @@ function RatingInput({ field, value, onChange }) {
   return (
     <div className="mt-1 flex gap-1">
       {Array.from({ length: levels }, (_, i) => i + 1).map(level => (
-        <button key={level} type="button" onClick={() => onChange(level)} className={cn("p-1 transition-colors", (value || 0) >= level ? "text-amber-500" : "text-muted-foreground/30 hover:text-muted-foreground")}>
+        <button key={level} type="button" onClick={() => onChange(level)} className={cn("p-1 transition-colors", (value || 0) >= level ? "text-warning" : "text-muted-foreground/30 hover:text-muted-foreground")}>
           {iconType === "number" ? <span className="text-lg font-bold w-6 inline-block text-center">{level}</span> : <IconComp className="w-6 h-6" fill={(value || 0) >= level ? "currentColor" : "none"} />}
         </button>
       ))}

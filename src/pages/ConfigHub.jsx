@@ -1,8 +1,8 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import {
-  Bot, Building2, CreditCard, FileText, KanbanSquare, LayoutGrid, Megaphone, MessageSquareText, Plug, Settings2, ShieldAlert, SlidersHorizontal,
-  Trash2, User, UserCog, Users, Wallet, Zap, ClipboardList, BarChart3, CheckSquare, MessagesSquare,
+  Building2, FileText, KanbanSquare, LayoutGrid, MessageSquareText, Plug, Settings2, ShieldAlert, SlidersHorizontal,
+  Trash2, User, UserCog, Users, Wallet, Zap, ClipboardList, BarChart3, CheckSquare,
 } from "lucide-react";
 import { useClinic } from "@/lib/ClinicContext";
 
@@ -15,27 +15,21 @@ const GROUPS = [
   ] },
   { title: "Fluxo comercial", items: [
     { label: "Módulos e etapas", hint: "Ligar módulos, renomear etapas", to: "/config/fluxo", icon: LayoutGrid },
-    { label: "Setup da prospecção", hint: "Contas, metas, SDR, telefonia", to: "/setup", icon: Settings2 },
-    { label: "Mensagens padrão", hint: "Biblioteca por módulo", to: "/prospect?tab=mensagens", icon: MessageSquareText },
+    { label: "Configurar a prospecção", hint: "Contas, metas, SDR, telefonia", to: "/setup", icon: Settings2 },
+    { label: "Roteiros e mensagens", hint: "Biblioteca da empresa", to: "/biblioteca", icon: MessageSquareText },
     { label: "Formulários de captação", hint: "Entrada de leads", to: "/forms", icon: ClipboardList },
   ] },
   { title: "Canais e automação", items: [
     { label: "Integrações", hint: "WhatsApp, Instagram, telefonia", to: "/integrations", icon: Plug },
     { label: "Automações", hint: "Regras por etapa", to: "/automations", icon: Zap },
-    { label: "Agentes de IA", hint: "Respostas e triagem", to: "/ai-agents", icon: Bot },
-  ] },
-  { title: "Plano e pagamentos", items: [
-    { label: "Plano e créditos", hint: "Assinatura da plataforma", to: "/billing", icon: CreditCard },
-    { label: "Financeiro", hint: "Receitas, custos e pagamentos", to: "/financial", icon: Wallet },
   ] },
   { title: "Clínica e outras áreas", items: [
+    { label: "Financeiro", hint: "Receitas, custos e pagamentos", to: "/financial", icon: Wallet },
     { label: "Prontuário", hint: "Registros clínicos", to: "/records", icon: FileText },
     { label: "Pacientes", hint: "Lista do CRM", to: "/crm?view=list&type=patient", icon: Users },
     { label: "CRM com funis personalizados", hint: "Funis livres por contato", to: "/crm", icon: KanbanSquare },
-    { label: "Marketing", hint: "Campanhas e origem", to: "/marketing", icon: Megaphone },
     { label: "Tarefas", hint: "Lista de tarefas", to: "/tasks", icon: CheckSquare },
     { label: "Análises", hint: "Relatórios", to: "/analytics", icon: BarChart3 },
-    { label: "Comunicação", hint: "Modelos e disparos", to: "/communication", icon: MessagesSquare },
   ] },
   { title: "Sistema", items: [
     { label: "Lixeira", hint: "Recuperar o que foi apagado", to: "/trash", icon: Trash2 },
@@ -48,10 +42,9 @@ export default function ConfigHub() {
     return <div className="mx-auto max-w-md p-10 text-center text-muted-foreground"><ShieldAlert className="mx-auto mb-2 h-8 w-8" />Só quem administra a empresa acessa as configurações.</div>;
   }
   return (
-    <div className="mx-auto max-w-5xl space-y-6 p-4 md:p-6">
+    <div className="page space-y-6">
       <header>
-        <h1 className="font-heading text-xl font-bold">Configurações</h1>
-        <p className="text-sm text-muted-foreground">Tudo o que se mexe de vez em quando fica aqui. O dia a dia está no menu lateral, na ordem em que o lead anda.</p>
+        <h1 className="text-2xl font-semibold">Configurações</h1>
       </header>
       <div className="grid gap-4 md:grid-cols-2">
         {GROUPS.map((g) => (

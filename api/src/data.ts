@@ -7,6 +7,7 @@ import { evalRule, ruleToSql, quoteId, sqlAnd, SQL_FALSE, SQL_TRUE, RuleError, t
 import { ruleFor } from "./policies.ts";
 import { buildOrder, buildWhere } from "./query.ts";
 import { runGuard } from "./guards.ts";
+import { afterTouches, beforeWrite, type HoldingCache } from "./prospect-hooks.ts";
 import { HttpError, badRequest, forbidden, notFound } from "./errors.ts";
 
 type Rec = Record<string, unknown>;
@@ -169,10 +170,11 @@ export class DataService {
   }
 
   // ----- escrita -----
-  private async planCreate(actor: Actor, entity: string, data: Rec, preserve = false): Promise<{ stmt: Stmt; record: Rec }> {
+  private async planCreate(actor: Actor, entity: string, input: Rec, preserve = false, cache: HoldingCache = new Map()): Promise<{ stmt: Stmt; record: Rec }> {
+    const keep = preserve && actor.service === true;
+    const data = keep ? input : await beforeWrite(this.db, entity, input ?? {}, null, cache);
     const cols = encodeWrite(entity, data, "create");
     const now = new Date().toISOString();
-    const keep = preserve && actor.service === true;
     const id = keep && typeof data.id === "string" && data.id ? data.id : newId();
     const created = keep && typeof data.created_date === "string" ? data.created_date : now;
     const updated = keep && typeof data.updated_date === "string" ? data.updated_date : now;
@@ -192,6 +194,7 @@ export class DataService {
     this.who(actor);
     const { stmt, record } = await this.planCreate(actor, entity, data, opts.preserve);
     await stmt.run();
+    if (entity === "ProspectTouch" && !opts.preserve) await afterTouches(this.db, [record.lead_id]);
     return record;
   }
 
@@ -201,13 +204,16 @@ export class DataService {
     if (!Array.isArray(items) || items.length === 0) throw badRequest("items_required", "Envie uma lista de registros");
     if (items.length > 5000) throw badRequest("too_many", "No máximo 5000 registros por chamada");
     const plans = [];
-    for (const it of items) plans.push(await this.planCreate(actor, entity, it, opts.preserve));
+    const cache: HoldingCache = new Map();
+    for (const it of items) plans.push(await this.planCreate(actor, entity, it, opts.preserve, cache));
     for (let i = 0; i < plans.length; i += CHUNK) await this.db.batch(plans.slice(i, i + CHUNK).map((p) => p.stmt));
+    if (entity === "ProspectTouch" && !opts.preserve) await afterTouches(this.db, plans.map((p) => p.record.lead_id));
     return plans.map((p) => p.record);
   }
 
   // Valida uma alteração sobre um registro existente e devolve o comando SQL.
-  private async planUpdate(actor: Actor, entity: string, existing: Rec, patch: Rec): Promise<{ stmt: Stmt; record: Rec }> {
+  private async planUpdate(actor: Actor, entity: string, existing: Rec, input: Rec, cache: HoldingCache = new Map()): Promise<{ stmt: Stmt; record: Rec }> {
+    const patch = await beforeWrite(this.db, entity, input ?? {}, existing, cache);
     const cols = encodeWrite(entity, patch, "update");
     const merged: Rec = { ...existing };
     for (const [k, v] of Object.entries(decodeRow(entity, cols))) merged[k] = v;
@@ -294,6 +300,7 @@ export class DataService {
     if (!this.can(actor, entity, "delete", existing)) throw forbidden();
     await runGuard({ db: this.db, actor, entity, op: "delete", existing });
     await this.db.prepare(`DELETE FROM ${quoteId(entity)} WHERE id = ?`).bind(id).run();
+    if (entity === "ProspectTouch") await afterTouches(this.db, [existing.lead_id]);
     return { deleted: 1 };
   }
 

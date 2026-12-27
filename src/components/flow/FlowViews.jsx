@@ -17,7 +17,7 @@ export function FlowList({ module, M, items, onOpen }) {
   const rows = useMemo(() => [...items].sort((a, b) => { const x = keys[sort.k](a), y = keys[sort.k](b); return (x < y ? -1 : x > y ? 1 : 0) * sort.d; }), [items, sort]); // eslint-disable-line react-hooks/exhaustive-deps
   const heads = [['title', 'Pessoa'], ['col', 'Etapa'], ['owner', 'Responsável'], ['due', 'Próxima ação'], ['src', M.srcLabel]];
   return (
-    <div className="mx-4 mb-4 min-h-0 flex-1 overflow-auto rounded-xl border border-border bg-card md:mx-6">
+    <div className="mx-4 mb-4 min-h-0 flex-1 overflow-auto rounded-xl border border-border bg-card md:mx-8">
       <table className="w-full min-w-[720px] text-sm">
         <thead className="sticky top-0 bg-muted text-left text-xs text-muted-foreground">
           <tr>
@@ -57,7 +57,7 @@ export function FlowToday({ module, M, items, onOpen }) {
     ['Sem próxima ação', open.filter((i) => !i.next)],
   ];
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 pb-6 md:px-6">
+    <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 pb-6 md:px-8">
       {groups.map(([label, list]) => (
         <section key={label}>
           <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold">{label}<span className="rounded-full bg-muted px-2 text-xs font-normal text-muted-foreground">{list.length}</span></h3>
@@ -90,7 +90,7 @@ export function FlowMetrics({ module, M, items }) {
   const srcMax = Math.max(1, ...src.map((s) => s[1]));
   const bar = (n, m) => <div className="h-4 flex-1 overflow-hidden rounded bg-muted"><div className="h-full rounded" style={{ width: `${Math.max(3, (n / m) * 100)}%`, backgroundColor: M.color }} /></div>;
   return (
-    <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto px-4 pb-6 md:px-6 lg:grid-cols-[3fr_2fr]">
+    <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto px-4 pb-6 md:px-8 lg:grid-cols-[3fr_2fr]">
       <section className="h-fit rounded-xl border border-border bg-card p-4">
         <h3 className="mb-3 text-sm font-semibold">Funil por etapa</h3>
         <div className="flex flex-col gap-2">
@@ -98,11 +98,11 @@ export function FlowMetrics({ module, M, items }) {
             <div key={f.col.id} className="flex items-center gap-3 text-sm">
               <span className="w-36 shrink-0 truncate">{f.col.nome}</span>
               {bar(f.n, max)}
-              <span className="w-20 shrink-0 text-right text-xs tabular-nums text-muted-foreground">{f.n}{f.conv != null ? ` · ${f.conv}%` : ''}</span>
+              <span className="w-20 shrink-0 text-right text-xs tabular-nums text-muted-foreground">{f.n}</span>
             </div>
           ))}
         </div>
-        <p className="mt-3 text-xs text-muted-foreground">O percentual compara cada etapa com a anterior, sobre as fichas visíveis com os filtros atuais.</p>
+        <p className="mt-3 text-xs text-muted-foreground">Quantas pessoas estão em cada etapa agora, com os filtros atuais.</p>
       </section>
       <div className="flex flex-col gap-4">
         <section className="rounded-xl border border-border bg-card p-4">

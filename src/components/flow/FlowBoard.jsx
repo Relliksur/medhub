@@ -3,8 +3,8 @@ import { DragDropContext, Draggable, Droppable } from '@hello-pangea/dnd';
 import { ArrowRight, Clock, Download, Instagram, MoreHorizontal, Pencil, Phone, Plus, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { MODULES, dueText, isLate, sortByNext, toCsv } from '@/lib/flow';
-import { PHASE } from '@/lib/prospect';
+import { dueText, isLate, sortByNext, toCsv } from '@/lib/flow';
+import { PHASE, fmtPhone } from '@/lib/prospect';
 
 const LIMIT = 15;
 const initials = (n) => String(n || '').replace(/^Dra?\.\s*/, '').trim().split(/\s+/).map((p) => p[0]).join('').slice(0, 2).toUpperCase();
@@ -23,7 +23,7 @@ export function FlowCard({ item, M, onOpen, onAdvance, dragging }) {
   const handle = raw.handle ? `@${raw.handle}` : raw.instagram ? `@${String(raw.instagram).replace(/^@/, '')}` : '';
   const contact = phone || handle || '';
   const ContactIcon = phone ? Phone : Instagram;
-  const subPhase = item.module === 'social' && raw.phase && PHASE[raw.phase]?.nome !== M.byCol[item.col]?.nome ? PHASE[raw.phase]?.nome : '';
+  const subPhase = item.module === 'social' && !['mapeados', 'icp', 'ganho', 'follow'].includes(item.col) && raw.phase && PHASE[raw.phase]?.nome !== M.byCol[item.col]?.nome ? PHASE[raw.phase]?.nome : '';
   const adv = onAdvance && M.byCol[item.col]?.kind !== 'side' ? nextColumn(M, item.col) : null;
   return (
     <div onClick={() => onOpen(item)} className={cn('group relative cursor-pointer rounded-lg border border-border bg-card p-3 transition-all hover:border-primary/30 hover:shadow-md', dragging && 'shadow-lg ring-2 ring-primary/30')}>
@@ -32,7 +32,7 @@ export function FlowCard({ item, M, onOpen, onAdvance, dragging }) {
         {item.score && <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">{item.score}</span>}
       </div>
       {item.sub && <p className="mb-1.5 truncate text-[11px] text-muted-foreground">{item.sub}</p>}
-      {contact && <div className="mb-2 flex items-center gap-1 text-xs text-muted-foreground"><ContactIcon className="h-3 w-3 shrink-0" /><span className="truncate">{contact}</span></div>}
+      {contact && <div className="mb-2 flex items-center gap-1 text-xs text-muted-foreground"><ContactIcon className="h-3 w-3 shrink-0" /><span className="truncate tabular-nums">{phone ? fmtPhone(phone) : contact}</span></div>}
       <div className="mb-2 flex flex-wrap gap-1">
         <span className="max-w-full truncate rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">{item.src}</span>
         {subPhase && <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">{subPhase}</span>}
@@ -77,7 +77,7 @@ export default function FlowBoard({ module, M, items, lic, showSide, canManage, 
 
   return (
     <DragDropContext onDragEnd={onDragEnd}>
-      <div className="flex min-h-0 flex-1 snap-x gap-4 overflow-x-auto px-4 pb-4 md:px-6">
+      <div className="flex min-h-0 flex-1 snap-x scroll-px-4 gap-4 overflow-x-auto px-4 pb-4 md:scroll-px-8 md:px-8">
         {columns.map((c) => {
           const list = byCol[c.id] || [];
           const limit = shown[c.id] || LIMIT;

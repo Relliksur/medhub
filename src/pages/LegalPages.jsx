@@ -13,7 +13,7 @@ function Shell({ title, updated, children }) {
         <div className="max-w-3xl mx-auto px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <div className="w-9 h-9 rounded-lg bg-primary flex items-center justify-center"><Stethoscope className="w-5 h-5 text-primary-foreground" /></div>
-            <span className="font-heading font-bold text-lg">RubroCRM</span>
+            <span className="font-heading font-semibold text-lg">RubroCRM</span>
           </div>
           <nav className="flex gap-4 text-sm text-muted-foreground">
             <Link to="/privacidade" className="hover:text-foreground">Privacidade</Link>
@@ -23,7 +23,7 @@ function Shell({ title, updated, children }) {
       </header>
       <main className="max-w-3xl mx-auto px-6 py-10 space-y-6 text-sm leading-relaxed">
         <div>
-          <h1 className="text-3xl font-heading font-bold">{title}</h1>
+          <h1 className="text-3xl font-heading font-semibold">{title}</h1>
           <p className="text-muted-foreground mt-1">Última atualização: {updated}</p>
         </div>
         {children}

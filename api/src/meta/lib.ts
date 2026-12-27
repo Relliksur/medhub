@@ -77,6 +77,11 @@ export function toWaNumber(raw: unknown): string {
   return d.length <= 11 ? '55' + d : d;
 }
 
+// Identificador do WhatsApp para quem usa username e esconde o telefone (ex.: "BR.1349…"). Não é telefone.
+export function isWaUserId(raw: unknown): boolean {
+  return /^[A-Z]{2}\.[A-Za-z0-9.]+$/.test(String(raw ?? ''));
+}
+
 export function normInstagram(raw: unknown): string {
   let s = String(raw ?? '').trim();
   if (!s) return '';
@@ -91,8 +96,10 @@ export interface InboundMessage {
   kind: 'message';
   channel: ChannelType;
   account_id: string;        // phone_number_id / page id / ig id (a nossa conta)
-  from_id: string;           // wa_id / PSID / IGSID (o cliente)
+  from_id: string;           // wa_id / PSID / IGSID (o cliente); BSUID quando o WhatsApp omite o telefone
   from_name?: string;
+  from_username?: string;    // username do WhatsApp, quando a pessoa usa um
+  wa_user_id?: string;       // BSUID: vem sempre, com ou sem telefone
   mid: string;
   ts: number;                // ms
   msg_type: MsgType;
@@ -153,15 +160,18 @@ function parseWhatsApp(entry: any, out: WebhookEvent[]) {
     const v = ch.value || {};
     const phoneId = String(v.metadata?.phone_number_id || '');
     if (!phoneId) continue;
-    const names: Record<string, string> = {};
-    for (const c of v.contacts || []) if (c?.wa_id) names[String(c.wa_id)] = c.profile?.name || '';
+    const contacts: any[] = v.contacts || [];
 
     for (const m of v.messages || []) {
       if (!m?.id) continue;
-      const from = String(m.from || '');
+      const phone = String(m.from || '');
+      const c = contacts.find((x) => (phone && String(x?.wa_id || '') === phone) || (m.from_user_id && x?.user_id === m.from_user_id))
+        || (contacts.length === 1 ? contacts[0] : null);
+      const userId = String(m.from_user_id || c?.user_id || '');
       const base = {
-        kind: 'message' as const, channel: 'whatsapp' as const, account_id: phoneId, from_id: from,
-        from_name: names[from] || undefined, mid: String(m.id),
+        kind: 'message' as const, channel: 'whatsapp' as const, account_id: phoneId, from_id: phone || userId,
+        from_name: c?.profile?.name || undefined, from_username: c?.profile?.username || undefined,
+        wa_user_id: userId || undefined, mid: String(m.id),
         ts: (Number(m.timestamp) || Math.floor(Date.now() / 1000)) * 1000, echo: false,
       };
       const type = String(m.type || '');
@@ -305,8 +315,8 @@ export interface WindowState {
 }
 
 // WhatsApp: 24h de mensagem livre após a última mensagem do cliente; depois, só modelo aprovado.
-// Messenger/Instagram: 24h padrão; até 7 dias com a tag HUMAN_AGENT (atendimento humano); depois, nada.
-export function serviceWindow(channel: ChannelType, lastInboundAt: string | null | undefined, now = Date.now()): WindowState {
+// Messenger/Instagram: 24h. A extensão de 7 dias (tag HUMAN_AGENT) exige aprovação da Meta: só com humanAgent ligado.
+export function serviceWindow(channel: ChannelType, lastInboundAt: string | null | undefined, now = Date.now(), humanAgent = false): WindowState {
   const last = lastInboundAt ? new Date(lastInboundAt).getTime() : NaN;
   if (isNaN(last)) {
     return { mode: channel === 'whatsapp' ? 'template_only' : 'closed', open: false, expires_at: null };
@@ -315,7 +325,7 @@ export function serviceWindow(channel: ChannelType, lastInboundAt: string | null
   if (now < free) return { mode: 'free', open: true, expires_at: new Date(free).toISOString() };
   if (channel === 'whatsapp') return { mode: 'template_only', open: false, expires_at: null };
   const human = last + 7 * DAY;
-  if (now < human) return { mode: 'human_agent', open: true, expires_at: new Date(human).toISOString() };
+  if (humanAgent && now < human) return { mode: 'human_agent', open: true, expires_at: new Date(human).toISOString() };
   return { mode: 'closed', open: false, expires_at: null };
 }
 
@@ -347,7 +357,8 @@ export function buildSend(
 ): GraphRequest {
   if (channel === 'whatsapp') {
     const base: Record<string, unknown> = {
-      messaging_product: 'whatsapp', recipient_type: 'individual', to: toWaNumber(ids.to),
+      messaging_product: 'whatsapp', recipient_type: 'individual',
+      ...(isWaUserId(ids.to) ? { recipient: ids.to } : { to: toWaNumber(ids.to) }),
     };
     if (content.template) {
       base.type = 'template';
@@ -425,7 +436,7 @@ export function describeMetaError(e: { code?: number; subcode?: number; message?
   if (c === 190 || s === 463 || s === 467) return 'O token de acesso expirou ou foi invalidado. Gere um novo token e reconecte o canal.';
   if (c === 10 || c === 200 || c === 299 || (c !== undefined && c >= 200 && c <= 299)) return 'Falta permissão no token. Gere o token do usuário do sistema novamente marcando todas as permissões de WhatsApp, Messenger e Instagram.';
   if (c === 551) return 'O cliente não está disponível para receber mensagens neste momento.';
-  if (c === 2534022 || s === 2534022 || c === 2018278 || s === 2018278) return 'A janela de resposta de 24 horas (7 dias com atendimento humano) já passou. Aguarde o cliente escrever novamente.';
+  if (c === 2534022 || s === 2534022 || c === 2018278 || s === 2018278) return 'A janela de resposta de 24 horas já passou. Aguarde o cliente escrever novamente.';
   if (c === 2534014 || s === 2534014 || s === 2018001) return 'Este usuário não foi encontrado ou não permite receber mensagens deste perfil.';
   if (c === 3 || c === 100) return 'A Meta recusou a requisição. Confira se o canal está conectado ao app correto e se as permissões foram aprovadas.';
   if (c === 4 || c === 17 || c === 32 || c === 613) return 'Limite de requisições da Meta atingido. Tente novamente em alguns minutos.';

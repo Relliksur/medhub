@@ -1,18 +1,38 @@
-import React, { createContext, useState, useContext, useEffect, useCallback, useRef } from 'react';
+import React, { createContext, useState, useContext, useEffect, useCallback, useMemo, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { permissionsStore } from '@/lib/permissions';
 
 const ClinicContext = createContext();
 
+// O que a pessoa está vendo: a holding inteira (todas as empresas a que ela tem acesso) ou uma empresa só.
+// Fica guardado no navegador para não se perder ao recarregar a página.
+const SCOPE_KEY = 'rubro.scope';
+const readScope = () => { try { return JSON.parse(localStorage.getItem(SCOPE_KEY)) || null; } catch { return null; } };
+const writeScope = (s) => { try { if (s) localStorage.setItem(SCOPE_KEY, JSON.stringify(s)); else localStorage.removeItem(SCOPE_KEY); } catch { /* navegação privada */ } };
+const byAge = (a, b) => String(a.created_date || '').localeCompare(String(b.created_date || '')) || a.name.localeCompare(b.name);
+
 export const ClinicProvider = ({ children }) => {
   const { user, isAuthenticated, refreshUser } = useAuth();
   const [clinics, setClinics] = useState([]);
-  const [selectedClinic, setSelectedClinic] = useState(null);
+  const [scope, setScopeRaw] = useState(readScope); // { type: 'holding' | 'clinic', id } | null
   const [loading, setLoading] = useState(true);
   const [holdings, setHoldings] = useState([]);
   const [members, setMembers] = useState([]);
   const [simulatedRole, setSimulatedRoleRaw] = useState(null);
+
+  const setScope = useCallback((next) => { setScopeRaw(next); writeScope(next); }, []);
+
+  // Empresas dentro da visão atual. Na visão da holding, a mais antiga é a principal: é dela a configuração e é nela que
+  // entram as fichas novas criadas sem empresa escolhida.
+  const scopeClinics = useMemo(() => {
+    if (!scope) return [];
+    if (scope.type === 'clinic') return clinics.filter((c) => c.id === scope.id);
+    return clinics.filter((c) => c.holding_id === scope.id).sort(byAge);
+  }, [scope, clinics]);
+  const selectedClinic = scopeClinics[0] || null;
+  const scopeIds = useMemo(() => scopeClinics.map((c) => c.id), [scopeClinics]);
+  const isHoldingView = scope?.type === 'holding' && scopeClinics.length > 1;
 
   const setSimulatedRole = (role) => {
     setSimulatedRoleRaw(role);
@@ -29,7 +49,6 @@ export const ClinicProvider = ({ children }) => {
       loadClinicData();
     } else {
       setClinics([]);
-      setSelectedClinic(null);
       setHoldings([]);
       setSimulatedRole(null);
       setLoading(false);
@@ -129,15 +148,10 @@ export const ClinicProvider = ({ children }) => {
       if (user.role === 'master') {
         const allHoldings = await base44.entities.Holding.list();
         setHoldings(allHoldings);
-        const allOrgs = [];
-        for (const h of allHoldings) {
-          try {
-            const orgs = await base44.entities.Organization.filter({ holding_id: h.id });
-            allOrgs.push(...orgs);
-          } catch (e) {}
-        }
+        const ids = new Set(allHoldings.map((h) => h.id));
+        const allOrgs = (await base44.entities.Organization.list('name', 1000)).filter((o) => ids.has(o.holding_id));
         setClinics(allOrgs);
-        setSelectedClinic(prev => (prev && allOrgs.find(o => o.id === prev.id)) || null); // usa o registro novo: configurações salvas aparecem na hora
+        setScopeRaw((prev) => (prev && (prev.type === 'holding' ? allOrgs.some((o) => o.holding_id === prev.id) : allOrgs.some((o) => o.id === prev.id)) ? prev : null));
         setLoading(false);
         return;
       }
@@ -188,9 +202,13 @@ export const ClinicProvider = ({ children }) => {
       // Load organizations (clinics) from the holding, filtered by membership
       if (holdingId) {
         const allOrgs = await base44.entities.Organization.filter({ holding_id: holdingId });
-        const userOrgs = allOrgs.filter(o => clinicIds.includes(o.id));
+        // administrador da holding acompanha todas as empresas dela; os demais, só as do próprio vínculo
+        const userOrgs = user.role === 'admin' ? allOrgs : allOrgs.filter(o => clinicIds.includes(o.id));
         setClinics(userOrgs);
-        setSelectedClinic(prev => (prev && userOrgs.find(o => o.id === prev.id)) || userOrgs[0] || null); // usa o registro novo: configurações salvas aparecem na hora
+        setScopeRaw((prev) => {
+          if (prev?.type === 'clinic' && userOrgs.some((o) => o.id === prev.id)) return prev;
+          return userOrgs.length ? { type: 'holding', id: holdingId } : null;
+        });
         // Non-master users never load the full holdings list (that's master-only, above) — but
         // the sidebar still needs this one holding's own record for its name and customization.
         try {
@@ -201,7 +219,6 @@ export const ClinicProvider = ({ children }) => {
         }
       } else {
         setClinics([]);
-        setSelectedClinic(null);
       }
     } catch (error) {
       console.error('Error loading clinic data:', error);
@@ -211,21 +228,23 @@ export const ClinicProvider = ({ children }) => {
   };
 
   const selectClinic = (clinicOrId) => {
-    const clinic = typeof clinicOrId === 'string'
-      ? clinics.find(c => c.id === clinicOrId)
-      : clinicOrId;
-    if (clinic) {
-      setSelectedClinic(clinic);
-      setSimulatedRole(null);
-    }
-  };
-
-  const clearClinicSelection = () => {
-    setSelectedClinic(null);
+    const id = typeof clinicOrId === 'string' ? clinicOrId : clinicOrId?.id;
+    if (!id) return;
+    setScope({ type: 'clinic', id });
     setSimulatedRole(null);
   };
 
-  const clinicRole = user?.role === 'master'
+  const selectHolding = (id) => {
+    setScope({ type: 'holding', id });
+    setSimulatedRole(null);
+  };
+
+  const clearClinicSelection = () => {
+    setScope(null);
+    setSimulatedRole(null);
+  };
+
+  const clinicRole = user?.role === 'master' || (user?.role === 'admin' && selectedClinic)
     ? 'admin'
     : (members.find(m => m.organization_id === selectedClinic?.id)?.role || null);
 
@@ -236,6 +255,13 @@ export const ClinicProvider = ({ children }) => {
       selectedClinicId: selectedClinic?.id,
       holdingId: selectedClinic?.holding_id || user?.holding_id || user?.data?.holding_id,
       selectClinic,
+      selectHolding,
+      scope,
+      scopeIds,
+      scopeClinics,
+      isHoldingView,
+      scopeName: isHoldingView ? (holdings.find((h) => h.id === scope.id)?.name || 'Todas as empresas') : selectedClinic?.name || '',
+      clinicName: (id) => clinics.find((c) => c.id === id)?.name || '',
       clearClinicSelection,
       loading,
       holdings,

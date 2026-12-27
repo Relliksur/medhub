@@ -290,3 +290,16 @@ test("papel de serviço ignora RLS e permite importar preservando ids e datas", 
   const forged = await svc.create(actors[ID.userA], "Contact", { id: "meuId", name: "F", clinic_id: ID.A }, { preserve: true });
   assert.notEqual(forged.id, "meuId");
 });
+
+test("vínculo de administrador vale para a holding inteira, e só quem administra consegue concedê-lo", async () => {
+  const { db, svc, actors } = await setup();
+  await db.prepare(`UPDATE "ClinicMember" SET role = 'user' WHERE user_id = ?`).bind(ID.userA).run();
+  assert.equal((await loadRlsUser(db, ID.userA))!.role, "user");
+  const mine = await db.prepare(`SELECT id FROM "ClinicMember" WHERE user_id = ?`).bind(ID.userA).first<{ id: string }>();
+  // a própria pessoa não consegue se promover
+  assert.equal(await status(svc.update({ user: (await loadRlsUser(db, ID.userA))! } as never, "ClinicMember", mine!.id, { role: "admin" })), 403);
+  await svc.update(actors[ID.master], "ClinicMember", mine!.id, { role: "admin" });
+  assert.equal((await loadRlsUser(db, ID.userA))!.role, "admin");
+  await svc.update(actors[ID.master], "ClinicMember", mine!.id, { role: "user" });
+  assert.equal((await loadRlsUser(db, ID.userA))!.role, "user");
+});

@@ -11,6 +11,7 @@ import path from "node:path";
 import { hashPassword, hmacHex } from "../src/crypto.ts";
 import { SecretBox } from "../src/meta/secrets.ts";
 import { ownerBootstrap } from "../src/bootstrap.ts";
+import { demoProspect } from "./demo-prospect.mjs";
 
 // DEMO_EMPTY=1: sistema VAZIO só com o dono (como será em produção), cadastro público fechado.
 const EMPTY = process.env.DEMO_EMPTY === "1";
@@ -55,10 +56,12 @@ const sql = owner ? owner.sql.join("\n") : [
   ...["uMaster", "uAdmin", "uUser"].map((u) => `INSERT INTO auth_credential (user_id, password_hash, created_at, updated_at) VALUES ('${u}', '${hash}', 1, 1);`),
   ins("ClinicMember", { id: "M1", email: "admin@demo.test", user_id: "uAdmin", holding_id: "H1", organization_id: "C1", role: "admin", status: "active" }),
   ins("ClinicMember", { id: "M2", email: "admin@demo.test", user_id: "uAdmin", holding_id: "H1", organization_id: "C2", role: "admin", status: "active" }),
-  ins("ClinicMember", { id: "M3", email: "usuario@demo.test", user_id: "uUser", holding_id: "H1", organization_id: "C1", role: "user", status: "active" }),
+  ins("ClinicMember", { id: "M3", email: "usuario@demo.test", user_id: "uUser", holding_id: "H1", organization_id: "C1", role: "user", custom_role_id: "R1", status: "active" }),
+  ins("Role", { id: "R1", clinic_id: "C1", name: "Comercial", is_custom: 1, permissions: JSON.stringify(Object.fromEntries(["Dashboard", "Prospecção", "Agenda", "CRM", "Pacientes"].map((m) => [m, { view: true, create: true, edit: true }]))) }),
   ins("MetaApp", { id: "APP1", clinic_id: "C1", app_id: "123456789012345", app_name: "App Demo", verify_token: "vt_demo", public_key: "pk_demo", status: "connected" }),
   ins("ChannelSecret", { id: "S1", clinic_id: "C1", owner_type: "app", owner_id: "APP1", kind: "app_secret", value: sealed }),
   ins("MessagingChannel", { id: "CH1", clinic_id: "C1", meta_app_id: "APP1", type: "whatsapp", name: "WhatsApp da clínica", external_id: "PN1", waba_id: "WABA1", display_phone: "+55 11 4004-1234", status: "connected", label: "Recepção" }),
+  ...demoProspect(ins),
 ].join("\n");
 const sqlFile = path.join(os.tmpdir(), `medhub-demo-${Date.now()}.sql`);
 fs.writeFileSync(sqlFile, sql);

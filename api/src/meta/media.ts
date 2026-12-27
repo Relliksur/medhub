@@ -32,8 +32,9 @@ export class MediaUnavailable extends Error {}
 export function mediaIntegration(store: MediaStore | null, appUrl: string, secret: string) {
   return {
     Core: {
+      available: !!store,
       async UploadPrivateFile({ file }: { file: Blob & { name?: string } }): Promise<{ file_uri: string }> {
-        if (!store) throw new MediaUnavailable("O armazenamento de arquivos ainda não foi configurado.");
+        if (!store) throw new MediaUnavailable("O armazenamento de arquivos ainda não foi ativado neste sistema. Por enquanto, só mensagens de texto.");
         const key = `media/${randomToken(18)}`;
         await store.put(key, await file.arrayBuffer(), file.type || "application/octet-stream");
         return { file_uri: key };

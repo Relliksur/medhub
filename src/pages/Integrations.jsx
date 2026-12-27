@@ -18,10 +18,10 @@ const methodLabel = {
 
 function StatusBadge({ integ }) {
   let label = "Ativa";
-  let cls = "bg-emerald-50 text-emerald-700";
+  let cls = "bg-success/10 text-success";
   if (integ.status === "paused") { label = "Pausada"; cls = "bg-muted text-muted-foreground"; }
-  else if (integ.last_sync_status === "error") { label = "Com erro"; cls = "bg-rose-50 text-rose-700"; }
-  else if (integ.last_sync_status === "private" && integ.method !== "push") { label = "Planilha fechada"; cls = "bg-amber-50 text-amber-700"; }
+  else if (integ.last_sync_status === "error") { label = "Com erro"; cls = "bg-destructive/10 text-destructive"; }
+  else if (integ.last_sync_status === "private" && integ.method !== "push") { label = "Planilha fechada"; cls = "bg-warning/10 text-warning"; }
   return <span className={cn("text-[11px] font-semibold px-2 py-0.5 rounded-full", cls)}>{label}</span>;
 }
 
@@ -97,9 +97,9 @@ export default function Integrations() {
   }
 
   return (
-    <div className="p-6 space-y-6 max-w-[1000px] mx-auto">
+    <div className="page space-y-6">
       <div>
-        <h1 className="text-2xl font-heading font-bold flex items-center gap-2"><Plug className="w-6 h-6 text-primary" />Integrações</h1>
+        <h1 className="text-2xl font-semibold flex items-center gap-2"><Plug className="w-6 h-6 text-primary" />Integrações</h1>
         <p className="text-muted-foreground text-sm">Conecte os canais de atendimento e as planilhas que alimentam o CRM de {selectedClinic?.name}.</p>
       </div>
 
@@ -147,7 +147,7 @@ export default function Integrations() {
               <div className="flex items-start justify-between gap-3 flex-wrap">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <FileSpreadsheet className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <FileSpreadsheet className="w-4 h-4 text-success shrink-0" />
                     <p className="font-semibold">{integ.name}</p>
                     <StatusBadge integ={integ} />
                   </div>
@@ -165,7 +165,7 @@ export default function Integrations() {
                   <Button size="sm" variant="ghost" title={integ.status === "active" ? "Pausar" : "Reativar"} onClick={() => togglePause(integ)}>
                     {integ.status === "active" ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
                   </Button>
-                  <Button size="sm" variant="ghost" title="Excluir" onClick={() => remove(integ)}><Trash2 className="w-3.5 h-3.5 text-rose-600" /></Button>
+                  <Button size="sm" variant="ghost" title="Excluir" onClick={() => remove(integ)}><Trash2 className="w-3.5 h-3.5 text-destructive" /></Button>
                 </div>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
@@ -186,7 +186,7 @@ export default function Integrations() {
               </div>
               <p className="text-xs text-muted-foreground">
                 Última sincronização: {integ.last_sync_at ? new Date(integ.last_sync_at).toLocaleString("pt-BR") : "ainda não sincronizou"}
-                {integ.last_error ? <span className="text-rose-600"> · {integ.last_error}</span> : null}
+                {integ.last_error ? <span className="text-destructive"> · {integ.last_error}</span> : null}
               </p>
             </div>
           ))}

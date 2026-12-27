@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { base44 } from "@/api/base44Client";
 import { RUN_STATUS, autoCall } from "@/lib/automations";
 
-const OUTCOME = { ok: "text-emerald-700", skip: "text-slate-500", retry: "text-amber-700", fail: "text-rose-700" };
+const OUTCOME = { ok: "text-success", skip: "text-muted-foreground", retry: "text-warning", fail: "text-destructive" };
 const fmt = (iso) => (iso ? new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—");
 
 export default function RunsPanel({ clinicId, automations, canEdit }) {
@@ -48,7 +48,7 @@ export default function RunsPanel({ clinicId, automations, canEdit }) {
     <div className="space-y-4">
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {[["Execuções hoje", stats.today], ["Mensagens enviadas hoje", stats.sent], ["Aguardando a vez", stats.waiting], ["Falhas hoje", stats.failed, stats.failed > 0]].map(([l, v, bad]) => (
-          <div key={l} className="p-4 rounded-xl border border-border bg-card"><p className="text-xs text-muted-foreground">{l}</p><p className={cn("text-2xl font-bold mt-1", bad && "text-rose-600")}>{v}</p></div>
+          <div key={l} className="p-4 rounded-xl border border-border bg-card"><p className="text-xs text-muted-foreground">{l}</p><p className={cn("text-2xl font-bold mt-1", bad && "text-destructive")}>{v}</p></div>
         ))}
       </div>
 
@@ -82,11 +82,11 @@ export default function RunsPanel({ clinicId, automations, canEdit }) {
                 {isOpen && (
                   <div className="px-4 pb-4 pl-11 space-y-1.5">
                     {(r.log || []).map((l, i) => <p key={i} className={cn("text-xs", OUTCOME[l.outcome])}><span className="text-muted-foreground">{fmt(l.at)} · passo {l.step}</span> — {l.message}</p>)}
-                    {r.error && <p className="text-xs text-rose-700">Erro: {r.error}</p>}
+                    {r.error && <p className="text-xs text-destructive">Erro: {r.error}</p>}
                     <div className="flex gap-2 pt-1">
                       {r.contact_id && <Link to={`/crm?lead=${r.contact_id}`} className="text-xs text-primary hover:underline">Abrir lead</Link>}
                       {canEdit && ["waiting", "running"].includes(r.status) && (
-                        <button onClick={() => cancel(r)} disabled={busy === r.id} className="text-xs text-rose-600 hover:underline inline-flex items-center gap-1"><XCircle className="w-3 h-3" />Cancelar execução</button>
+                        <button onClick={() => cancel(r)} disabled={busy === r.id} className="text-xs text-destructive hover:underline inline-flex items-center gap-1"><XCircle className="w-3 h-3" />Cancelar execução</button>
                       )}
                     </div>
                   </div>

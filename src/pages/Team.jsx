@@ -9,10 +9,9 @@ import { useClinic } from "@/lib/ClinicContext";
 import { useAuth } from "@/lib/AuthContext";
 import { base44 } from "@/api/base44Client";
 import { cn } from "@/lib/utils";
-import { permissionsStore } from "@/lib/permissions";
+import { allModules as modules, permissionsStore } from "@/lib/permissions";
 import { toast } from "@/components/ui/use-toast";
 
-const modules = ["Dashboard", "Pacientes", "Prontuário", "Agenda", "CRM", "Comunicação", "Marketing", "Financeiro", "Equipe", "Configurações", "Agentes IA", "Automações"];
 
 const crmExtras = ["create_pipeline", "create_stage", "add_lead"];
 
@@ -33,7 +32,7 @@ export default function Team() {
   const [members, setMembers] = useState([]);
   const [roles, setRoles] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [tab, setTab] = useState("groups");
+  const [tab, setTab] = useState("members");
   const [roleModalOpen, setRoleModalOpen] = useState(false);
   const [editRole, setEditRole] = useState(null);
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -137,11 +136,12 @@ export default function Team() {
   };
 
   const getRoleName = (member) => {
+    if (member.role === "admin") return "Administrador da holding";
     if (member.custom_role_id) {
       const r = roles.find(r => r.id === member.custom_role_id);
       return r?.name || "Personalizada";
     }
-    return member.role === "admin" ? "Admin" : "Usuário";
+    return "Sem função definida";
   };
 
   const handleSaveRole = async (roleData) => {
@@ -186,6 +186,9 @@ export default function Team() {
     }
   };
 
+  // "admin" não é uma função da empresa: é administrar a holding inteira (o servidor confere quem pode conceder)
+  const accessOf = (v) => (v === "admin" ? { role: "admin", custom_role_id: null } : { role: "user", custom_role_id: v || null });
+
   const handleInvite = async () => {
     // Trim + lowercase so this always matches the e-mail the person actually logs in
     // with — a mismatched case here is exactly why a ClinicMember row can never get
@@ -198,8 +201,7 @@ export default function Team() {
         email,
         holding_id: holdingId,
         organization_id: selectedClinicId,
-        role: "user",
-        custom_role_id: invite.custom_role_id || null,
+        ...accessOf(invite.custom_role_id),
         status: "invited",
       });
       await base44.users.inviteUser(email, "user");
@@ -216,8 +218,8 @@ export default function Team() {
 
   const handleResendInvite = async (member) => {
     try {
-      await base44.users.inviteUser(member.email, member.role === "admin" ? "admin" : "user");
-      toast({ title: "Convite reenviado", description: `Um novo convite foi enviado para ${member.email}.` });
+      const res = await base44.users.inviteUser(member.email, "user");
+      toast(res?.already_active ? { title: "Esta pessoa já tem acesso", description: "Ela entra com a senha que criou. Se esqueceu, use “Esqueci a senha” na tela de entrada." } : { title: "Convite enviado", description: `${member.email} recebe um link para criar a senha.` });
     } catch (error) {
       console.error("Failed to resend invite:", error);
       toast({ title: "Erro", description: error.message || "Não foi possível reenviar o convite.", variant: "destructive" });
@@ -238,8 +240,7 @@ export default function Team() {
 
   const handleChangeMemberRole = async (member, customRoleId) => {
     try {
-      const updates = { custom_role_id: customRoleId || null };
-      if (!customRoleId) updates.role = "user";
+      const updates = accessOf(customRoleId);
       await base44.entities.ClinicMember.update(member.id, updates);
       setMembers(prev => prev.map(m => m.id === member.id ? { ...m, ...updates } : m));
       toast({ title: "Função atualizada" });
@@ -269,32 +270,32 @@ export default function Team() {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-full">
-        <div className="w-8 h-8 border-4 border-slate-200 border-t-slate-800 rounded-full animate-spin"></div>
+        <div className="w-8 h-8 border-4 border-border border-t-border rounded-full animate-spin"></div>
       </div>
     );
   }
 
   return (
-    <div className="p-6 space-y-6 max-w-[1400px] mx-auto">
+    <div className="page space-y-6">
       <div>
-        <h1 className="text-2xl font-heading font-bold">Equipe</h1>
-        <p className="text-muted-foreground text-sm">Gerencie funções, permissões e membros da equipe</p>
+        <h1 className="text-2xl font-semibold">Equipe</h1>
+        <p className="text-muted-foreground text-sm">Quem entra no sistema e o que cada pessoa pode fazer.</p>
       </div>
 
       <div className="flex gap-1 p-1 rounded-lg bg-muted w-fit">
         <button onClick={() => setTab("groups")} className={cn("px-4 py-1.5 rounded-md text-sm font-medium transition-colors", tab === "groups" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground")}>
-          Grupos & Permissões
+          Funções
         </button>
         <button onClick={() => setTab("members")} className={cn("px-4 py-1.5 rounded-md text-sm font-medium transition-colors", tab === "members" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground")}>
-          Equipe ({members.length})
+          Pessoas ({members.length})
         </button>
       </div>
 
       {tab === "groups" && (
         <div className="space-y-4">
           <div className="flex justify-between items-center">
-            <p className="text-sm text-muted-foreground">Funções nativas e customizadas. Customizadas nascem sem acesso (deny-by-default).</p>
-            <Button size="sm" onClick={() => { setEditRole(null); setRoleModalOpen(true); }}><Plus className="w-4 h-4 mr-1" />Nova Função</Button>
+            <p className="text-sm text-muted-foreground">Cada função diz o que a pessoa pode ver e fazer nesta empresa.</p>
+            <Button size="sm" onClick={() => { setEditRole(null); setRoleModalOpen(true); }}><Plus className="w-4 h-4 mr-1" />Nova função</Button>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -307,7 +308,7 @@ export default function Team() {
                     </div>
                     <div>
                       <p className="text-sm font-semibold">{role.name}</p>
-                      <p className="text-xs text-muted-foreground">{members.filter(m => m.custom_role_id === role.id).length} membro(s)</p>
+                      <p className="text-xs text-muted-foreground">{members.filter(m => m.custom_role_id === role.id).length} {members.filter(m => m.custom_role_id === role.id).length === 1 ? "pessoa" : "pessoas"}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-1">
@@ -344,7 +345,7 @@ export default function Team() {
                     {roles.map(r => (
                       <td key={r.id} className="text-center px-3 py-3">
                         {r.permissions?.[mod]?.view ? (
-                          <Check className="w-4 h-4 text-emerald-500 mx-auto" />
+                          <Check className="w-4 h-4 text-success mx-auto" />
                         ) : (
                           <X className="w-4 h-4 text-muted-foreground/30 mx-auto" />
                         )}
@@ -361,8 +362,8 @@ export default function Team() {
       {tab === "members" && (
         <div className="space-y-4">
           <div className="flex justify-between items-center">
-            <p className="text-sm text-muted-foreground">{members.length} membros na equipe</p>
-            <Button size="sm" onClick={() => setInviteOpen(true)}><UserPlus className="w-4 h-4 mr-1" />Convidar Membro</Button>
+            <p className="text-sm text-muted-foreground">{members.length} {members.length === 1 ? "pessoa" : "pessoas"} nesta empresa</p>
+            <Button size="sm" onClick={() => setInviteOpen(true)}><UserPlus className="w-4 h-4 mr-1" />Convidar pessoa</Button>
           </div>
 
           {selectedUsers.length > 0 && (
@@ -384,7 +385,7 @@ export default function Team() {
               </div>
               <p className="text-sm font-medium mb-1">Nenhum membro na equipe</p>
               <p className="text-xs text-muted-foreground mb-4">Convide membros para colaborar nesta clínica.</p>
-              <Button size="sm" onClick={() => setInviteOpen(true)}><UserPlus className="w-4 h-4 mr-1" />Convidar Membro</Button>
+              <Button size="sm" onClick={() => setInviteOpen(true)}><UserPlus className="w-4 h-4 mr-1" />Convidar pessoa</Button>
             </div>
           ) : (
             <div className="rounded-xl border border-border bg-card overflow-hidden overflow-x-auto">
@@ -422,7 +423,7 @@ export default function Team() {
                       </td>
                       <td className="px-4 py-3 text-sm">{getRoleName(m)}</td>
                       <td className="px-4 py-3">
-                        <span className={cn("text-xs font-semibold px-2 py-1 rounded-full", m.status === "active" ? "bg-emerald-50 text-emerald-600" : "bg-amber-50 text-amber-600")}>
+                        <span className={cn("text-xs font-semibold px-2 py-1 rounded-full", m.status === "active" ? "bg-success/10 text-success" : "bg-warning/10 text-warning")}>
                           {m.status === "active" ? "Ativo" : "Convidado"}
                         </span>
                       </td>
@@ -434,9 +435,8 @@ export default function Team() {
                             </button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
-                            <DropdownMenuItem>Ver perfil</DropdownMenuItem>
-                            {isAdmin && m.status === "invited" && (
-                              <DropdownMenuItem onClick={() => handleResendInvite(m)}>Reenviar convite</DropdownMenuItem>
+                            {isAdmin && (
+                              <DropdownMenuItem onClick={() => handleResendInvite(m)}>Enviar convite de acesso</DropdownMenuItem>
                             )}
                             {canChangeMemberRole(m) && (
                               <DropdownMenuItem onClick={() => setRoleChangeTarget(m)}>
@@ -465,7 +465,7 @@ export default function Team() {
       <Dialog open={inviteOpen} onOpenChange={setInviteOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Convidar Membro</DialogTitle>
+            <DialogTitle>Convidar pessoa</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div>
@@ -475,7 +475,8 @@ export default function Team() {
             <div>
               <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Função</label>
               <select value={invite.custom_role_id} onChange={e => setInvite({ ...invite, custom_role_id: e.target.value })} className="w-full mt-1 px-3 py-2 text-sm rounded-lg border border-border bg-card focus:ring-2 focus:ring-ring outline-none">
-                <option value="">Usuário (sem função personalizada)</option>
+                <option value="">Escolher depois (entra sem acesso)</option>
+                <option value="admin">Administrador: vê todas as empresas da holding e configura tudo</option>
                 {roles.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
               </select>
             </div>
@@ -483,7 +484,7 @@ export default function Team() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setInviteOpen(false)}>Cancelar</Button>
-            <Button onClick={handleInvite} disabled={saving || !invite.email.trim()}>{saving ? "Enviando..." : "Enviar Convite"}</Button>
+            <Button onClick={handleInvite} disabled={saving || !invite.email.trim()}>{saving ? "Enviando..." : "Enviar convite"}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -514,19 +515,20 @@ export default function Team() {
             <div>
               <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Função</label>
               <select
-                value={roleChangeTarget?.custom_role_id || ""}
-                onChange={e => setRoleChangeTarget({ ...roleChangeTarget, custom_role_id: e.target.value })}
+                value={roleChangeTarget?.role === "admin" ? "admin" : roleChangeTarget?.custom_role_id || ""}
+                onChange={e => setRoleChangeTarget({ ...roleChangeTarget, ...accessOf(e.target.value) })}
                 className="w-full mt-1 px-3 py-2 text-sm rounded-lg border border-border bg-card focus:ring-2 focus:ring-ring outline-none"
               >
-                <option value="">Usuário (sem função personalizada)</option>
+                <option value="">Escolher depois (entra sem acesso)</option>
+                <option value="admin">Administrador: vê todas as empresas da holding e configura tudo</option>
                 {roles.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
               </select>
             </div>
-            <p className="text-xs text-muted-foreground">A função determina as permissões do membro nesta clínica.</p>
+            <p className="text-xs text-muted-foreground">Quem não é administrador vê só esta empresa, e só o que a função libera.</p>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setRoleChangeTarget(null)}>Cancelar</Button>
-            <Button onClick={() => { handleChangeMemberRole(roleChangeTarget, roleChangeTarget?.custom_role_id || ""); setRoleChangeTarget(null); }}>
+            <Button onClick={() => { handleChangeMemberRole(roleChangeTarget, roleChangeTarget?.role === "admin" ? "admin" : roleChangeTarget?.custom_role_id || ""); setRoleChangeTarget(null); }}>
               Salvar
             </Button>
           </DialogFooter>

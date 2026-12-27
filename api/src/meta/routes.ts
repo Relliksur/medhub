@@ -56,7 +56,7 @@ export function mountFunctions<E extends object>(app: Hono<{ Bindings: E }>, dep
     const ids: string[] = user.clinic_ids || user.data?.clinic_ids || [];
     if (user.role !== "master" && ids.length === 0) throw new HttpError(403, "forbidden", "Acesso negado");
     const m = deps.media(c);
-    if (!m.store) throw new HttpError(503, "storage_unavailable", "O armazenamento de arquivos ainda não foi configurado.");
+    if (!m.store) throw new HttpError(503, "storage_unavailable", "O armazenamento de arquivos ainda não foi ativado neste sistema. Por enquanto, envie só texto por aqui.");
     if (Number(c.req.header("content-length") ?? 0) > MAX_UPLOAD + 64 * 1024) throw new HttpError(413, "too_large", "O limite é 16 MB.");
     let file: unknown;
     try { file = (await c.req.formData()).get("file"); } catch { throw new HttpError(400, "invalid_form", "Envie o arquivo no campo \"file\"."); }

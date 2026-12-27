@@ -121,11 +121,11 @@ export default function CrmDashboardView({ stages, contacts, members, pipelineNa
       {(wonStages.length > 0 || lostStages.length > 0) && (
         <div className="grid grid-cols-3 gap-3">
           <div className="p-4 rounded-xl border border-border bg-card">
-            <div className="flex items-center gap-2 mb-1 text-emerald-600"><Trophy className="w-4 h-4" /><p className="text-xs font-semibold uppercase tracking-wider">Ganhos</p></div>
+            <div className="flex items-center gap-2 mb-1 text-success"><Trophy className="w-4 h-4" /><p className="text-xs font-semibold uppercase tracking-wider">Ganhos</p></div>
             <p className="text-2xl font-bold">{wonCount}</p>
           </div>
           <div className="p-4 rounded-xl border border-border bg-card">
-            <div className="flex items-center gap-2 mb-1 text-rose-600"><XCircle className="w-4 h-4" /><p className="text-xs font-semibold uppercase tracking-wider">Perdidos</p></div>
+            <div className="flex items-center gap-2 mb-1 text-destructive"><XCircle className="w-4 h-4" /><p className="text-xs font-semibold uppercase tracking-wider">Perdidos</p></div>
             <p className="text-2xl font-bold">{lostCount}</p>
           </div>
           <div className="p-4 rounded-xl border border-border bg-card">
@@ -164,7 +164,7 @@ export default function CrmDashboardView({ stages, contacts, members, pipelineNa
               <React.Fragment key={stage.id}>
                 {i > 0 && (
                   <div className="flex flex-col items-center justify-center text-xs text-muted-foreground shrink-0 px-1 min-w-[44px]">
-                    <span className={pct !== null && pct < 50 ? "text-rose-600 font-semibold" : "font-semibold"}>{pct !== null ? `${pct}%` : "—"}</span>
+                    <span className={pct !== null && pct < 50 ? "text-destructive font-semibold" : "font-semibold"}>{pct !== null ? `${pct}%` : "—"}</span>
                     <span>→</span>
                   </div>
                 )}

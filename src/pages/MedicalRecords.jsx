@@ -116,10 +116,10 @@ export default function MedicalRecords() {
   }
 
   return (
-    <div className="p-6 space-y-6 max-w-[1400px] mx-auto">
+    <div className="page space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div>
-          <h1 className="text-2xl font-heading font-bold">Prontuário</h1>
+          <h1 className="text-2xl font-semibold">Prontuário</h1>
           <p className="text-muted-foreground text-sm">Histórico médico e evolução dos pacientes</p>
         </div>
         <Button onClick={() => setNewOpen(true)}><Plus className="w-4 h-4 mr-1" />Novo Registro</Button>

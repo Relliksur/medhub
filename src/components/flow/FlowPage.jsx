@@ -18,10 +18,8 @@ import FlowBoard from '@/components/flow/FlowBoard';
 import StageDialogs from '@/components/flow/StageDialogs';
 import { FlowList, FlowMetrics, FlowToday } from '@/components/flow/FlowViews';
 import MenteeSheet from '@/components/flow/MenteeSheet';
-import { personTabs } from '@/components/flow/PersonTabs';
-import LeadSheet from '@/components/prospect/LeadSheet';
 
-const sel = 'h-9 w-full rounded-md border border-input bg-background px-2 text-sm';
+const sel = 'native-select';
 const VIEWS = [['kanban', 'Quadro', KanbanSquare], ['lista', 'Lista', List], ['hoje', 'Hoje', Sun], ['metricas', 'Métricas', BarChart3]];
 
 function Locked({ M }) {
@@ -29,7 +27,7 @@ function Locked({ M }) {
   return (
     <div className="mx-auto flex max-w-md flex-col items-center gap-3 px-6 py-20 text-center">
       <span className="grid h-12 w-12 place-items-center rounded-xl bg-primary/10 text-primary"><Icon className="h-6 w-6" /></span>
-      <h1 className="font-heading text-xl font-bold">{M.name} não está no plano desta empresa</h1>
+      <h1 className="font-heading text-xl font-semibold">{M.name} não está no plano desta empresa</h1>
       <p className="text-sm text-muted-foreground">{M.desc}</p>
       <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><Lock className="h-3.5 w-3.5" />Quem administra liga o módulo em Configurações › Módulos e etapas.</p>
     </div>
@@ -85,7 +83,7 @@ function NewItemDialog({ module, M, col, open, onClose }) {
 }
 
 export default function FlowPage({ module }) {
-  const { clinicId, lic, mods, cfg, conf, leads, mentees, loading, error, reload, plan, move, canManage, menteeHandles } = useFlow();
+  const { clinicId, lic, mods, cfg, leads, mentees, loading, error, reload, plan, move, canManage, openLead } = useFlow();
   const M = mods[module];
   const Icon = FLOW_ICONS[M.icon];
   const navigate = useNavigate();
@@ -93,7 +91,8 @@ export default function FlowPage({ module }) {
   const [params, setParams] = useSearchParams();
   const view = VIEWS.some((v) => v[0] === params.get('v')) ? params.get('v') : 'kanban';
   const [f, setF] = useState(EMPTY_FILTERS);
-  const [open, setOpen] = useState(null);
+  const [open, setOpen] = useState(null); // cliente antigo (ficha própria); as demais abrem na ficha geral
+  const openItem = (it) => (it.kind === 'mentee' ? setOpen(it) : openLead(it.raw));
   const [confirm, setConfirm] = useState(null); // { item, col, to }
   const [creating, setCreating] = useState(null); // { col }
   const [stage, setStage] = useState(null); // { mode, col }
@@ -107,7 +106,6 @@ export default function FlowPage({ module }) {
   const owners = useMemo(() => [...new Set(all.map((i) => i.owner).filter(Boolean))].sort(), [all]);
   const scores = useMemo(() => [...new Set(all.map((i) => i.score).filter(Boolean))].sort(), [all]);
   const sideCount = all.filter((i) => M.byCol[i.col]?.kind === 'side').length;
-  const tabs = useMemo(() => personTabs({ lic, mods }), [lic, mods]);
 
   if (!clinicId) return <div className="p-8 text-center text-muted-foreground">Selecione uma empresa (menu superior) para abrir {M.name}.</div>;
   if (!lic[module]) return <Locked M={M} />;
@@ -139,9 +137,9 @@ export default function FlowPage({ module }) {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <header className="flex flex-wrap items-start justify-between gap-3 px-4 pb-3 pt-5 md:px-6">
+      <header className="flex flex-wrap items-start justify-between gap-3 px-4 pb-4 pt-6 md:px-8">
         <div className="min-w-0">
-          <h1 className="flex items-center gap-2 font-heading text-2xl font-bold"><Icon className="h-6 w-6 text-primary" />{M.name}</h1>
+          <h1 className="flex items-center gap-2 font-heading text-2xl font-semibold"><Icon className="h-6 w-6 text-primary" />{M.name}</h1>
           <p className="text-sm text-muted-foreground max-md:hidden">{M.tag}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -163,7 +161,7 @@ export default function FlowPage({ module }) {
         </div>
       </header>
 
-      <div className="flex flex-wrap items-center gap-2 px-4 pb-3 md:px-6">
+      <div className="flex flex-wrap items-center gap-2 px-4 pb-4 md:px-8">
         <div className="relative min-w-[10rem] flex-1 sm:max-w-xs">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input className="h-9 pl-8" type="search" placeholder="Buscar" value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} aria-label="Buscar" />
@@ -193,16 +191,14 @@ export default function FlowPage({ module }) {
         </div>
       </div>
 
-      {error && <p className="mx-4 mb-2 rounded-md bg-destructive/10 p-3 text-sm text-destructive md:mx-6">{error}</p>}
+      {error && <p className="mx-4 mb-2 rounded-md bg-destructive/10 p-3 text-sm text-destructive md:mx-8">{error}</p>}
       {loading ? <div className="grid flex-1 place-items-center"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
-        : view === 'kanban' ? <FlowBoard module={module} M={M} items={items} lic={lic} showSide={f.side} canManage={canManage} onOpen={setOpen} onMove={onMove} onAdd={(col) => setCreating({ col })} onStage={(mode, col) => setStage({ mode, col })} />
-        : view === 'lista' ? <FlowList module={module} M={M} items={items} onOpen={setOpen} />
-        : view === 'hoje' ? <FlowToday module={module} M={M} items={items} onOpen={setOpen} />
+        : view === 'kanban' ? <FlowBoard module={module} M={M} items={items} lic={lic} showSide={f.side} canManage={canManage} onOpen={openItem} onMove={onMove} onAdd={(col) => setCreating({ col })} onStage={(mode, col) => setStage({ mode, col })} />
+        : view === 'lista' ? <FlowList module={module} M={M} items={items} onOpen={openItem} />
+        : view === 'hoje' ? <FlowToday module={module} M={M} items={items} onOpen={openItem} />
         : <FlowMetrics module={module} M={M} items={items} />}
 
-      {open && (open.kind === 'mentee'
-        ? <MenteeSheet mentee={open.raw} onClose={() => setOpen(null)} onChanged={reload} />
-        : <LeadSheet lead={open.raw} menteeHandles={menteeHandles} onClose={() => setOpen(null)} onChanged={reload} cfg={cfg} templates={conf.templates} tabs={tabs} statusLabel={`${M.name} · ${M.byCol[open.col]?.nome}`} initialTab={module === 'pos' ? 'pos' : module === 'vendas' ? 'vendas' : module === 'atendimento' ? 'atendimento' : 'social'} />)}
+      {open && <MenteeSheet mentee={open.raw} onClose={() => setOpen(null)} onChanged={reload} />}
 
       <Dialog open={!!confirm} onOpenChange={(o) => !o && !busy && setConfirm(null)}>
         <DialogContent>

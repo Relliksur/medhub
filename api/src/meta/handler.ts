@@ -26,6 +26,8 @@ core.hooks.onTemplateStatus = async (b, app, value) => { await templates.applyTe
 
 const BAD_SIGNATURE_MSG = 'A Meta enviou uma mensagem com assinatura inválida. Confira se o App Secret salvo é o do app (Configurações do app → Básico) e salve de novo.';
 
+const BAD_IG_SIGNATURE_MSG = 'O Instagram enviou uma mensagem com assinatura inválida. Informe também a chave secreta do app do Instagram (Integrações → Chaves do app).';
+
 const json = (data: unknown, status = 200) => Response.json(data, { status });
 const fail = (error: string, message: string, status = 200) => json({ ok: false, error, message }, status);
 
@@ -43,21 +45,26 @@ async function handleWebhookPost(b: any, url: URL, raw: string, signature: strin
   const key = url.searchParams.get('k') || '';
   const app = key ? (await b.entities.MetaApp.filter({ public_key: key }))[0] : null;
   if (!app) return new Response('Forbidden', { status: 403 });
-  const secret = await core.getAppSecretForVerify(b, app);
-  if (!secret || !(await verifySignature(secret, raw, signature))) {
+  const isIg = /"object"\s*:\s*"instagram"/.test(raw); // corpo ainda não confiável: só escolhe o texto do aviso
+  const badMsg = isIg ? BAD_IG_SIGNATURE_MSG : BAD_SIGNATURE_MSG;
+  let valid = false;
+  for (const secret of await core.getVerifySecrets(b, app)) valid = (await verifySignature(secret, raw, signature)) || valid;
+  if (!valid) {
     console.error('meta webhook: assinatura inválida');
     // deixa o motivo visível em Integrações (App Secret trocado ou digitado errado é a causa mais comum)
-    if (app.last_error !== BAD_SIGNATURE_MSG) await b.entities.MetaApp.update(app.id, { last_error: BAD_SIGNATURE_MSG });
+    if (app.last_error !== badMsg) await b.entities.MetaApp.update(app.id, { last_error: badMsg });
     return new Response('Forbidden', { status: 403 });
   }
   let payload: unknown;
   try { payload = JSON.parse(raw); } catch (_e) { return new Response('Bad Request', { status: 400 }); }
   const result = await core.processWebhook(b, app, payload);
   const last = app.last_webhook_at ? new Date(app.last_webhook_at).getTime() : 0;
-  if (Date.now() - last > 60_000 || app.last_error === BAD_SIGNATURE_MSG) {
+  // um webhook válido do WhatsApp não prova que o do Instagram está certo
+  const fixed = app.last_error === BAD_SIGNATURE_MSG || (isIg && app.last_error === BAD_IG_SIGNATURE_MSG);
+  if (Date.now() - last > 60_000 || fixed) {
     await b.entities.MetaApp.update(app.id, {
       last_webhook_at: new Date().toISOString(),
-      ...(app.last_error === BAD_SIGNATURE_MSG ? { last_error: '' } : {}),
+      ...(fixed ? { last_error: '' } : {}),
     });
   }
   return json({ ok: true, ...result });
@@ -130,6 +137,12 @@ export async function handleMeta(req: Request, base44: ServiceCtx): Promise<Resp
 
     const clinicId = String(body.clinic_id || '');
 
+    // ----- o que a tela de Atendimento precisa saber da conexão (sem dados de configuração) -----
+    if (action === 'inbox_config') {
+      if (!clinicId || !(await canUseInbox(b, user, clinicId, 'view'))) return fail('forbidden', 'Sem acesso ao Atendimento desta empresa.', 403);
+      return json({ ok: true, human_agent: core.humanAgentOn(await core.getAppByClinic(b, clinicId)), media_storage: core.mediaStorageOn(b) });
+    }
+
     // ----- eventos do CRM (mudou de etapa, concluiu tarefa): qualquer membro da empresa -----
     if (action === 'automation_event') {
       if (!clinicId || !canAccessClinic(user, clinicId)) return fail('forbidden', 'Sem acesso a esta empresa.', 403);
@@ -174,12 +187,13 @@ export async function handleMeta(req: Request, base44: ServiceCtx): Promise<Resp
         app: core.publicApp(app, app ? await core.secretFlags(b, app) : {}),
         webhook_url: app ? webhookUrl(origin, app.public_key) : null,
         required_scopes: REQUIRED_SCOPES,
+        media_storage: core.mediaStorageOn(b),
         channels,
       });
     }
 
     if (action === 'save_app') {
-      const app = await core.saveApp(b, clinicId, { app_id: body.app_id, app_secret: body.app_secret, app_name: body.app_name });
+      const app = await core.saveApp(b, clinicId, { app_id: body.app_id, app_secret: body.app_secret, app_name: body.app_name, ig_app_secret: body.ig_app_secret });
       return json({ ok: true, app: core.publicApp(app, await core.secretFlags(b, app)), webhook_url: webhookUrl(origin, app.public_key) });
     }
 
@@ -191,7 +205,11 @@ export async function handleMeta(req: Request, base44: ServiceCtx): Promise<Resp
     if (action === 'register_webhook') {
       return json({ ok: true, results: await core.registerWebhook(b, app, webhookUrl(origin, app.public_key)) });
     }
-    if (action === 'discover') return json({ ok: true, ...(await core.discover(b, app)) });
+    if (action === 'discover') return json({ ok: true, ...(await core.discover(b, app, { waba_id: body.waba_id })) });
+    if (action === 'set_human_agent') {
+      const saved = await core.setHumanAgent(b, app, body.enabled === true);
+      return json({ ok: true, human_agent: core.humanAgentOn(saved) });
+    }
     if (action === 'connect_whatsapp') return json({ ok: true, ...(await core.connectWhatsApp(b, app, body)) });
     if (action === 'wa_registration') return json({ ok: true, phone: await core.whatsappRegistration(b, app, body) });
     if (action === 'connect_messenger') return json({ ok: true, ...(await core.connectMessenger(b, app, body)) });

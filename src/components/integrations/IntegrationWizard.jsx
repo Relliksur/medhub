@@ -140,7 +140,7 @@ export default function IntegrationWizard({ open, onClose, clinicId, clinicName,
 
         <ol className="flex items-center gap-2 text-xs flex-wrap">
           {STEPS.map((s, i) => (
-            <li key={s} className={cn("flex items-center gap-1.5 px-2.5 py-1 rounded-full border", step === i + 1 ? "border-primary bg-primary/10 text-primary font-semibold" : step > i + 1 ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-border text-muted-foreground")}>
+            <li key={s} className={cn("flex items-center gap-1.5 px-2.5 py-1 rounded-full border", step === i + 1 ? "border-primary bg-primary/10 text-primary font-semibold" : step > i + 1 ? "border-success/25 bg-success/10 text-success" : "border-border text-muted-foreground")}>
               <span>{i + 1}</span>{s}
             </li>
           ))}
@@ -175,7 +175,7 @@ export default function IntegrationWizard({ open, onClose, clinicId, clinicName,
               </div>
             </div>
             {previewError && (
-              <div className="flex gap-2 p-3 rounded-lg bg-rose-50 text-rose-700 text-sm">
+              <div className="flex gap-2 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">
                 <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
                 <span>
                   {previewError === "invalid_url" && "Esse não parece um link de planilha do Google. Copie o link completo da barra de endereço."}
@@ -185,7 +185,7 @@ export default function IntegrationWizard({ open, onClose, clinicId, clinicName,
               </div>
             )}
             {preview && (
-              <div className="flex gap-2 p-3 rounded-lg bg-emerald-50 text-emerald-700 text-sm">
+              <div className="flex gap-2 p-3 rounded-lg bg-success/10 text-success text-sm">
                 <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" />
                 <span>Planilha lida: {preview.headers.length} colunas e {preview.total} linha(s) de dados.</span>
               </div>
@@ -238,7 +238,7 @@ export default function IntegrationWizard({ open, onClose, clinicId, clinicName,
               </p>
             </div>
             {!hasContactField && (
-              <div className="flex gap-2 p-3 rounded-lg bg-amber-50 text-amber-700 text-sm">
+              <div className="flex gap-2 p-3 rounded-lg bg-warning/10 text-warning text-sm">
                 <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
                 <span>Mapeie ao menos Nome, Telefone, Instagram ou E-mail para o lead ser identificado.</span>
               </div>
@@ -279,14 +279,14 @@ export default function IntegrationWizard({ open, onClose, clinicId, clinicName,
                 ))}
               </div>
             </div>
-            {saveError && <p className="text-sm text-rose-600">{saveError}</p>}
+            {saveError && <p className="text-sm text-destructive">{saveError}</p>}
           </div>
         )}
 
         {step === 4 && saved && (
           <div className="space-y-4 py-2">
             {syncResult && (
-              <div className={cn("p-3 rounded-lg text-sm", syncResult.ok ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700")}>
+              <div className={cn("p-3 rounded-lg text-sm", syncResult.ok ? "bg-success/10 text-success" : "bg-warning/10 text-warning")}>
                 {syncResult.ok
                   ? `Primeira sincronização: ${syncResult.created} lead(s) novo(s) na Triagem${syncResult.duplicates ? `, ${syncResult.duplicates} já existiam no CRM` : ""}${syncResult.errors ? `, ${syncResult.errors} com erro` : ""}.${syncResult.remaining ? ` Ainda faltam ${syncResult.remaining} — clique em "Sincronizar agora" na lista para continuar.` : ""}`
                   : syncResult.message || "Não consegui ler a planilha agora. A conferência automática tenta de novo em 15 minutos."}
@@ -308,7 +308,7 @@ export default function IntegrationWizard({ open, onClose, clinicId, clinicName,
                   </ol>
                 </div>
                 <div className="relative">
-                  <pre className="text-[11px] leading-relaxed bg-slate-900 text-slate-100 rounded-lg p-3 overflow-auto max-h-56 whitespace-pre">{script}</pre>
+                  <pre className="text-[11px] leading-relaxed bg-primary text-muted-foreground/70 rounded-lg p-3 overflow-auto max-h-56 whitespace-pre">{script}</pre>
                   <div className="absolute top-2 right-2"><CopyButton text={script} label="Copiar código" /></div>
                 </div>
                 <p className="text-xs text-muted-foreground">

@@ -6,6 +6,10 @@ import { cn } from "@/lib/utils";
 import { base44 } from "@/api/base44Client";
 import { useClinic } from "@/lib/ClinicContext";
 import { useAuth } from "@/lib/AuthContext";
+import { useSearchParams } from "react-router-dom";
+import { useFlow } from "@/lib/FlowContext";
+import { Empty, PageHeader, Segmented } from "@/components/shell/Page";
+import AgendaTab from "@/components/prospect/AgendaTab";
 
 const views = [
   { id: "day", label: "Dia" },
@@ -17,24 +21,24 @@ const weekDayNames = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 const monthNames = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 
 const typeConfig = {
-  consultation: { label: "Consulta", color: "bg-blue-500" },
-  follow_up: { label: "Retorno", color: "bg-emerald-500" },
-  procedure: { label: "Procedimento", color: "bg-amber-500" },
-  exam: { label: "Avaliação", color: "bg-violet-500" },
-  other: { label: "Outro", color: "bg-slate-500" },
+  consultation: { label: "Consulta", color: "bg-info" },
+  follow_up: { label: "Retorno", color: "bg-success" },
+  procedure: { label: "Procedimento", color: "bg-warning" },
+  exam: { label: "Avaliação", color: "bg-info" },
+  other: { label: "Outro", color: "bg-muted-foreground" },
 };
 
 const statusConfig = {
-  scheduled: { label: "Agendada", color: "bg-blue-50 text-blue-600" },
-  confirmed: { label: "Confirmada", color: "bg-emerald-50 text-emerald-600" },
-  completed: { label: "Concluída", color: "bg-slate-50 text-slate-600" },
-  cancelled: { label: "Cancelada", color: "bg-rose-50 text-rose-600" },
-  no_show: { label: "Faltou", color: "bg-amber-50 text-amber-600" },
+  scheduled: { label: "Agendada", color: "bg-info/10 text-info" },
+  confirmed: { label: "Confirmada", color: "bg-success/10 text-success" },
+  completed: { label: "Concluída", color: "bg-muted/60 text-foreground/80" },
+  cancelled: { label: "Cancelada", color: "bg-destructive/10 text-destructive" },
+  no_show: { label: "Faltou", color: "bg-warning/10 text-warning" },
 };
 
 const toISODate = (d) => d.toISOString().split("T")[0];
 
-export default function Schedule() {
+function ClinicSchedule() {
   const { selectedClinicId } = useClinic();
   const { user } = useAuth();
   const [view, setView] = useState("day");
@@ -135,15 +139,7 @@ export default function Schedule() {
   }
 
   return (
-    <div className="p-6 space-y-6 max-w-[1400px] mx-auto">
-      <div className="flex items-center justify-between flex-wrap gap-4">
-        <div>
-          <h1 className="text-2xl font-heading font-bold">Agenda</h1>
-          <p className="text-muted-foreground text-sm">Gerencie consultas e procedimentos</p>
-        </div>
-        <Button onClick={() => setNewOpen(true)}><Plus className="w-4 h-4 mr-1" />Novo Agendamento</Button>
-      </div>
-
+    <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div className="flex items-center gap-3">
           <button onClick={() => navigate(-1)} className="p-2 rounded-lg hover:bg-muted"><ChevronLeft className="w-4 h-4" /></button>
@@ -156,6 +152,7 @@ export default function Schedule() {
             <button key={v.id} onClick={() => setView(v.id)} className={cn("px-3 py-1.5 rounded-md text-sm font-medium transition-colors", view === v.id ? "bg-card text-foreground shadow-sm" : "text-muted-foreground")}>{v.label}</button>
           ))}
         </div>
+        <Button onClick={() => setNewOpen(true)}><Plus className="w-4 h-4 mr-1" />Nova consulta</Button>
       </div>
 
       {view === "day" && (
@@ -225,7 +222,7 @@ export default function Schedule() {
                   <p className="text-xs text-muted-foreground mb-1">{start.getDate()}/{start.getMonth() + 1}</p>
                   {dayAppts.map(a => {
                     const tc = typeConfig[a.type] || typeConfig.other;
-                    return <div key={a.id} className={cn("p-1.5 rounded text-xs text-white truncate", tc.color)}>{a.start_time} {a.patient_name?.split(" ")[0]}</div>;
+                    return <div key={a.id} className={cn("p-1.5 rounded text-xs text-background truncate", tc.color)}>{a.start_time} {a.patient_name?.split(" ")[0]}</div>;
                   })}
                 </div>
               );
@@ -309,6 +306,21 @@ export default function Schedule() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+/** Agenda comercial (reuniões, ligações, bloqueios) e agenda de consultas no mesmo lugar. */
+export default function Schedule() {
+  const { clinicId, scopeIds, cfg, leads, openLead } = useFlow();
+  const [params, setParams] = useSearchParams();
+  const tab = params.get("ver") === "consultas" ? "consultas" : "comercial";
+  if (!clinicId) return <div className="page"><Empty title="Escolha uma empresa para ver a agenda." /></div>;
+  return (
+    <div className="page space-y-6">
+      <PageHeader title="Agenda">
+        <Segmented label="Agenda" value={tab} onChange={(k) => setParams(k === "comercial" ? {} : { ver: k }, { replace: true })} options={[["comercial", "Reuniões e ligações"], ["consultas", "Consultas"]]} />
+      </PageHeader>
+      {tab === "comercial" ? <AgendaTab clinicId={clinicId} scopeIds={scopeIds} cfg={cfg} leads={leads || []} onOpenLead={openLead} /> : <ClinicSchedule />}
     </div>
   );
 }

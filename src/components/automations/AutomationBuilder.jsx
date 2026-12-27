@@ -299,7 +299,7 @@ export default function AutomationBuilder({
                     <div className="flex gap-0.5">
                       <button disabled={i === 0} onClick={() => moveStep(i, -1)} className="p-1.5 rounded hover:bg-muted disabled:opacity-30"><ArrowUp className="w-3.5 h-3.5" /></button>
                       <button disabled={i === form.steps.length - 1} onClick={() => moveStep(i, 1)} className="p-1.5 rounded hover:bg-muted disabled:opacity-30"><ArrowDown className="w-3.5 h-3.5" /></button>
-                      <button onClick={() => set({ steps: form.steps.filter((_, j) => j !== i) })} className="p-1.5 rounded hover:bg-rose-50 text-muted-foreground hover:text-rose-600"><Trash2 className="w-3.5 h-3.5" /></button>
+                      <button onClick={() => set({ steps: form.steps.filter((_, j) => j !== i) })} className="p-1.5 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive"><Trash2 className="w-3.5 h-3.5" /></button>
                     </div>
                   </div>
 
@@ -313,7 +313,7 @@ export default function AutomationBuilder({
                           <optgroup label="Modelos oficiais do WhatsApp">{waTemplates.map((t) => <option key={t.id} value={t.id}>{t.name} — {TEMPLATE_STATUS[t.status]?.label}</option>)}</optgroup>
                         </select>
                         {tpl && <p className="text-xs text-muted-foreground mt-1.5 bg-muted/40 rounded-md p-2 whitespace-pre-wrap line-clamp-3">{tpl.body}</p>}
-                        {tpl?.kind === "whatsapp" && tpl.status !== "approved" && <p className="text-xs text-amber-700 mt-1 flex gap-1.5"><AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />Este modelo ainda não está aprovado ({TEMPLATE_STATUS[tpl.status]?.label.toLowerCase()}). O passo só envia depois da aprovação.</p>}
+                        {tpl?.kind === "whatsapp" && tpl.status !== "approved" && <p className="text-xs text-warning mt-1 flex gap-1.5"><AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />Este modelo ainda não está aprovado ({TEMPLATE_STATUS[tpl.status]?.label.toLowerCase()}). O passo só envia depois da aprovação.</p>}
                       </div>
                       <div className="grid sm:grid-cols-2 gap-3">
                         <div>
@@ -438,19 +438,19 @@ export default function AutomationBuilder({
             {preview && (
               <div className="space-y-2">
                 {preview.filter((p) => p.type === "send_message" || p.type === "create_task").map((p, i) => (
-                  <div key={i} className="rounded-lg bg-[#e7ddd3] p-2.5">
-                    {p.problem ? <p className="text-xs text-rose-700">{p.problem}</p> : (
+                  <div key={i} className="rounded-lg bg-muted p-2.5">
+                    {p.problem ? <p className="text-xs text-destructive">{p.problem}</p> : (
                       <>
                         <p className="text-[10px] uppercase font-semibold text-black/50 mb-1">{p.type === "create_task" ? "Título da tarefa" : p.name}</p>
-                        <div className="bg-white rounded-lg rounded-tl-none px-2.5 py-2 text-[13px] whitespace-pre-wrap">{p.text}</div>
-                        {p.missing?.length > 0 && <p className="text-[11px] text-rose-700 mt-1">Este lead não tem: {p.missing.map((m) => VARIABLES[m]?.label || m).join(", ")}. Nesses casos o passo falha.</p>}
+                        <div className="bg-card rounded-lg rounded-tl-none px-2.5 py-2 text-[13px] whitespace-pre-wrap">{p.text}</div>
+                        {p.missing?.length > 0 && <p className="text-[11px] text-destructive mt-1">Este lead não tem: {p.missing.map((m) => VARIABLES[m]?.label || m).join(", ")}. Nesses casos o passo falha.</p>}
                       </>
                     )}
                   </div>
                 ))}
               </div>
             )}
-            {problems.length > 0 && <ul className="text-xs text-rose-700 space-y-1">{problems.map((p, i) => <li key={i} className="flex gap-1.5"><X className="w-3.5 h-3.5 shrink-0 mt-0.5" />{p}</li>)}</ul>}
+            {problems.length > 0 && <ul className="text-xs text-destructive space-y-1">{problems.map((p, i) => <li key={i} className="flex gap-1.5"><X className="w-3.5 h-3.5 shrink-0 mt-0.5" />{p}</li>)}</ul>}
           </Section>
         </div>
 

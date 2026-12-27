@@ -13,7 +13,6 @@ const tabs = [
   { id: "invoices", label: "Faturas" },
 ];
 
-const months = ["Set", "Out", "Nov", "Dez", "Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago"];
 
 const formatBRL = (v) => `R$ ${Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
 
@@ -27,10 +26,10 @@ const paymentMethodLabels = {
 };
 
 const invoiceStatusConfig = {
-  draft: { label: "Rascunho", color: "bg-slate-50 text-slate-600" },
-  sent: { label: "Enviada", color: "bg-blue-50 text-blue-600" },
-  paid: { label: "Paga", color: "bg-emerald-50 text-emerald-600" },
-  overdue: { label: "Vencida", color: "bg-rose-50 text-rose-600" },
+  draft: { label: "Rascunho", color: "bg-muted/60 text-foreground/80" },
+  sent: { label: "Enviada", color: "bg-info/10 text-info" },
+  paid: { label: "Paga", color: "bg-success/10 text-success" },
+  overdue: { label: "Vencida", color: "bg-destructive/10 text-destructive" },
   cancelled: { label: "Cancelada", color: "bg-muted text-muted-foreground" },
 };
 
@@ -69,19 +68,19 @@ export default function Financial() {
   const receivable = invoices.filter(i => i.status === "sent" || i.status === "overdue").reduce((s, i) => s + (i.amount || 0), 0);
 
   const kpis = [
-    { label: "Receita do Mês", value: formatBRL(monthIncome), icon: DollarSign, color: "text-emerald-600", bg: "bg-emerald-50" },
-    { label: "Despesas", value: formatBRL(monthExpense), icon: TrendingDown, color: "text-rose-600", bg: "bg-rose-50" },
-    { label: "Lucro Líquido", value: formatBRL(profit), icon: TrendingUp, color: profit >= 0 ? "text-blue-600" : "text-rose-600", bg: "bg-blue-50" },
-    { label: "A Receber", value: formatBRL(receivable), icon: CreditCard, color: "text-amber-600", bg: "bg-amber-50" },
+    { label: "Receita do Mês", value: formatBRL(monthIncome), icon: DollarSign, color: "text-success", bg: "bg-success/10" },
+    { label: "Despesas", value: formatBRL(monthExpense), icon: TrendingDown, color: "text-destructive", bg: "bg-destructive/10" },
+    { label: "Lucro Líquido", value: formatBRL(profit), icon: TrendingUp, color: profit >= 0 ? "text-info" : "text-destructive", bg: "bg-info/10" },
+    { label: "A Receber", value: formatBRL(receivable), icon: CreditCard, color: "text-warning", bg: "bg-warning/10" },
   ];
 
-  const chartData = months.map((m, i) => {
+  const chartData = Array.from({ length: 12 }, (_, i) => {
     const monthDate = new Date(now.getFullYear(), now.getMonth() - 11 + i, 1);
     const mStart = new Date(monthDate.getFullYear(), monthDate.getMonth(), 1).toISOString().split("T")[0];
     const mEnd = new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 1).toISOString().split("T")[0];
-    const income = transactions.filter(t => t.type === "income" && t.date >= mStart && t.date < mEnd && t.status === "paid").reduce((s, t) => s + (t.amount || 0), 0) / 1000;
-    const expense = transactions.filter(t => t.type === "expense" && t.date >= mStart && t.date < mEnd).reduce((s, t) => s + (t.amount || 0), 0) / 1000;
-    return { month: m, Receita: Math.round(income), Despesas: Math.round(expense) };
+    const income = transactions.filter(t => t.type === "income" && t.date >= mStart && t.date < mEnd && t.status === "paid").reduce((s, t) => s + (t.amount || 0), 0);
+    const expense = transactions.filter(t => t.type === "expense" && t.date >= mStart && t.date < mEnd).reduce((s, t) => s + (t.amount || 0), 0);
+    return { month: monthDate.toLocaleDateString("pt-BR", { month: "short" }).replace(".", ""), Receita: income, Despesas: expense };
   });
 
   const handleCreateTrans = async () => {
@@ -108,10 +107,10 @@ export default function Financial() {
   }
 
   return (
-    <div className="p-6 space-y-6 max-w-[1400px] mx-auto">
+    <div className="page space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div>
-          <h1 className="text-2xl font-heading font-bold">Financeiro</h1>
+          <h1 className="text-2xl font-semibold">Financeiro</h1>
           <p className="text-muted-foreground text-sm">Gestão financeira e faturamento</p>
         </div>
         <Button onClick={() => setNewTransOpen(true)}><Plus className="w-4 h-4 mr-1" />Nova Transação</Button>
@@ -133,7 +132,7 @@ export default function Financial() {
                   <div className="flex items-start justify-between mb-3">
                     <div className={cn("p-2.5 rounded-lg", k.bg)}><Icon className={cn("w-5 h-5", k.color)} /></div>
                   </div>
-                  <p className="text-2xl font-heading font-bold">{k.value}</p>
+                  <p className="text-2xl font-semibold">{k.value}</p>
                   <p className="text-sm text-muted-foreground">{k.label}</p>
                 </div>
               );
@@ -142,25 +141,25 @@ export default function Financial() {
 
           <div className="p-5 rounded-xl border border-border bg-card">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="font-heading font-semibold">Receita vs Despesas (12 meses)</h3>
+              <h3 className="font-heading font-semibold">Receita e despesas em 12 meses</h3>
               <div className="flex items-center gap-4 text-xs">
-                <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />Receita (k)</span>
-                <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-rose-500" />Despesas (k)</span>
+                <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full" style={{ background: "var(--chart-2)" }} />Receita</span>
+                <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full" style={{ background: "var(--chart-1)" }} />Despesas</span>
               </div>
             </div>
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={chartData} margin={{ top: 5, right: 10, left: -10, bottom: 0 }}>
                   <defs>
-                    <linearGradient id="colorRev" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="#10b981" stopOpacity={0.3} /><stop offset="95%" stopColor="#10b981" stopOpacity={0} /></linearGradient>
-                    <linearGradient id="colorExp" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="#f43f5e" stopOpacity={0.3} /><stop offset="95%" stopColor="#f43f5e" stopOpacity={0} /></linearGradient>
+                    <linearGradient id="colorRev" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="var(--chart-2)" stopOpacity={0.12} /><stop offset="95%" stopColor="var(--chart-2)" stopOpacity={0} /></linearGradient>
+                    <linearGradient id="colorExp" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="var(--chart-1)" stopOpacity={0.12} /><stop offset="95%" stopColor="var(--chart-1)" stopOpacity={0} /></linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" vertical={false} />
-                  <XAxis dataKey="month" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
-                  <Tooltip />
-                  <Area type="monotone" dataKey="Receita" stroke="#10b981" fill="url(#colorRev)" strokeWidth={2} />
-                  <Area type="monotone" dataKey="Despesas" stroke="#f43f5e" fill="url(#colorExp)" strokeWidth={2} />
+                  <CartesianGrid stroke="var(--border)" vertical={false} />
+                  <XAxis dataKey="month" tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} axisLine={false} tickLine={false} tickFormatter={(v) => (v >= 1000 ? `${v / 1000} mil` : v)} />
+                  <Tooltip formatter={(v) => formatBRL(v)} contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 10, color: "var(--popover-foreground)", fontSize: 12 }} />
+                  <Area type="monotone" dataKey="Receita" stroke="var(--chart-2)" fill="url(#colorRev)" strokeWidth={2} />
+                  <Area type="monotone" dataKey="Despesas" stroke="var(--chart-1)" fill="url(#colorExp)" strokeWidth={2} />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
@@ -187,13 +186,13 @@ export default function Financial() {
                   <tr key={t.id} className="border-b border-border last:border-0 hover:bg-muted/30">
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
-                        <span className={cn("w-2 h-2 rounded-full", t.type === "income" ? "bg-emerald-500" : "bg-rose-500")} />
+                        <span className={cn("w-2 h-2 rounded-full", t.type === "income" ? "bg-success" : "bg-destructive")} />
                         <span className="text-sm font-medium">{t.description}</span>
                       </div>
                     </td>
                     <td className="px-4 py-3 text-sm text-muted-foreground">{formatDate(t.date)}</td>
                     <td className="px-4 py-3 text-sm text-muted-foreground">{paymentMethodLabels[t.payment_method] || t.payment_method || "—"}</td>
-                    <td className={cn("px-4 py-3 text-sm font-semibold text-right", t.type === "income" ? "text-emerald-600" : "text-rose-600")}>
+                    <td className={cn("px-4 py-3 text-sm font-semibold text-right", t.type === "income" ? "text-success" : "text-destructive")}>
                       {t.type === "income" ? "+" : "-"} {formatBRL(t.amount)}
                     </td>
                   </tr>

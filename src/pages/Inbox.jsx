@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
-  Search, Send, Paperclip, Loader2, MessageSquare, Plug, Check, CheckCheck, AlertCircle, UserRound,
+  Search, Send, Paperclip, Loader2, MessageSquare, Check, CheckCheck, AlertCircle, UserRound,
   ExternalLink, FileText, MapPin, Clock, Archive, ArchiveRestore, Plus, LayoutTemplate, BookText, Zap,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -16,9 +16,10 @@ import { usePermissions } from "@/lib/permissions";
 import { useTeamMembers } from "@/hooks/useTeamMembers";
 import {
   CHANNELS, metaCall, serviceWindow, timeLeft, formatListTime, dayLabel,
-  templateBodyText, templateVariableCount, renderTemplate, templateComponents,
+  templateBodyText, templateVariableCount, templateVariables, renderTemplate, templateComponents, inboxConfig,
 } from "@/lib/meta";
 import { channelName } from "@/lib/automations";
+import PeopleInbox from "@/components/inbox/PeopleInbox";
 
 const initials = (name) => (name || "?").split(" ").filter(Boolean).map((n) => n[0]).join("").slice(0, 2).toUpperCase();
 const byLastMessage = (a, b) => new Date(b.last_message_at || b.created_date || 0) - new Date(a.last_message_at || a.created_date || 0);
@@ -63,8 +64,8 @@ function MediaBody({ msg }) {
 
 function StatusTick({ msg }) {
   if (msg.direction !== "out") return null;
-  if (msg.status === "failed") return <AlertCircle className="w-3.5 h-3.5 text-rose-300" title={msg.error || "Falha no envio"} />;
-  if (msg.status === "read") return <CheckCheck className="w-3.5 h-3.5 text-sky-300" title="Lida" />;
+  if (msg.status === "failed") return <AlertCircle className="w-3.5 h-3.5 text-destructive" title={msg.error || "Falha no envio"} />;
+  if (msg.status === "read") return <CheckCheck className="w-3.5 h-3.5 text-info" title="Lida" />;
   if (msg.status === "delivered") return <CheckCheck className="w-3.5 h-3.5 opacity-70" title="Entregue" />;
   return <Check className="w-3.5 h-3.5 opacity-70" title="Enviada" />;
 }
@@ -91,7 +92,7 @@ function Bubble({ msg }) {
           {new Date(msg.timestamp || msg.created_date).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
           <StatusTick msg={msg} />
         </div>
-        {msg.status === "failed" && msg.error && <p className="text-[10px] text-rose-200 mt-0.5">{msg.error}</p>}
+        {msg.status === "failed" && msg.error && <p className="text-[10px] text-destructive mt-0.5">{msg.error}</p>}
       </div>
     </div>
   );
@@ -118,7 +119,7 @@ function TemplateDialog({ open, onClose, channelId, title = "Enviar modelo (What
   const send = async () => {
     setSending(true);
     const ok = await onSend({
-      name: picked.name, language: picked.language, components: templateComponents(values.map((v) => v.trim())),
+      name: picked.name, language: picked.language, components: templateComponents(values.map((v) => v.trim()), picked),
       preview: renderTemplate(picked, values.map((v) => v.trim())) || `Modelo: ${picked.name}`,
     });
     setSending(false);
@@ -147,7 +148,7 @@ function TemplateDialog({ open, onClose, channelId, title = "Enviar modelo (What
             <button className="text-xs text-primary hover:underline" onClick={() => setPicked(null)}>← Escolher outro modelo</button>
             {values.map((v, i) => (
               <div key={i} className="space-y-1">
-                <label className="text-xs font-medium">Variável {`{{${i + 1}}}`}</label>
+                <label className="text-xs font-medium">{/^\d+$/.test(templateVariables(picked)[i]) ? `Variável ${i + 1}` : templateVariables(picked)[i].replace(/_/g, " ")}</label>
                 <Input value={v} onChange={(e) => setValues((cur) => cur.map((x, j) => (j === i ? e.target.value : x)))} />
               </div>
             ))}
@@ -252,6 +253,8 @@ export default function Inbox() {
   const [templateOpen, setTemplateOpen] = useState(false);
   const [newOpen, setNewOpen] = useState(false);
   const [now, setNow] = useState(Date.now());
+  const [metaCfg, setMetaCfg] = useState({ human_agent: false, media_storage: true });
+  const [mode, setMode] = useState("canais"); // "canais" = API da Meta · "fichas" = conversas pelo celular, registradas na ficha
   const fileRef = useRef(null);
   const endRef = useRef(null);
   const selectedRef = useRef(null);
@@ -279,6 +282,10 @@ export default function Inbox() {
       setLoading(false);
     }
   }, [selectedClinicId]);
+
+  const canSee = can("Comunicação", "view");
+  const liveIds = channels.some((c) => c.status !== "disconnected");
+  useEffect(() => { if (selectedClinicId && liveIds && canSee) inboxConfig(selectedClinicId).then(setMetaCfg); }, [selectedClinicId, liveIds, canSee]);
 
   const loadMessages = useCallback(async (id, quiet) => {
     if (!id) return;
@@ -367,7 +374,7 @@ export default function Inbox() {
   const totalUnread = useMemo(() => convs.reduce((n, c) => n + (c.status !== "closed" ? c.unread_count || 0 : 0), 0), [convs]);
   useEffect(() => {
     const base = "RubroCRM";
-    document.title = totalUnread ? `(${totalUnread}) Atendimento · ${base}` : `Atendimento · ${base}`;
+    document.title = totalUnread ? `(${totalUnread}) Conversas · ${base}` : `Conversas · ${base}`;
     return () => { document.title = base; };
   }, [totalUnread]);
 
@@ -385,7 +392,7 @@ export default function Inbox() {
     setText((cur) => (cur ? `${cur}\n` : "") + t.body.replace(/\{\{\s*([a-z_]+)\s*\}\}/g, (m, k) => known[k] || m));
     setSavedOpen(false);
   };
-  const win = selected ? serviceWindow(selected.channel_type, selected.last_inbound_at, now) : null;
+  const win = selected ? serviceWindow(selected.channel_type, selected.last_inbound_at, now, metaCfg.human_agent) : null;
   const canSend = can("Comunicação", "create");
 
   const doSend = async (payload) => {
@@ -447,35 +454,25 @@ export default function Inbox() {
   if (!selectedClinicId) {
     return <div className="p-6"><p className="text-muted-foreground text-sm">Selecione uma empresa para abrir o atendimento.</p></div>;
   }
+  if (!can("Comunicação", "view") && can("Prospecção", "view")) return <PeopleInbox />;
   if (!can("Comunicação", "view")) {
-    return <div className="p-6"><p className="text-muted-foreground text-sm">Você não tem permissão para acessar o Atendimento.</p></div>;
+    return <div className="p-6"><p className="text-muted-foreground text-sm">As conversas não estão liberadas para a sua função.</p></div>;
   }
 
-  if (!loading && liveChannels.length === 0 && convs.length === 0) {
-    return (
-      <div className="p-6 max-w-xl mx-auto text-center space-y-4 pt-20">
-        <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto"><MessageSquare className="w-7 h-7 text-primary" /></div>
-        <h1 className="text-2xl font-heading font-bold">Atendimento</h1>
-        <p className="text-sm text-muted-foreground">Aqui você responde clientes do WhatsApp, do Messenger e do Instagram em um só lugar. Nenhum canal está conectado ainda.</p>
-        {canAdmin ? (
-          <Button onClick={() => navigate("/integrations")}><Plug className="w-4 h-4 mr-1" />Conectar canais</Button>
-        ) : (
-          <p className="text-xs text-muted-foreground">Peça a um administrador para conectar os canais em Integrações.</p>
-        )}
-      </div>
-    );
-  }
+  const noChannels = !loading && liveChannels.length === 0 && convs.length === 0;
+  if (loading) return <div className="grid h-full place-items-center"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>;
+  if (noChannels || mode === "fichas" || searchParams.get("pessoa")) return <PeopleInbox canConnect={noChannels && canAdmin} onChannels={noChannels ? null : () => { setMode("canais"); navigate("/inbox", { replace: true }); }} />;
 
   const scopes = [["open", "Abertas"], ["unread", "Não lidas"], ["unassigned", "Sem responsável"], ["closed", "Encerradas"]];
 
   return (
-    <div className="flex h-[calc(100vh-4rem)] overflow-hidden">
+    <div className="flex h-full overflow-hidden">
       {/* lista */}
       <aside className={cn("w-full md:w-[360px] shrink-0 border-r border-border bg-card flex flex-col", selected && "hidden md:flex")}>
         <div className="p-3 space-y-2 border-b border-border">
           <div className="flex items-center justify-between gap-2">
-            <h1 className="text-lg font-heading font-bold flex items-center gap-2">Atendimento{totalUnread > 0 && <span className="text-[11px] font-bold bg-primary text-primary-foreground rounded-full px-2 py-0.5">{totalUnread}</span>}</h1>
-            {canSend && <Button size="sm" variant="outline" onClick={() => setNewOpen(true)}><Plus className="w-3.5 h-3.5 mr-1" />Nova</Button>}
+            <h1 className="text-lg font-heading font-semibold flex items-center gap-2">Conversas{totalUnread > 0 && <span className="text-[11px] font-bold bg-primary text-primary-foreground rounded-full px-2 py-0.5">{totalUnread}</span>}</h1>
+            <span className="flex gap-1.5"><Button size="sm" variant="ghost" onClick={() => setMode("fichas")}>Pelo celular</Button>{canSend && <Button size="sm" variant="outline" onClick={() => setNewOpen(true)}><Plus className="w-3.5 h-3.5 mr-1" />Nova</Button>}</span>
           </div>
           <div className="relative">
             <Search className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
@@ -551,7 +548,7 @@ export default function Inbox() {
                 <p className="font-semibold truncate">{selected.display_name || (selected.username ? `@${selected.username}` : "Sem nome")}</p>
                 <p className="text-[11px] text-muted-foreground flex items-center gap-x-1.5 flex-wrap">
                   <span>Atendido por <b className="text-foreground font-medium">{CHANNELS[selected.channel_type]?.label}{channel ? ` · ${channelName(channel)}` : ""}</b></span>
-                  <span>· Cliente: <b className="text-foreground font-medium">{selected.channel_type === "instagram" ? (selected.username ? `@${selected.username}` : selected.display_name) : selected.channel_type === "whatsapp" ? `+${selected.external_user_id}` : selected.display_name || "Messenger"}</b></span>
+                  <span>· Cliente: <b className="text-foreground font-medium">{selected.channel_type === "instagram" ? (selected.username ? `@${selected.username}` : selected.display_name) : selected.channel_type === "whatsapp" ? (/^\d+$/.test(selected.external_user_id || "") ? `+${selected.external_user_id}` : "número oculto") : selected.display_name || "Messenger"}</b></span>
                 </p>
               </div>
               <select
@@ -583,13 +580,13 @@ export default function Inbox() {
 
             <footer className="bg-card border-t border-border p-3 space-y-2">
               {channel?.status === "error" && (
-                <div className="flex gap-2 text-xs rounded-lg bg-rose-50 text-rose-800 border border-rose-200 p-2"><AlertCircle className="w-4 h-4 shrink-0" />Este canal está com erro de conexão{channel.last_error ? `: ${channel.last_error}` : ""}. {canAdmin ? "Reconecte em Integrações." : "Avise um administrador."}</div>
+                <div className="flex gap-2 text-xs rounded-lg bg-destructive/10 text-destructive border border-destructive/25 p-2"><AlertCircle className="w-4 h-4 shrink-0" />Este canal está com erro de conexão{channel.last_error ? `: ${channel.last_error}` : ""}. {canAdmin ? "Reconecte em Integrações." : "Avise um administrador."}</div>
               )}
               {win?.mode === "human_agent" && (
-                <div className="flex gap-2 text-xs rounded-lg bg-amber-50 text-amber-900 border border-amber-200 p-2"><Clock className="w-4 h-4 shrink-0" />Passaram 24 h da última mensagem do cliente. Você ainda pode responder como atendimento humano por mais {timeLeft(win.expiresAt, now)}.</div>
+                <div className="flex gap-2 text-xs rounded-lg bg-warning/10 text-warning border border-warning/25 p-2"><Clock className="w-4 h-4 shrink-0" />Passaram 24 h da última mensagem do cliente. Você ainda pode responder como atendimento humano por mais {timeLeft(win.expiresAt, now)}.</div>
               )}
               {win?.mode === "free" && win.expiresAt - now < 3 * 3600 * 1000 && (
-                <div className="flex gap-2 text-xs rounded-lg bg-amber-50 text-amber-900 border border-amber-200 p-2"><Clock className="w-4 h-4 shrink-0" />A janela de resposta fecha em {timeLeft(win.expiresAt, now)}.</div>
+                <div className="flex gap-2 text-xs rounded-lg bg-warning/10 text-warning border border-warning/25 p-2"><Clock className="w-4 h-4 shrink-0" />A janela de resposta fecha em {timeLeft(win.expiresAt, now)}.</div>
               )}
               {!canSend ? (
                 <p className="text-xs text-muted-foreground text-center py-2">Você pode ler as conversas, mas não tem permissão para responder.</p>
@@ -628,7 +625,7 @@ export default function Inbox() {
                   <Button size="sm" onClick={() => setTemplateOpen(true)}><LayoutTemplate className="w-4 h-4 mr-1" />Enviar modelo</Button>
                 </div>
               ) : (
-                <p className="text-xs text-muted-foreground text-center py-2">A janela de resposta se encerrou (7 dias). Quando o cliente escrever de novo, você poderá responder.</p>
+                <p className="text-xs text-muted-foreground text-center py-2">A janela de resposta se encerrou. Quando o cliente escrever de novo, você poderá responder.</p>
               )}
             </footer>
           </>

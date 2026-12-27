@@ -10,9 +10,9 @@ import { useAuth } from "@/lib/AuthContext";
 import { useTeamMembers } from "@/hooks/useTeamMembers";
 
 const priorityConfig = {
-  high: { label: "Alta", color: "text-rose-600", bg: "bg-rose-50" },
-  medium: { label: "Média", color: "text-amber-600", bg: "bg-amber-50" },
-  low: { label: "Baixa", color: "text-blue-600", bg: "bg-blue-50" },
+  high: { label: "Alta", color: "text-destructive", bg: "bg-destructive/10" },
+  medium: { label: "Média", color: "text-warning", bg: "bg-warning/10" },
+  low: { label: "Baixa", color: "text-info", bg: "bg-info/10" },
 };
 
 const formatDue = (dateStr) => {
@@ -128,7 +128,7 @@ export default function Tasks() {
     <div className="p-6 space-y-4 max-w-[1200px] mx-auto">
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div>
-          <h1 className="text-2xl font-heading font-bold">Minhas Tarefas</h1>
+          <h1 className="text-2xl font-semibold">Minhas Tarefas</h1>
           <p className="text-muted-foreground text-sm">Tarefas da clínica</p>
         </div>
         <Button size="sm" onClick={() => setNewTaskOpen(true)}><Plus className="w-4 h-4 mr-1" />Nova Tarefa</Button>
@@ -156,7 +156,7 @@ export default function Tasks() {
             return (
               <div key={t.id} className="flex items-center gap-3 p-4 rounded-xl border border-border bg-card hover:shadow-sm transition-shadow">
                 <button onClick={() => toggleTask(t.id, t.status)} className="shrink-0">
-                  {t.status === "completed" ? <CheckCircle2 className="w-5 h-5 text-emerald-500" /> : <Circle className={cn("w-5 h-5 text-muted-foreground hover:text-primary transition-colors", overdue && "text-rose-500")} />}
+                  {t.status === "completed" ? <CheckCircle2 className="w-5 h-5 text-success" /> : <Circle className={cn("w-5 h-5 text-muted-foreground hover:text-primary transition-colors", overdue && "text-destructive")} />}
                 </button>
                 <div className="flex-1 min-w-0">
                   <p className={cn("text-sm font-medium", t.status === "completed" && "line-through text-muted-foreground")}>{t.title}</p>
@@ -165,11 +165,11 @@ export default function Tasks() {
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   {t.status === "completed" && t.completed_by_name && (
-                    <span className="inline-flex items-center gap-0.5 px-2 py-1 rounded-full bg-emerald-50 text-emerald-600 text-xs font-medium">
+                    <span className="inline-flex items-center gap-0.5 px-2 py-1 rounded-full bg-success/10 text-success text-xs font-medium">
                       <CheckCircle2 className="w-3 h-3" />{t.completed_by_name}
                     </span>
                   )}
-                  <span className={cn("text-xs flex items-center gap-1", overdue ? "text-rose-600 font-semibold" : "text-muted-foreground")}><Clock className="w-3 h-3" />{formatDue(t.due_date)}</span>
+                  <span className={cn("text-xs flex items-center gap-1", overdue ? "text-destructive font-semibold" : "text-muted-foreground")}><Clock className="w-3 h-3" />{formatDue(t.due_date)}</span>
                   <span className={cn("text-xs font-semibold px-2 py-1 rounded-full", pr.bg, pr.color)}>{pr.label}</span>
                 </div>
               </div>

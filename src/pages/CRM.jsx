@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
-import { Plus, ListTodo, BarChart3, GripVertical, ClipboardList, Pencil, Trash2, Upload, KanbanSquare, Table2, PlayCircle, LayoutDashboard, Inbox, ClipboardCheck } from "lucide-react";
+import { MoreHorizontal, Plus, ListTodo, BarChart3, GripVertical, ClipboardList, Pencil, Trash2, Upload, KanbanSquare, Table2, PlayCircle, LayoutDashboard, Inbox, ClipboardCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import KanbanBoard from "@/components/crm/KanbanBoard";
 import CrmListView from "@/components/crm/CrmListView";
@@ -193,7 +194,7 @@ export default function CRM() {
   if (store.isLoading()) {
     return (
       <div className="flex items-center justify-center h-full">
-        <div className="w-8 h-8 border-4 border-slate-200 border-t-slate-800 rounded-full animate-spin"></div>
+        <div className="w-8 h-8 border-4 border-border border-t-border rounded-full animate-spin"></div>
       </div>
     );
   }
@@ -204,8 +205,8 @@ export default function CRM() {
     <div className="p-6 space-y-4 max-w-[1600px] mx-auto">
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div>
-          <h1 className="text-2xl font-heading font-bold">CRM & Vendas</h1>
-          <p className="text-muted-foreground text-sm">Gerencie seus funis de vendas e pós-venda</p>
+          <h1 className="text-2xl font-semibold">CRM</h1>
+          <p className="text-muted-foreground text-sm">Funis livres para contatos e pacientes</p>
         </div>
         <div className="flex gap-2 flex-wrap">
           <div className="flex gap-1 p-1 rounded-lg bg-muted">
@@ -226,12 +227,17 @@ export default function CRM() {
               {members.filter(m => m.user_id).map(m => <option key={m.id} value={m.user_id}>{m.display_name || m.email}</option>)}
             </select>
           )}
-          <Button variant="outline" size="sm" onClick={() => navigate("/tasks")}><ListTodo className="w-4 h-4 mr-1" />Minhas Tarefas</Button>
-          <Button variant="outline" size="sm" onClick={() => navigate("/analytics")}><BarChart3 className="w-4 h-4 mr-1" />Analytics</Button>
-          <Button variant="outline" size="sm" onClick={() => navigate("/forms")}><ClipboardCheck className="w-4 h-4 mr-1" />Formulários</Button>
-          {can('CRM', 'create_pipeline') && activePipeline && !activePipelineObj?.is_triage && <Button variant="outline" size="sm" onClick={() => setTemplateModalOpen(true)}><ClipboardList className="w-4 h-4 mr-1" />Tarefas Padrão</Button>}
-          {can('CRM', 'create_pipeline') && activePipeline && !activePipelineObj?.is_triage && <Button variant="outline" size="sm" onClick={() => { setApplyScope("all"); setApplyStageId(""); setApplyTemplatesOpen(true); }}><PlayCircle className="w-4 h-4 mr-1" />Aplicar Tarefas Padrão</Button>}
-          {can('CRM', 'add_lead') && <Button variant="outline" size="sm" onClick={() => setImportOpen(true)}><Upload className="w-4 h-4 mr-1" />Importar Planilha</Button>}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild><Button variant="outline" size="icon" aria-label="Mais opções"><MoreHorizontal className="w-4 h-4" /></Button></DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={() => navigate("/tasks")}><ListTodo className="w-4 h-4 mr-2" />Tarefas</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => navigate("/analytics")}><BarChart3 className="w-4 h-4 mr-2" />Análises</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => navigate("/forms")}><ClipboardCheck className="w-4 h-4 mr-2" />Formulários</DropdownMenuItem>
+              {can('CRM', 'create_pipeline') && activePipeline && !activePipelineObj?.is_triage && <DropdownMenuItem onSelect={() => setTemplateModalOpen(true)}><ClipboardList className="w-4 h-4 mr-2" />Tarefas padrão</DropdownMenuItem>}
+              {can('CRM', 'create_pipeline') && activePipeline && !activePipelineObj?.is_triage && <DropdownMenuItem onSelect={() => { setApplyScope("all"); setApplyStageId(""); setApplyTemplatesOpen(true); }}><PlayCircle className="w-4 h-4 mr-2" />Aplicar tarefas padrão</DropdownMenuItem>}
+              {can('CRM', 'add_lead') && <DropdownMenuItem onSelect={() => setImportOpen(true)}><Upload className="w-4 h-4 mr-2" />Importar planilha</DropdownMenuItem>}
+            </DropdownMenuContent>
+          </DropdownMenu>
           {can('CRM', 'add_lead') && <Button size="sm" onClick={() => { setNewLeadStage(null); setNewLeadOpen(true); }}><Plus className="w-4 h-4 mr-1" />Novo Lead</Button>}
         </div>
       </div>
@@ -270,7 +276,7 @@ export default function CRM() {
                           <button onClick={(e) => { e.stopPropagation(); setEditPipeline(p); }} className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors">
                             <Pencil className="w-3 h-3" />
                           </button>
-                          <button onClick={(e) => { e.stopPropagation(); setDeletePipeline(p); }} className="p-1 rounded hover:bg-rose-50 text-muted-foreground hover:text-rose-600 transition-colors">
+                          <button onClick={(e) => { e.stopPropagation(); setDeletePipeline(p); }} className="p-1 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors">
                             <Trash2 className="w-3 h-3" />
                           </button>
                         </div>

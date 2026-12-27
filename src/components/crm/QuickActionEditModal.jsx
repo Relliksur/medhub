@@ -48,13 +48,13 @@ export default function QuickActionEditModal({ open, onClose, action, onSave }) 
             <div className="flex gap-2 mt-1">
               <button
                 onClick={() => setForm({ ...form, channel: "whatsapp" })}
-                className={cn("flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium border transition-colors", form.channel === "whatsapp" ? "border-emerald-500 bg-emerald-50 text-emerald-700" : "border-border text-muted-foreground hover:bg-muted")}
+                className={cn("flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium border transition-colors", form.channel === "whatsapp" ? "border-success bg-success/10 text-success" : "border-border text-muted-foreground hover:bg-muted")}
               >
                 <MessageSquare className="w-3.5 h-3.5" /> WhatsApp
               </button>
               <button
                 onClick={() => setForm({ ...form, channel: "email" })}
-                className={cn("flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium border transition-colors", form.channel === "email" ? "border-blue-500 bg-blue-50 text-blue-700" : "border-border text-muted-foreground hover:bg-muted")}
+                className={cn("flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium border transition-colors", form.channel === "email" ? "border-info bg-info/10 text-info" : "border-border text-muted-foreground hover:bg-muted")}
               >
                 <Mail className="w-3.5 h-3.5" /> E-mail
               </button>

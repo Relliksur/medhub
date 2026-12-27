@@ -600,7 +600,16 @@
             }
           },
           {
-            "data.holding_id": "{{user.data.holding_id}}"
+            "$and": [
+              {
+                "data.holding_id": "{{user.data.holding_id}}"
+              },
+              {
+                "user_condition": {
+                  "role": "admin"
+                }
+              }
+            ]
           },
           {
             "user_condition": {
@@ -617,7 +626,16 @@
             }
           },
           {
-            "data.holding_id": "{{user.data.holding_id}}"
+            "$and": [
+              {
+                "data.holding_id": "{{user.data.holding_id}}"
+              },
+              {
+                "user_condition": {
+                  "role": "admin"
+                }
+              }
+            ]
           },
           {
             "user_condition": {
@@ -634,7 +652,16 @@
             }
           },
           {
-            "data.holding_id": "{{user.data.holding_id}}"
+            "$and": [
+              {
+                "data.holding_id": "{{user.data.holding_id}}"
+              },
+              {
+                "user_condition": {
+                  "role": "admin"
+                }
+              }
+            ]
           },
           {
             "user_condition": {
@@ -651,7 +678,16 @@
             }
           },
           {
-            "data.holding_id": "{{user.data.holding_id}}"
+            "$and": [
+              {
+                "data.holding_id": "{{user.data.holding_id}}"
+              },
+              {
+                "user_condition": {
+                  "role": "admin"
+                }
+              }
+            ]
           },
           {
             "user_condition": {
@@ -738,7 +774,16 @@
             }
           },
           {
-            "data.holding_id": "{{user.data.holding_id}}"
+            "$and": [
+              {
+                "data.holding_id": "{{user.data.holding_id}}"
+              },
+              {
+                "user_condition": {
+                  "role": "admin"
+                }
+              }
+            ]
           },
           {
             "user_condition": {
@@ -755,7 +800,16 @@
             }
           },
           {
-            "data.holding_id": "{{user.data.holding_id}}"
+            "$and": [
+              {
+                "data.holding_id": "{{user.data.holding_id}}"
+              },
+              {
+                "user_condition": {
+                  "role": "admin"
+                }
+              }
+            ]
           },
           {
             "user_condition": {
@@ -772,7 +826,16 @@
             }
           },
           {
-            "data.holding_id": "{{user.data.holding_id}}"
+            "$and": [
+              {
+                "data.holding_id": "{{user.data.holding_id}}"
+              },
+              {
+                "user_condition": {
+                  "role": "admin"
+                }
+              }
+            ]
           },
           {
             "user_condition": {
@@ -789,7 +852,16 @@
             }
           },
           {
-            "data.holding_id": "{{user.data.holding_id}}"
+            "$and": [
+              {
+                "data.holding_id": "{{user.data.holding_id}}"
+              },
+              {
+                "user_condition": {
+                  "role": "admin"
+                }
+              }
+            ]
           },
           {
             "user_condition": {
@@ -2329,7 +2401,16 @@
             }
           },
           {
-            "data.holding_id": "{{user.data.holding_id}}"
+            "$and": [
+              {
+                "data.holding_id": "{{user.data.holding_id}}"
+              },
+              {
+                "user_condition": {
+                  "role": "admin"
+                }
+              }
+            ]
           },
           {
             "user_condition": {
@@ -2346,7 +2427,16 @@
             }
           },
           {
-            "data.holding_id": "{{user.data.holding_id}}"
+            "$and": [
+              {
+                "data.holding_id": "{{user.data.holding_id}}"
+              },
+              {
+                "user_condition": {
+                  "role": "admin"
+                }
+              }
+            ]
           },
           {
             "user_condition": {
@@ -2363,7 +2453,16 @@
             }
           },
           {
-            "data.holding_id": "{{user.data.holding_id}}"
+            "$and": [
+              {
+                "data.holding_id": "{{user.data.holding_id}}"
+              },
+              {
+                "user_condition": {
+                  "role": "admin"
+                }
+              }
+            ]
           },
           {
             "user_condition": {
@@ -2380,7 +2479,16 @@
             }
           },
           {
-            "data.holding_id": "{{user.data.holding_id}}"
+            "$and": [
+              {
+                "data.holding_id": "{{user.data.holding_id}}"
+              },
+              {
+                "user_condition": {
+                  "role": "admin"
+                }
+              }
+            ]
           },
           {
             "user_condition": {
@@ -2727,7 +2835,16 @@
             }
           },
           {
-            "data.holding_id": "{{user.data.holding_id}}"
+            "$and": [
+              {
+                "data.holding_id": "{{user.data.holding_id}}"
+              },
+              {
+                "user_condition": {
+                  "role": "admin"
+                }
+              }
+            ]
           },
           {
             "user_condition": {
@@ -2744,7 +2861,16 @@
             }
           },
           {
-            "data.holding_id": "{{user.data.holding_id}}"
+            "$and": [
+              {
+                "data.holding_id": "{{user.data.holding_id}}"
+              },
+              {
+                "user_condition": {
+                  "role": "admin"
+                }
+              }
+            ]
           },
           {
             "user_condition": {
@@ -2761,7 +2887,16 @@
             }
           },
           {
-            "data.holding_id": "{{user.data.holding_id}}"
+            "$and": [
+              {
+                "data.holding_id": "{{user.data.holding_id}}"
+              },
+              {
+                "user_condition": {
+                  "role": "admin"
+                }
+              }
+            ]
           },
           {
             "user_condition": {
@@ -2778,7 +2913,16 @@
             }
           },
           {
-            "data.holding_id": "{{user.data.holding_id}}"
+            "$and": [
+              {
+                "data.holding_id": "{{user.data.holding_id}}"
+              },
+              {
+                "user_condition": {
+                  "role": "admin"
+                }
+              }
+            ]
           },
           {
             "user_condition": {
@@ -3072,7 +3216,16 @@
             }
           },
           {
-            "data.holding_id": "{{user.data.holding_id}}"
+            "$and": [
+              {
+                "data.holding_id": "{{user.data.holding_id}}"
+              },
+              {
+                "user_condition": {
+                  "role": "admin"
+                }
+              }
+            ]
           },
           {
             "user_condition": {
@@ -3089,7 +3242,16 @@
             }
           },
           {
-            "data.holding_id": "{{user.data.holding_id}}"
+            "$and": [
+              {
+                "data.holding_id": "{{user.data.holding_id}}"
+              },
+              {
+                "user_condition": {
+                  "role": "admin"
+                }
+              }
+            ]
           },
           {
             "user_condition": {
@@ -3106,7 +3268,16 @@
             }
           },
           {
-            "data.holding_id": "{{user.data.holding_id}}"
+            "$and": [
+              {
+                "data.holding_id": "{{user.data.holding_id}}"
+              },
+              {
+                "user_condition": {
+                  "role": "admin"
+                }
+              }
+            ]
           },
           {
             "user_condition": {
@@ -3123,7 +3294,16 @@
             }
           },
           {
-            "data.holding_id": "{{user.data.holding_id}}"
+            "$and": [
+              {
+                "data.holding_id": "{{user.data.holding_id}}"
+              },
+              {
+                "user_condition": {
+                  "role": "admin"
+                }
+              }
+            ]
           },
           {
             "user_condition": {
@@ -3177,7 +3357,16 @@
             }
           },
           {
-            "data.holding_id": "{{user.data.holding_id}}"
+            "$and": [
+              {
+                "data.holding_id": "{{user.data.holding_id}}"
+              },
+              {
+                "user_condition": {
+                  "role": "admin"
+                }
+              }
+            ]
           },
           {
             "user_condition": {
@@ -3194,7 +3383,16 @@
             }
           },
           {
-            "data.holding_id": "{{user.data.holding_id}}"
+            "$and": [
+              {
+                "data.holding_id": "{{user.data.holding_id}}"
+              },
+              {
+                "user_condition": {
+                  "role": "admin"
+                }
+              }
+            ]
           },
           {
             "user_condition": {
@@ -3211,7 +3409,16 @@
             }
           },
           {
-            "data.holding_id": "{{user.data.holding_id}}"
+            "$and": [
+              {
+                "data.holding_id": "{{user.data.holding_id}}"
+              },
+              {
+                "user_condition": {
+                  "role": "admin"
+                }
+              }
+            ]
           },
           {
             "user_condition": {
@@ -3228,7 +3435,16 @@
             }
           },
           {
-            "data.holding_id": "{{user.data.holding_id}}"
+            "$and": [
+              {
+                "data.holding_id": "{{user.data.holding_id}}"
+              },
+              {
+                "user_condition": {
+                  "role": "admin"
+                }
+              }
+            ]
           },
           {
             "user_condition": {
@@ -3397,7 +3613,16 @@
             }
           },
           {
-            "data.holding_id": "{{user.data.holding_id}}"
+            "$and": [
+              {
+                "data.holding_id": "{{user.data.holding_id}}"
+              },
+              {
+                "user_condition": {
+                  "role": "admin"
+                }
+              }
+            ]
           },
           {
             "user_condition": {
@@ -3414,7 +3639,16 @@
             }
           },
           {
-            "data.holding_id": "{{user.data.holding_id}}"
+            "$and": [
+              {
+                "data.holding_id": "{{user.data.holding_id}}"
+              },
+              {
+                "user_condition": {
+                  "role": "admin"
+                }
+              }
+            ]
           },
           {
             "user_condition": {
@@ -3431,7 +3665,16 @@
             }
           },
           {
-            "data.holding_id": "{{user.data.holding_id}}"
+            "$and": [
+              {
+                "data.holding_id": "{{user.data.holding_id}}"
+              },
+              {
+                "user_condition": {
+                  "role": "admin"
+                }
+              }
+            ]
           },
           {
             "user_condition": {
@@ -3448,7 +3691,16 @@
             }
           },
           {
-            "data.holding_id": "{{user.data.holding_id}}"
+            "$and": [
+              {
+                "data.holding_id": "{{user.data.holding_id}}"
+              },
+              {
+                "user_condition": {
+                  "role": "admin"
+                }
+              }
+            ]
           },
           {
             "user_condition": {

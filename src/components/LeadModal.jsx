@@ -17,15 +17,15 @@ import { CHANNELS } from "@/lib/meta";
 import { RUN_STATUS, channelName } from "@/lib/automations";
 
 const qualityConfig = {
-  gold: { label: "Ouro", color: "text-amber-500", bg: "bg-amber-50" },
-  silver: { label: "Prata", color: "text-slate-500", bg: "bg-slate-100" },
-  bronze: { label: "Bronze", color: "text-orange-700", bg: "bg-orange-50" },
+  gold: { label: "Ouro", color: "text-warning", bg: "bg-warning/10" },
+  silver: { label: "Prata", color: "text-muted-foreground", bg: "bg-muted" },
+  bronze: { label: "Bronze", color: "text-warning", bg: "bg-warning/10" },
 };
 
 const priorityConfig = {
-  high: { label: "Alta", color: "text-rose-600", bg: "bg-rose-50" },
-  medium: { label: "Média", color: "text-amber-600", bg: "bg-amber-50" },
-  low: { label: "Baixa", color: "text-blue-600", bg: "bg-blue-50" },
+  high: { label: "Alta", color: "text-destructive", bg: "bg-destructive/10" },
+  medium: { label: "Média", color: "text-warning", bg: "bg-warning/10" },
+  low: { label: "Baixa", color: "text-info", bg: "bg-info/10" },
 };
 
 const triggerLabels = {
@@ -312,7 +312,7 @@ export default function LeadModal({ open, onClose, lead, isNew, stageId, pipelin
                     );
                   })}
                   {lead.opted_out && (
-                    <div className="flex items-center justify-between gap-2 p-2 rounded-lg bg-amber-50 text-amber-800 text-xs">
+                    <div className="flex items-center justify-between gap-2 p-2 rounded-lg bg-warning/10 text-warning text-xs">
                       <span>Este contato pediu para não receber mensagens automáticas{lead.opted_out_at ? ` (${new Date(lead.opted_out_at).toLocaleDateString("pt-BR")})` : ""}.</span>
                       <button className="font-semibold underline shrink-0" onClick={() => { base44.entities.Contact.update(lead.id, { opted_out: false }).then(() => store.refreshContacts()); }}>Voltou a aceitar</button>
                     </div>
@@ -351,8 +351,8 @@ export default function LeadModal({ open, onClose, lead, isNew, stageId, pipelin
               </div>
               <div>
                 <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Telefone</label>
-                <input type="text" value={form.phone} onChange={e => { setForm({ ...form, phone: formatPhone(e.target.value) }); setPhoneError(""); }} className={cn("w-full mt-1 px-3 py-2 text-sm rounded-lg border focus:ring-2 focus:ring-ring outline-none", phoneError ? "border-rose-500" : "border-border")} placeholder="(00) 00000-0000" />
-                {phoneError && <p className="text-xs text-rose-600 mt-1">{phoneError}</p>}
+                <input type="text" value={form.phone} onChange={e => { setForm({ ...form, phone: formatPhone(e.target.value) }); setPhoneError(""); }} className={cn("w-full mt-1 px-3 py-2 text-sm rounded-lg border focus:ring-2 focus:ring-ring outline-none", phoneError ? "border-destructive" : "border-border")} placeholder="(00) 00000-0000" />
+                {phoneError && <p className="text-xs text-destructive mt-1">{phoneError}</p>}
               </div>
               <div>
                 <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Instagram</label>
@@ -416,7 +416,7 @@ export default function LeadModal({ open, onClose, lead, isNew, stageId, pipelin
                     ))}
                   </select>
                   {form.pipeline_id !== lead.pipeline_id && (
-                    <p className="text-xs text-amber-600 mt-1">Ao salvar, o lead entra na 1ª etapa deste funil e a contagem de tempo reinicia.</p>
+                    <p className="text-xs text-warning mt-1">Ao salvar, o lead entra na 1ª etapa deste funil e a contagem de tempo reinicia.</p>
                   )}
                 </div>
               )}
@@ -488,7 +488,7 @@ export default function LeadModal({ open, onClose, lead, isNew, stageId, pipelin
                   return (
                     <div key={t.id} className="flex items-center gap-3 p-3 rounded-lg bg-muted/50">
                       <button onClick={() => toggleTask(t.id)}>
-                        {t.done ? <CheckCircle2 className="w-5 h-5 text-emerald-500" /> : <Circle className="w-5 h-5 text-muted-foreground" />}
+                        {t.done ? <CheckCircle2 className="w-5 h-5 text-success" /> : <Circle className="w-5 h-5 text-muted-foreground" />}
                       </button>
                       <div className="flex-1 min-w-0">
                         <p className={cn("text-sm font-medium", t.done && "line-through text-muted-foreground")}>{t.title}</p>
@@ -500,7 +500,7 @@ export default function LeadModal({ open, onClose, lead, isNew, stageId, pipelin
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
                         {t.done && t.completed_by_name && (
-                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-600 text-[10px] font-medium">
+                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-success/10 text-success text-[10px] font-medium">
                             <CheckCircle2 className="w-2.5 h-2.5" />{t.completed_by_name}
                           </span>
                         )}
@@ -546,15 +546,15 @@ export default function LeadModal({ open, onClose, lead, isNew, stageId, pipelin
                 ) : automations.map(a => (
                   <div key={a.id} className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className={cn("p-2 rounded-lg", a.enabled ? "bg-emerald-50" : "bg-muted")}>
-                        <Zap className={cn("w-3.5 h-3.5", a.enabled ? "text-emerald-600" : "text-muted-foreground")} />
+                      <div className={cn("p-2 rounded-lg", a.enabled ? "bg-success/10" : "bg-muted")}>
+                        <Zap className={cn("w-3.5 h-3.5", a.enabled ? "text-success" : "text-muted-foreground")} />
                       </div>
                       <div className="min-w-0">
                         <p className="text-sm font-medium truncate">{a.name}</p>
                         <p className="text-xs text-muted-foreground">{triggerLabels[a.trigger_type] || a.trigger_type}</p>
                       </div>
                     </div>
-                    <span className={cn("text-[10px] font-semibold px-2 py-1 rounded-full", a.enabled ? "bg-emerald-50 text-emerald-600" : "bg-muted text-muted-foreground")}>
+                    <span className={cn("text-[10px] font-semibold px-2 py-1 rounded-full", a.enabled ? "bg-success/10 text-success" : "bg-muted text-muted-foreground")}>
                       {a.enabled ? "Ativa" : "Inativa"}
                     </span>
                   </div>
@@ -601,10 +601,10 @@ export default function LeadModal({ open, onClose, lead, isNew, stageId, pipelin
                     {cf.options?.length > 0 && <p className="text-xs text-muted-foreground mt-0.5">{cf.options.length} opções</p>}
                   </div>
                   <div className="flex gap-1">
-                    <button onClick={() => setEditingField(cf)} className="p-1.5 rounded-lg hover:bg-blue-50 text-muted-foreground hover:text-blue-600 transition-colors">
+                    <button onClick={() => setEditingField(cf)} className="p-1.5 rounded-lg hover:bg-info/10 text-muted-foreground hover:text-info transition-colors">
                       <Pencil className="w-4 h-4" />
                     </button>
-                    <button onClick={() => store.deleteCustomField(cf.id)} className="p-1.5 rounded-lg hover:bg-rose-50 text-muted-foreground hover:text-rose-600 transition-colors">
+                    <button onClick={() => store.deleteCustomField(cf.id)} className="p-1.5 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors">
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>

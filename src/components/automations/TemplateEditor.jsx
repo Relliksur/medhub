@@ -114,20 +114,20 @@ export default function TemplateEditor({ open, onClose, clinicId, template, init
             )}
 
             {locked && (
-              <div className="flex gap-2 p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-800">
+              <div className="flex gap-2 p-3 rounded-lg bg-warning/10 border border-warning/25 text-xs text-warning">
                 <Info className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>Este modelo já foi enviado à Meta, que analisou exatamente este texto. Por isso só o nome interno e a descrição podem mudar. Para alterar o texto, use <b>Duplicar</b> e envie a cópia para aprovação.</span>
               </div>
             )}
             {template?.status === "rejected" && (
-              <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-800 space-y-1">
+              <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/25 text-xs text-destructive space-y-1">
                 <p className="font-semibold">A Meta reprovou este modelo.</p>
                 {template.rejection_reason && <p>{REJECTION_HINT[template.rejection_reason] || template.rejection_reason}</p>}
                 <p>Ajuste o texto e envie de novo.</p>
               </div>
             )}
             {["paused", "disabled"].includes(template?.status) && (
-              <div className="p-3 rounded-lg bg-orange-50 border border-orange-200 text-xs text-orange-800">
+              <div className="p-3 rounded-lg bg-warning/10 border border-warning/25 text-xs text-warning">
                 A Meta {template.status === "paused" ? "pausou" : "desativou"} este modelo por feedback negativo dos clientes ou baixa leitura. Enquanto estiver assim, ele não é enviado. {template.rejection_reason}
               </div>
             )}
@@ -217,7 +217,7 @@ export default function TemplateEditor({ open, onClose, clinicId, template, init
                         <Input disabled={locked} value={b.text} onChange={(e) => setButton(i, { text: e.target.value })} placeholder="Texto do botão" maxLength={25} className="h-8 text-sm" />
                         {b.type === "url" && <Input disabled={locked} value={b.url} onChange={(e) => setButton(i, { url: e.target.value })} placeholder="https://…" className="h-8 text-sm" />}
                         {b.type === "phone" && <Input disabled={locked} value={b.phone} onChange={(e) => setButton(i, { phone: e.target.value })} placeholder="(11) 4004-1234" className="h-8 text-sm" />}
-                        {!locked && <button onClick={() => set({ buttons: form.buttons.filter((_, j) => j !== i) })} className="p-1 text-muted-foreground hover:text-rose-600"><X className="w-4 h-4" /></button>}
+                        {!locked && <button onClick={() => set({ buttons: form.buttons.filter((_, j) => j !== i) })} className="p-1 text-muted-foreground hover:text-destructive"><X className="w-4 h-4" /></button>}
                       </div>
                     ))}
                   </div>
@@ -243,23 +243,23 @@ export default function TemplateEditor({ open, onClose, clinicId, template, init
           <div className="space-y-4">
             <div>
               <p className={cn(lbl, "mb-2")}>Pré-visualização</p>
-              <div className="rounded-xl bg-[#e7ddd3] p-3">
-                <div className="bg-white rounded-lg rounded-tl-none shadow-sm p-2.5 text-[13px] leading-snug whitespace-pre-wrap break-words">
+              <div className="rounded-xl bg-muted p-3">
+                <div className="bg-card rounded-lg rounded-tl-none shadow-sm p-2.5 text-[13px] leading-snug whitespace-pre-wrap break-words">
                   {isWa && form.header_text && <p className="font-semibold mb-1">{renderSample(form.header_text, form.samples)}</p>}
                   {preview || <span className="text-muted-foreground">Seu texto aparece aqui…</span>}
                   {isWa && form.footer && <p className="text-[11px] text-muted-foreground mt-1.5">{form.footer}</p>}
                 </div>
                 {isWa && form.buttons.map((b, i) => (
-                  <div key={i} className="mt-1 bg-white rounded-lg shadow-sm text-center text-[13px] text-sky-600 font-medium py-1.5">{b.text || "Botão"}</div>
+                  <div key={i} className="mt-1 bg-card rounded-lg shadow-sm text-center text-[13px] text-info font-medium py-1.5">{b.text || "Botão"}</div>
                 ))}
               </div>
               <p className="text-[10px] text-muted-foreground mt-1">Os valores são exemplos; cada cliente recebe os próprios dados.</p>
             </div>
 
             <div className="space-y-1.5">
-              {check.errors.map((e, i) => <p key={i} className="flex gap-1.5 text-xs text-rose-700"><AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />{e}</p>)}
-              {check.warnings.map((e, i) => <p key={i} className="flex gap-1.5 text-xs text-amber-700"><Info className="w-3.5 h-3.5 shrink-0 mt-0.5" />{e}</p>)}
-              {!check.errors.length && <p className="flex gap-1.5 text-xs text-emerald-700"><CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" />{isWa ? "Dentro das regras da Meta." : "Pronta para usar."}</p>}
+              {check.errors.map((e, i) => <p key={i} className="flex gap-1.5 text-xs text-destructive"><AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />{e}</p>)}
+              {check.warnings.map((e, i) => <p key={i} className="flex gap-1.5 text-xs text-warning"><Info className="w-3.5 h-3.5 shrink-0 mt-0.5" />{e}</p>)}
+              {!check.errors.length && <p className="flex gap-1.5 text-xs text-success"><CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" />{isWa ? "Dentro das regras da Meta." : "Pronta para usar."}</p>}
             </div>
 
             {template?.submitted_at && (

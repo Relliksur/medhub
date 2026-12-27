@@ -21,7 +21,7 @@ export default function StageDeleteModal({ open, onClose, stage, stages, leadCou
       <DialogContent>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <AlertTriangle className="w-5 h-5 text-rose-500" />
+            <AlertTriangle className="w-5 h-5 text-destructive" />
             Excluir Etapa
           </DialogTitle>
           <DialogDescription>

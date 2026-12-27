@@ -2,11 +2,10 @@ import React, { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { permissionsStore } from "@/lib/permissions";
+import { ROLE_PRESETS, allModules as modules, permissionsStore } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 import { Trash2 } from "lucide-react";
 
-const modules = ["Dashboard", "Pacientes", "Prontuário", "Agenda", "CRM", "Comunicação", "Marketing", "Financeiro", "Equipe", "Configurações", "Agentes IA", "Automações"];
 const operations = ["view", "create", "edit", "delete", "export"];
 const opLabels = { view: "Ver", create: "Criar", edit: "Editar", delete: "Excluir", export: "Exportar" };
 
@@ -58,9 +57,22 @@ export default function RoleModal({ open, onClose, role, onSave, onDelete }) {
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{isEdit ? "Editar Função" : "Nova Função"}</DialogTitle>
+          <DialogTitle>{isEdit ? "Editar função" : "Nova função"}</DialogTitle>
         </DialogHeader>
         <div className="space-y-4 py-4">
+          {!isEdit && (
+            <div>
+              <p className="text-sm font-medium">Começar de um modelo</p>
+              <div className="mt-2 grid gap-2 sm:grid-cols-3">
+                {ROLE_PRESETS.map((r) => (
+                  <button key={r.name} type="button" aria-pressed={name === r.name} onClick={() => { setName(r.name); setDescription(r.description); setPermissions(clone(r.permissions)); }}
+                    className={cn("rounded-lg border p-3 text-left transition-colors hover:bg-accent", name === r.name ? "border-primary/50 bg-primary/10" : "border-border")}>
+                    <span className="block text-sm font-medium">{r.name}</span><span className="mt-0.5 block text-xs text-muted-foreground">{r.description}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Nome da Função *</label>
@@ -74,7 +86,7 @@ export default function RoleModal({ open, onClose, role, onSave, onDelete }) {
 
           <div>
             <p className="text-sm font-medium mb-2">Permissões por módulo</p>
-            <p className="text-xs text-muted-foreground mb-3">Funções customizadas nascem sem acesso (deny-by-default). Marque as permissões necessárias.</p>
+            <p className="text-xs text-muted-foreground mb-3">O que não estiver marcado fica bloqueado.</p>
             <div className="rounded-lg border border-border overflow-x-auto">
               <table className="w-full">
                 <thead>
@@ -103,7 +115,7 @@ export default function RoleModal({ open, onClose, role, onSave, onDelete }) {
 
           <div className="p-4 rounded-lg border border-border bg-muted/30">
             <p className="text-sm font-medium mb-1">Permissões específicas do CRM</p>
-            <p className="text-xs text-muted-foreground mb-3">Controle granular de ações dentro do módulo CRM.</p>
+            <p className="text-xs text-muted-foreground mb-3">Ações que só existem no CRM.</p>
             <div className="flex gap-5 flex-wrap">
               {crmGranular.map(g => (
                 <label key={g.key} className="flex items-center gap-2 text-sm cursor-pointer">
@@ -131,7 +143,7 @@ export default function RoleModal({ open, onClose, role, onSave, onDelete }) {
           ) : (
             <>
               <Button variant="outline" onClick={onClose}>Cancelar</Button>
-              <Button onClick={handleSave}>{isEdit ? "Salvar" : "Criar Função"}</Button>
+              <Button onClick={handleSave}>{isEdit ? "Salvar" : "Criar função"}</Button>
             </>
           )}
         </DialogFooter>

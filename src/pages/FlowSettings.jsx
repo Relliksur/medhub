@@ -53,7 +53,7 @@ export default function FlowSettings() {
     <div className="mx-auto max-w-4xl space-y-5 p-4 md:p-6">
       <header>
         <Link to="/config" className="mb-2 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" />Configurações</Link>
-        <h1 className="font-heading text-xl font-bold">Módulos e etapas · {selectedClinic.name}</h1>
+        <h1 className="font-heading text-xl font-semibold">Módulos e etapas · {selectedClinic.name}</h1>
         <p className="text-sm text-muted-foreground">Cada módulo funciona sozinho. Ligue só os que a empresa usa e dê às etapas os nomes que ela usa no dia a dia. Deixar o nome vazio volta ao padrão.</p>
       </header>
 
@@ -86,7 +86,7 @@ export default function FlowSettings() {
       {error && <p className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
       <div className="sticky bottom-0 -mx-4 flex items-center gap-3 border-t border-border bg-background/95 px-4 py-3 backdrop-blur md:-mx-6 md:px-6">
         <Button onClick={save} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Salvar"}</Button>
-        {saved && <span className="flex items-center gap-1 text-sm text-emerald-600"><Check className="h-4 w-4" />Salvo</span>}
+        {saved && <span className="flex items-center gap-1 text-sm text-success"><Check className="h-4 w-4" />Salvo</span>}
         <span className="text-xs text-muted-foreground">Sem cobrança automática por módulo, por enquanto: é só liga e desliga.</span>
       </div>
     </div>

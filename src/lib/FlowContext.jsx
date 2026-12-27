@@ -18,7 +18,11 @@ const errMsg = (e) => e?.response?.data?.message || e?.message || 'Erro inespera
  * (Social, Atendimento, Vendas, Pós-vendas), para não reler milhares de fichas a cada troca de módulo.
  */
 export function FlowProvider({ children }) {
-  const { selectedClinicId, selectedClinic, isMaster, clinicRole, reload: reloadClinic } = useClinic();
+  const { selectedClinicId, selectedClinic, isMaster, clinicRole, scopeIds, isHoldingView, clinicName, reload: reloadClinic } = useClinic();
+  const [active, setActive] = useState(false); // só lê as fichas quando alguma tela realmente precisa delas
+  const activate = useCallback(() => setActive(true), []);
+  const [lead, setLead] = useState(null); // ficha aberta por cima de qualquer tela
+  const scopeKey = scopeIds.join(',');
   const conf = useProspectConfig(selectedClinicId);
   const [leads, setLeads] = useState(null);
   const [mentees, setMentees] = useState(null);
@@ -26,24 +30,32 @@ export function FlowProvider({ children }) {
   const timer = useRef(null);
 
   const load = useCallback(async () => {
-    if (!selectedClinicId) return;
+    if (!active || !scopeKey) return;
+    const clinic_id = { $in: scopeKey.split(',') };
     try {
       const [l, m] = await Promise.all([
-        base44.entities.ProspectLead.filter({ clinic_id: selectedClinicId }, '-updated_date', 5000, 0, LIST_FIELDS),
-        base44.entities.ProspectMentee.filter({ clinic_id: selectedClinicId }, 'name', 1000),
+        base44.entities.ProspectLead.filter({ clinic_id }, '-updated_date', 5000, 0, LIST_FIELDS),
+        base44.entities.ProspectMentee.filter({ clinic_id }, 'name', 1000),
       ]);
       setLeads(l); setMentees(m); setError('');
     } catch (e) { setError(errMsg(e)); }
-  }, [selectedClinicId]);
+  }, [active, scopeKey]);
 
   useEffect(() => { setLeads(null); setMentees(null); load(); }, [load]);
   // outra pessoa mexeu numa ficha → recarrega (com pausa para juntar várias mudanças)
   useEffect(() => {
-    if (!selectedClinicId) return undefined;
+    if (!active || !scopeKey) return undefined;
     const again = () => { clearTimeout(timer.current); timer.current = setTimeout(load, 1500); };
     const offs = [base44.entities.ProspectLead.subscribe(again), base44.entities.ProspectMentee.subscribe(again)];
     return () => { offs.forEach((o) => o()); clearTimeout(timer.current); };
-  }, [selectedClinicId, load]);
+  }, [active, scopeKey, load]);
+
+  // sem configuração gravada, as contas do Instagram são as que já aparecem nas fichas (nada de conta de outra empresa)
+  const cfg = useMemo(() => {
+    if (conf.row || !leads) return conf.cfg;
+    const seen = [...new Set(leads.flatMap((l) => (Array.isArray(l.accounts) ? l.accounts : [])))].filter(Boolean).sort();
+    return seen.length ? { ...conf.cfg, accounts: seen.map((key) => ({ key, label: `@${key}`, handle: key })) } : conf.cfg;
+  }, [conf.row, conf.cfg, leads]);
 
   const lic = useMemo(() => licenseOf(selectedClinic), [selectedClinic]);
   const mods = useMemo(() => resolveModules(selectedClinic), [selectedClinic]);
@@ -89,9 +101,9 @@ export function FlowProvider({ children }) {
   }, [selectedClinic, reloadClinic]);
 
   const value = useMemo(() => ({
-    clinicId: selectedClinicId, clinic: selectedClinic, lic, mods, conf, cfg: conf.cfg, leads, mentees, loading: !error && (leads === null || mentees === null), error,
+    clinicId: selectedClinicId, clinic: selectedClinic, scopeIds, isHoldingView, clinicName, activate, lead, openLead: setLead, lic, mods, conf, cfg, leads, mentees, loading: !error && (leads === null || mentees === null), error,
     reload: load, plan, move, create, saveFlow, canManage, menteeHandles,
-  }), [selectedClinicId, selectedClinic, lic, mods, conf, leads, mentees, error, load, plan, move, create, saveFlow, canManage, menteeHandles]);
+  }), [selectedClinicId, selectedClinic, scopeIds, isHoldingView, clinicName, activate, lead, lic, mods, conf, cfg, leads, mentees, error, load, plan, move, create, saveFlow, canManage, menteeHandles]);
 
   return <FlowContext.Provider value={value}>{children}</FlowContext.Provider>;
 }
@@ -99,6 +111,10 @@ export function FlowProvider({ children }) {
 export const useFlow = () => {
   const v = useContext(FlowContext);
   if (!v) throw new Error('useFlow fora do FlowProvider');
+  const { activate } = v;
+  useEffect(() => { activate(); }, [activate]);
   return v;
 };
+/** Só para abrir a ficha de alguém: não dispara a leitura da lista inteira. */
+export const useLeadHost = () => useContext(FlowContext);
 export { errMsg };

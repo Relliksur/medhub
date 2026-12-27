@@ -225,9 +225,9 @@ export default function Settings() {
 
   if (!holdingId) {
     return (
-      <div className="p-6 space-y-6 max-w-[1200px] mx-auto">
+      <div className="page space-y-6">
         <div>
-          <h1 className="text-2xl font-heading font-bold">Configurações</h1>
+          <h1 className="text-2xl font-semibold">Configurações</h1>
           <p className="text-muted-foreground text-sm">Personalize seu sistema e sua clínica</p>
         </div>
         <div className="p-8 rounded-xl border border-border bg-card text-center">
@@ -239,9 +239,9 @@ export default function Settings() {
   }
 
   return (
-    <div className="p-6 space-y-6 max-w-[1200px] mx-auto">
+    <div className="page space-y-6">
       <div>
-        <h1 className="text-2xl font-heading font-bold">Configurações</h1>
+        <h1 className="text-2xl font-semibold">Configurações</h1>
         <p className="text-muted-foreground text-sm">Personalize seu sistema e sua clínica</p>
       </div>
 
@@ -258,7 +258,7 @@ export default function Settings() {
       </div>
 
       {saved && (
-        <div className="flex items-center gap-2 p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm">
+        <div className="flex items-center gap-2 p-3 rounded-lg bg-success/10 border border-success/25 text-success text-sm">
           <Check className="w-4 h-4" />
           Alterações salvas com sucesso!
         </div>
@@ -301,7 +301,7 @@ export default function Settings() {
                       <p className="text-xs text-muted-foreground">{o.onboarding_data?.specialty || "Geral"}</p>
                     </div>
                   </div>
-                  <span className={cn("text-xs font-semibold px-2 py-1 rounded-full", o.status === "active" ? "bg-emerald-50 text-emerald-600" : o.status === "suspended" ? "bg-rose-50 text-rose-600" : "bg-amber-50 text-amber-600")}>
+                  <span className={cn("text-xs font-semibold px-2 py-1 rounded-full", o.status === "active" ? "bg-success/10 text-success" : o.status === "suspended" ? "bg-destructive/10 text-destructive" : "bg-warning/10 text-warning")}>
                     {o.status === "active" ? "Ativa" : o.status === "suspended" ? "Suspensa" : "Onboarding"}
                   </span>
                 </div>
@@ -333,7 +333,7 @@ export default function Settings() {
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className={cn("text-xs font-semibold px-2 py-1 rounded-full", o.status === "active" ? "bg-emerald-50 text-emerald-600" : o.status === "suspended" ? "bg-rose-50 text-rose-600" : "bg-amber-50 text-amber-600")}>
+                    <span className={cn("text-xs font-semibold px-2 py-1 rounded-full", o.status === "active" ? "bg-success/10 text-success" : o.status === "suspended" ? "bg-destructive/10 text-destructive" : "bg-warning/10 text-warning")}>
                       {o.status === "active" ? "Ativa" : o.status === "suspended" ? "Suspensa" : "Onboarding"}
                     </span>
                     <Button size="sm" variant="outline" onClick={() => setEditingOrg(o)}><Pencil className="w-3.5 h-3.5 mr-1" />Editar</Button>
@@ -457,8 +457,8 @@ export default function Settings() {
                       <td className="px-4 py-3 text-sm">{entityLabels[f.entity_type] || f.entity_type}</td>
                       <td className="px-4 py-3 text-sm font-medium">{f.field_label}</td>
                       <td className="px-4 py-3"><span className="text-xs font-semibold px-2 py-1 rounded bg-muted">{fieldTypeLabels[f.field_type] || f.field_type}</span></td>
-                      <td className="px-4 py-3 text-center">{f.required ? <Check className="w-4 h-4 text-emerald-500 mx-auto" /> : <span className="text-muted-foreground/30">—</span>}</td>
-                      <td className="px-4 py-3 text-center">{f.show_on_card ? <Check className="w-4 h-4 text-emerald-500 mx-auto" /> : <span className="text-muted-foreground/30">—</span>}</td>
+                      <td className="px-4 py-3 text-center">{f.required ? <Check className="w-4 h-4 text-success mx-auto" /> : <span className="text-muted-foreground/30">—</span>}</td>
+                      <td className="px-4 py-3 text-center">{f.show_on_card ? <Check className="w-4 h-4 text-success mx-auto" /> : <span className="text-muted-foreground/30">—</span>}</td>
                     </tr>
                   ))}
                 </tbody>

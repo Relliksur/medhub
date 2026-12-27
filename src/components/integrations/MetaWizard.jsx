@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/use-toast";
 import { cn } from "@/lib/utils";
-import { CHANNELS, metaCall } from "@/lib/meta";
+import { CHANNELS, metaCall, registrationStage } from "@/lib/meta";
 
 const STEPS = ["Preparação", "Criar o app", "Chaves do app", "Usuário do sistema", "Webhook", "Contas", "Testar"];
 
@@ -53,10 +53,10 @@ function CopyField({ label, value }) {
 
 function Note({ tone = "info", children }) {
   const tones = {
-    info: "bg-blue-50 text-blue-900 border-blue-200",
-    warn: "bg-amber-50 text-amber-900 border-amber-200",
-    ok: "bg-emerald-50 text-emerald-900 border-emerald-200",
-    error: "bg-rose-50 text-rose-900 border-rose-200",
+    info: "bg-info/10 text-info border-info/25",
+    warn: "bg-warning/10 text-warning border-warning/25",
+    ok: "bg-success/10 text-success border-success/25",
+    error: "bg-destructive/10 text-destructive border-destructive/25",
   };
   const Icon = tone === "ok" ? CheckCircle2 : tone === "info" ? Info : AlertTriangle;
   return (
@@ -95,6 +95,8 @@ export default function MetaWizard({ open, onClose, clinicId, clinicName, initia
   const [busy, setBusy] = useState("");
   const [appId, setAppId] = useState("");
   const [appSecret, setAppSecret] = useState("");
+  const [igAppSecret, setIgAppSecret] = useState("");
+  const [wabaId, setWabaId] = useState("");
   const [token, setToken] = useState("");
   const [tokenInfo, setTokenInfo] = useState(null);
   const [hookResults, setHookResults] = useState(null);
@@ -115,7 +117,7 @@ export default function MetaWizard({ open, onClose, clinicId, clinicName, initia
   useEffect(() => {
     if (!open) return;
     setLoading(true);
-    setFound(null); setHookResults(null); setTokenInfo(null); setToken(""); setAppSecret(""); setIgToken("");
+    setFound(null); setHookResults(null); setTokenInfo(null); setToken(""); setAppSecret(""); setIgAppSecret(""); setWabaId(""); setIgToken("");
     refresh().then((res) => {
       if (res?.app) {
         setAppId(res.app.app_id || "");
@@ -134,9 +136,9 @@ export default function MetaWizard({ open, onClose, clinicId, clinicName, initia
   };
 
   const saveApp = () => run("app", async () => {
-    const res = await metaCall("save_app", { clinic_id: clinicId, app_id: appId, app_secret: appSecret });
+    const res = await metaCall("save_app", { clinic_id: clinicId, app_id: appId, app_secret: appSecret, ig_app_secret: igAppSecret.trim() || undefined });
     if (res?.ok) {
-      setAppSecret("");
+      setAppSecret(""); setIgAppSecret("");
       toast({ title: `App conectado: ${res.app.app_name || res.app.app_id}` });
       await refresh();
       setStep(3);
@@ -156,9 +158,15 @@ export default function MetaWizard({ open, onClose, clinicId, clinicName, initia
   });
 
   const discover = () => run("discover", async () => {
-    const res = await metaCall("discover", { clinic_id: clinicId });
+    const res = await metaCall("discover", { clinic_id: clinicId, waba_id: wabaId.trim() || undefined });
     if (res?.ok) setFound(res);
     else toast({ title: "Não foi possível buscar as contas", description: res?.message, variant: "destructive" });
+  });
+
+  const toggleHumanAgent = (enabled) => run("human", async () => {
+    const res = await metaCall("set_human_agent", { clinic_id: clinicId, enabled });
+    if (res?.ok) await refresh();
+    else toast({ title: "Não foi possível salvar", description: res?.message, variant: "destructive" });
   });
 
   const connect = (key, action, payload, okTitle) => run(key, async () => {
@@ -175,7 +183,7 @@ export default function MetaWizard({ open, onClose, clinicId, clinicName, initia
       clinic_id: clinicId, phone_number_id: phoneId, step: stepName, code: cur.code, pin: cur.pin,
     });
     if (!res?.ok) { regStep(phoneId, { error: res?.message || "Não foi possível concluir." }); return; }
-    if (stepName === "request_code") regStep(phoneId, { stage: "code", error: "" });
+    if (stepName === "request_code") regStep(phoneId, { stage: res.phone?.code_verification_status === "VERIFIED" ? "pin" : "code", error: "" });
     else if (stepName === "verify_code") regStep(phoneId, { stage: "pin", error: "" });
     else { regStep(phoneId, { stage: "done", error: "" }); toast({ title: "Número registrado no WhatsApp Cloud API" }); await discover(); }
   });
@@ -256,8 +264,13 @@ export default function MetaWizard({ open, onClose, clinicId, clinicName, initia
                     <Input value={appId} onChange={(e) => setAppId(e.target.value)} placeholder="Ex.: 123456789012345" inputMode="numeric" />
                   </div>
                   <div className="space-y-1">
-                    <label className="text-xs font-medium">Chave secreta do aplicativo {app?.has_secret && <span className="text-emerald-600 font-normal">(já salva — deixe em branco para manter)</span>}</label>
+                    <label className="text-xs font-medium">Chave secreta do aplicativo {app?.has_secret && <span className="text-success font-normal">(já salva — deixe em branco para manter)</span>}</label>
                     <Input type="password" autoComplete="off" value={appSecret} onChange={(e) => setAppSecret(e.target.value)} placeholder={app?.has_secret ? "••••••••••••••••" : "Cole a chave secreta"} />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-xs font-medium">Chave secreta do app do Instagram (opcional) {app?.has_ig_secret && <span className="text-success font-normal">(já salva — deixe em branco para manter)</span>}</label>
+                    <Input type="password" autoComplete="off" value={igAppSecret} onChange={(e) => setIgAppSecret(e.target.value)} placeholder={app?.has_ig_secret ? "••••••••••••••••" : "Só se for usar o Instagram"} />
+                    <p className="text-[11px] text-muted-foreground">Fica em Instagram → Configuração da API com login do Instagram. O Instagram pode assinar as mensagens com esta chave em vez da principal; sem ela, as mensagens podem ser recusadas.</p>
                   </div>
                   <Button onClick={saveApp} disabled={busy === "app" || !appId || (!appSecret && !app?.has_secret)}>
                     {busy === "app" && <Loader2 className="w-4 h-4 mr-1 animate-spin" />}Validar e salvar
@@ -282,7 +295,7 @@ export default function MetaWizard({ open, onClose, clinicId, clinicName, initia
                 </div>
                 <Note tone="warn"><p>Gere o token <b>só depois</b> de criar o app com os três casos de uso e publicá-lo. Se alguma permissão estiver faltando na lista, volte, confirme os casos de uso e gere outro token.</p></Note>
                 <div className="space-y-2">
-                  <label className="text-xs font-medium">Token do usuário do sistema {app?.has_token && <span className="text-emerald-600 font-normal">(já salvo — cole outro só se precisar trocar)</span>}</label>
+                  <label className="text-xs font-medium">Token do usuário do sistema {app?.has_token && <span className="text-success font-normal">(já salvo — cole outro só se precisar trocar)</span>}</label>
                   <Textarea value={token} onChange={(e) => setToken(e.target.value.trim())} rows={3} autoComplete="off" placeholder="EAAB…" className="font-mono text-xs" />
                   <Button onClick={saveToken} disabled={busy === "token" || token.length < 20}>
                     {busy === "token" && <Loader2 className="w-4 h-4 mr-1 animate-spin" />}Validar e salvar token
@@ -321,7 +334,7 @@ export default function MetaWizard({ open, onClose, clinicId, clinicName, initia
                 {hookResults && (
                   <div className="space-y-1.5">
                     {hookResults.map((r) => (
-                      <div key={r.object} className={cn("flex items-start gap-2 text-xs rounded-lg border p-2", r.ok ? "bg-emerald-50 border-emerald-200 text-emerald-900" : "bg-rose-50 border-rose-200 text-rose-900")}>
+                      <div key={r.object} className={cn("flex items-start gap-2 text-xs rounded-lg border p-2", r.ok ? "bg-success/10 border-success/25 text-success" : "bg-destructive/10 border-destructive/25 text-destructive")}>
                         {r.ok ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertTriangle className="w-4 h-4 shrink-0" />}
                         <span><b>{{ whatsapp_business_account: "WhatsApp", page: "Messenger", instagram: "Instagram" }[r.object] || r.object}</b>{r.ok ? " — webhook configurado" : ` — ${r.message}`}</span>
                       </div>
@@ -332,7 +345,7 @@ export default function MetaWizard({ open, onClose, clinicId, clinicName, initia
                 <details className="text-xs text-muted-foreground">
                   <summary className="cursor-pointer font-medium text-foreground">Se o automático falhar: configurar manualmente</summary>
                   <div className="mt-2 space-y-2">
-                    <p>No painel do app, em cada produto (WhatsApp → Configuração, Messenger → Configurações, Instagram → Configuração da API), clique em <b>Editar</b> no webhook, cole a URL e o token acima e confirme. Depois inscreva o campo <b>messages</b> (no Messenger, também <b>message_echoes</b>, <b>message_reads</b>, <b>message_deliveries</b> e <b>messaging_postbacks</b>).</p>
+                    <p>No painel do app, em cada produto (WhatsApp → Configuração, Messenger → Configurações, Instagram → Configuração da API), clique em <b>Editar</b> no webhook, cole a URL e o token acima e confirme. Depois inscreva o campo <b>messages</b> (no Messenger, também <b>message_echoes</b>, <b>message_reads</b>, <b>message_deliveries</b> e <b>messaging_postbacks</b>; no Instagram, também <b>message_echoes</b>, <b>messaging_seen</b> e <b>messaging_postbacks</b>).</p>
                     <p>A mensagem “não foi possível validar a URL” quase sempre é token de verificação digitado diferente.</p>
                   </div>
                 </details>
@@ -361,6 +374,16 @@ export default function MetaWizard({ open, onClose, clinicId, clinicName, initia
                     <section className="space-y-2">
                       <h4 className="text-sm font-semibold flex items-center gap-1.5"><CHANNELS.whatsapp.icon className={cn("w-4 h-4", CHANNELS.whatsapp.color)} />WhatsApp</h4>
                       {found.wabas.length === 0 && <p className="text-xs text-muted-foreground">Nenhuma conta do WhatsApp Business encontrada. Confirme que ela foi adicionada como ativo do usuário do sistema (passo 4). O número é adicionado em <Ext href="https://business.facebook.com/wa/manage/phone-numbers/">WhatsApp Manager → Números de telefone</Ext>.</p>}
+                      <details className="text-xs" open={found.wabas.length === 0}>
+                        <summary className="cursor-pointer font-medium">Não apareceu? Informe o ID da conta do WhatsApp Business</summary>
+                        <div className="mt-2 space-y-1">
+                          <label htmlFor="meta-waba-id" className="text-muted-foreground">Número de cerca de 15 dígitos, em Configurações do negócio → Contas → Contas do WhatsApp. Não é o número de telefone nem o ID do telefone.</label>
+                          <div className="flex gap-2">
+                            <Input id="meta-waba-id" className="h-8 max-w-[220px]" value={wabaId} onChange={(e) => setWabaId(e.target.value)} inputMode="numeric" placeholder="Ex.: 102290129340398" />
+                            <Button size="sm" variant="outline" onClick={discover} disabled={busy === "discover" || !wabaId.trim()}>Buscar esta conta</Button>
+                          </div>
+                        </div>
+                      </details>
                       {found.wabas.map((w) => (
                         <div key={w.id} className="rounded-lg border border-border p-3 space-y-2">
                           <p className="text-xs text-muted-foreground">Conta: <b>{w.name}</b>{w.currency ? ` · cobrança em ${w.currency}` : ""}</p>
@@ -369,6 +392,7 @@ export default function MetaWizard({ open, onClose, clinicId, clinicName, initia
                             const connected = found.connected.some((c) => c.type === "whatsapp" && c.external_id === p.id);
                             const registered = p.platform_type === "CLOUD_API" && p.status === "CONNECTED";
                             const r = reg[p.id] || {};
+                            const stage = registrationStage(p, r.stage);
                             return (
                               <div key={p.id} className="space-y-2">
                                 <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -377,34 +401,36 @@ export default function MetaWizard({ open, onClose, clinicId, clinicName, initia
                                     <p className="text-[11px] text-muted-foreground">{registered ? "Registrado no WhatsApp Cloud API" : "Ainda não registrado — conecte e conclua o registro"}</p>
                                   </div>
                                   {connected ? (
-                                    <span className="text-xs text-emerald-700 font-semibold flex items-center gap-1"><CheckCircle2 className="w-4 h-4" />Conectado</span>
+                                    <span className="text-xs text-success font-semibold flex items-center gap-1"><CheckCircle2 className="w-4 h-4" />Conectado</span>
                                   ) : (
                                     <Button size="sm" disabled={busy === `wa-${p.id}`} onClick={() => connect(`wa-${p.id}`, "connect_whatsapp", { waba_id: w.id, phone_number_id: p.id }, "WhatsApp conectado")}>
                                       {busy === `wa-${p.id}` && <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" />}Conectar
                                     </Button>
                                   )}
                                 </div>
-                                {connected && !registered && r.stage !== "done" && (
-                                  <div className="rounded-md bg-amber-50 border border-amber-200 p-3 space-y-2 text-xs text-amber-900">
-                                    <p><b>Registrar o número:</b> a Meta envia um código de 6 dígitos por SMS e depois pede um PIN de 6 dígitos (crie um e guarde — ele protege o número).</p>
-                                    {!r.stage && (
+                                {connected && !registered && stage !== "done" && (
+                                  <div className="rounded-md bg-warning/10 border border-warning/25 p-3 space-y-2 text-xs text-warning">
+                                    <p><b>Registrar o número:</b> {stage === "pin"
+                                      ? "o número já está verificado. Falta só o PIN de 6 dígitos: crie um e guarde, ou use o atual se a verificação em duas etapas já estiver ligada."
+                                      : "a Meta envia um código de 6 dígitos por SMS e depois pede um PIN de 6 dígitos (crie um e guarde — ele protege o número)."}</p>
+                                    {stage === "start" && (
                                       <Button size="sm" variant="outline" disabled={busy === `reg-${p.id}`} onClick={() => doRegistration(p.id, "request_code")}>
                                         {busy === `reg-${p.id}` && <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" />}Enviar código por SMS
                                       </Button>
                                     )}
-                                    {r.stage === "code" && (
+                                    {stage === "code" && (
                                       <div className="flex gap-2">
                                         <Input className="h-8 w-36" placeholder="Código SMS" value={r.code || ""} onChange={(e) => regStep(p.id, { code: e.target.value })} inputMode="numeric" />
                                         <Button size="sm" disabled={busy === `reg-${p.id}`} onClick={() => doRegistration(p.id, "verify_code")}>Verificar</Button>
                                       </div>
                                     )}
-                                    {r.stage === "pin" && (
+                                    {stage === "pin" && (
                                       <div className="flex gap-2">
                                         <Input className="h-8 w-36" type="password" placeholder="PIN de 6 dígitos" value={r.pin || ""} onChange={(e) => regStep(p.id, { pin: e.target.value })} inputMode="numeric" maxLength={6} />
                                         <Button size="sm" disabled={busy === `reg-${p.id}`} onClick={() => doRegistration(p.id, "register")}>Registrar número</Button>
                                       </div>
                                     )}
-                                    {r.error && <p className="text-rose-700">{r.error}</p>}
+                                    {r.error && <p className="text-destructive">{r.error}</p>}
                                   </div>
                                 )}
                               </div>
@@ -426,7 +452,7 @@ export default function MetaWizard({ open, onClose, clinicId, clinicName, initia
                               {p.instagram && <p className="text-[11px] text-muted-foreground">Instagram ligado: @{p.instagram.username}</p>}
                             </div>
                             {connected ? (
-                              <span className="text-xs text-emerald-700 font-semibold flex items-center gap-1"><CheckCircle2 className="w-4 h-4" />Conectado</span>
+                              <span className="text-xs text-success font-semibold flex items-center gap-1"><CheckCircle2 className="w-4 h-4" />Conectado</span>
                             ) : (
                               <Button size="sm" disabled={busy === `pg-${p.id}`} onClick={() => connect(`pg-${p.id}`, "connect_messenger", { page_id: p.id }, "Messenger conectado")}>
                                 {busy === `pg-${p.id}` && <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" />}Conectar
@@ -456,7 +482,7 @@ export default function MetaWizard({ open, onClose, clinicId, clinicName, initia
                     <p className="font-semibold">Mais de um Instagram na mesma empresa?</p>
                     <p className="text-muted-foreground">Repita os três passos acima para cada conta: gere o token da conta e conecte. Todas entram no mesmo Atendimento, e cada lead guarda por qual conta ele falou com vocês. Depois dê um apelido a cada uma em Integrações (ex.: “Instagram do projeto A”). A mesma conta não pode estar em duas empresas ao mesmo tempo.</p>
                     {live.filter((c) => c.type === "instagram").length > 0 && (
-                      <p className="text-emerald-700">Já conectadas: {live.filter((c) => c.type === "instagram").map((c) => c.label || (c.username ? `@${c.username}` : c.name)).join(", ")}</p>
+                      <p className="text-success">Já conectadas: {live.filter((c) => c.type === "instagram").map((c) => c.label || (c.username ? `@${c.username}` : c.name)).join(", ")}</p>
                     )}
                   </div>
                 </section>
@@ -474,7 +500,7 @@ export default function MetaWizard({ open, onClose, clinicId, clinicName, initia
               <>
                 <div className="grid grid-cols-3 gap-2">
                   {Object.entries(CHANNELS).map(([k, c]) => (
-                    <div key={k} className={cn("rounded-lg border p-3 text-center", has(k) ? "border-emerald-200 bg-emerald-50" : "border-border bg-muted/30")}>
+                    <div key={k} className={cn("rounded-lg border p-3 text-center", has(k) ? "border-success/25 bg-success/10" : "border-border bg-muted/30")}>
                       <c.icon className={cn("w-5 h-5 mx-auto mb-1", has(k) ? c.color : "text-muted-foreground")} />
                       <p className="text-xs font-semibold">{c.label}</p>
                       <p className="text-[11px] text-muted-foreground">{has(k) ? "Conectado" : "Não conectado"}</p>
@@ -486,6 +512,15 @@ export default function MetaWizard({ open, onClose, clinicId, clinicName, initia
                   <>Abra <b>Atendimento</b> no menu: a conversa deve aparecer em poucos segundos, e o contato entra na Triagem do CRM.</>,
                   <>Responda por lá e confira que a resposta chegou no celular.</>,
                 ]} />
+                {status?.media_storage === false && (
+                  <Note tone="warn"><p><b>Arquivos desativados:</b> o armazenamento ainda não foi ligado neste sistema. As mensagens de texto funcionam, mas imagens, áudios e documentos não abrem nem podem ser enviados pelo Atendimento.</p></Note>
+                )}
+                {(has("messenger") || has("instagram")) && (
+                  <label className="flex items-start gap-2 text-xs rounded-lg border border-border p-3 cursor-pointer">
+                    <input type="checkbox" className="mt-0.5" checked={!!app?.human_agent} disabled={busy === "human"} onChange={(e) => toggleHumanAgent(e.target.checked)} />
+                    <span><b>Responder em até 7 dias no Messenger e no Instagram.</b> <span className="text-muted-foreground">Ligue só depois que a Meta aprovar o recurso “Human Agent” na revisão do app; antes disso, ela recusa o envio. Desligado, o prazo é de 24 horas. Automações nunca usam essa extensão.</span></span>
+                  </label>
+                )}
                 <details className="text-xs text-muted-foreground" open>
                   <summary className="cursor-pointer font-medium text-foreground">Se algo não funcionar</summary>
                   <ul className="mt-2 space-y-1.5 list-disc pl-4">
@@ -493,7 +528,7 @@ export default function MetaWizard({ open, onClose, clinicId, clinicName, initia
                     <li><b>WhatsApp “número não está na lista permitida”:</b> o app ainda usa o número de teste da Meta. Conecte o número real da empresa.</li>
                     <li><b>Messenger/Instagram só recebem de você e dos testadores:</b> sem “Acesso Avançado” a Meta só entrega mensagens de quem tem função no app. Para atender qualquer cliente é preciso passar o app pela Revisão da Meta (permissões <code>pages_messaging</code> e <code>instagram_manage_messages</code>) e ter a empresa verificada.</li>
                     <li><b>Instagram não entrega:</b> no Instagram, em Configurações → Mensagens e respostas de histórias → Ferramentas conectadas, ative <b>Permitir acesso às mensagens</b>.</li>
-                    <li><b>Não consegue responder:</b> passaram 24 horas da última mensagem do cliente. No WhatsApp use um modelo aprovado; no Messenger/Instagram há mais até 7 dias com a tag de atendimento humano.</li>
+                    <li><b>Não consegue responder:</b> passaram 24 horas da última mensagem do cliente. No WhatsApp use um modelo aprovado; no Messenger/Instagram aguarde o cliente escrever de novo.</li>
                     <li><b>Canal com erro:</b> o token expirou ou foi revogado — gere outro (passos 4 ou 6) e reconecte.</li>
                   </ul>
                 </details>

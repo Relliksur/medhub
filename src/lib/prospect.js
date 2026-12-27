@@ -8,6 +8,7 @@ export const PHASES = [
   { id: 'ativacao', nome: 'Ativação', tone: 'act' },
   { id: 'fu-ativacao-1', nome: 'Follow-up ativação 1', tone: 'act' },
   { id: 'fu-ativacao-2', nome: 'Follow-up ativação 2', tone: 'act' },
+  { id: 'reativacao', nome: 'Reativação', tone: 'act' },
   { id: 'mapeamento', nome: 'Mapeamento', tone: 'warm' },
   { id: 'fu-mapeamento-1', nome: 'Follow-up mapeamento 1', tone: 'warm' },
   { id: 'fu-mapeamento-2', nome: 'Follow-up mapeamento 2', tone: 'warm' },
@@ -22,7 +23,7 @@ export const PHASES = [
   { id: 'duplicado', nome: 'Duplicado', tone: 'cold' },
 ];
 export const PHASE = Object.fromEntries(PHASES.map((p) => [p.id, p]));
-export const FINAL_PHASES = ['descartado', 'bloqueado', 'nao-lead', 'duplicado'];
+export const FINAL_PHASES = ['descartado', 'bloqueado', 'nao-lead', 'duplicado', 'recusou', 'mentorado'];
 
 // Sequência oficial: fase atual → próxima etapa e dias após a ÚLTIMA mensagem nossa.
 export const SEQ = {
@@ -58,6 +59,7 @@ export function nextStep(l, hoje = today(), cfg = null) {
   if (l.last_speaker === 'lead' && l.last_in_date) return { kind: 'resp', action: 'Responder (ele falou por último)', due: l.last_in_date };
   const days = cfg?.sequence?.days;
   if (l.phase === 'follow-infinito') return { kind: 'inf', action: 'Conteúdo, convite ou follow social', due: addDays(l.last_out_date, cfg?.sequence?.follow_infinito_days || FI_DIAS) };
+  if (l.phase === 'reativacao') return { kind: 'fu', action: l.next_action || 'Follow-up da reativação', due: l.next_date || addDays(l.last_out_date, 3) };
   const s = SEQ[l.phase];
   return s ? { kind: 'fu', action: s.acao, due: addDays(l.last_out_date, Number(days?.[l.phase]) || s.dias) } : null;
 }
@@ -91,10 +93,11 @@ export const TOUCH_TYPES = [
   { id: 'msg-reativacao', nome: 'Reativação', group: 'Mensagem', out: true },
   { id: 'msg-conteudo', nome: 'Conteúdo / convite (follow infinito)', group: 'Mensagem', out: true },
   { id: 'resposta-lead', nome: 'Ele respondeu', group: 'Resposta', in: true },
+  { id: 'lead-respondeu', nome: 'Respondeu no WhatsApp', group: 'Resposta', in: true },
   { id: 'whatsapp-recebido', nome: 'Passou o WhatsApp', group: 'Resposta' },
-  { id: 'wa-followup', nome: 'Mensagem no WhatsApp (SDR)', group: 'SDR' },
+  { id: 'wa-followup', nome: 'Mensagem no WhatsApp', group: 'SDR' },
   { id: 'lig-tentativa', nome: 'Ligação sem atender', group: 'SDR' },
-  { id: 'sdr-atendeu', nome: 'Atendeu a ligação do SDR', group: 'SDR' },
+  { id: 'sdr-atendeu', nome: 'Atendeu a ligação', group: 'SDR' },
   { id: 'sql', nome: 'SQL qualificado', group: 'SDR' },
   { id: 'call-closer', nome: 'Compareceu na call com o closer', group: 'SDR' },
   { id: 'nota', nome: 'Nota', group: 'Outros' },
@@ -138,10 +141,17 @@ export function isBlockedLead(l, menteeHandles) {
   return !!(l.handle && menteeHandles?.has(String(l.handle).toLowerCase()));
 }
 
+/** "5541980015732" → "(41) 98001-5732"; número de fora do padrão brasileiro fica como está. */
+export function fmtPhone(v) {
+  const d = String(v || '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '');
+  return d.length === 10 || d.length === 11 ? `(${d.slice(0, 2)}) ${d.slice(2, -4)}-${d.slice(-4)}` : String(v || '');
+}
+
 export const igUrl = (h) => (h ? `https://instagram.com/${String(h).replace(/^@/, '')}` : null);
 export const waUrl = (w) => {
   const d = String(w || '').replace(/\D/g, '');
-  return d.length >= 10 ? `https://wa.me/${d}` : null;
+  if (d.length < 10) return null;
+  return `https://wa.me/${d.length <= 11 ? `55${d}` : d}`; // DDD + número sem o 55 é telefone do Brasil
 };
 
 // ---------- Configuração por empresa ----------

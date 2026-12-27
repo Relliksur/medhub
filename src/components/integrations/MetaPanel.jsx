@@ -9,9 +9,9 @@ import { CHANNELS, metaCall } from "@/lib/meta";
 import MetaWizard from "@/components/integrations/MetaWizard";
 
 function ChannelStatus({ ch }) {
-  if (ch.status === "error") return <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700">Com erro</span>;
+  if (ch.status === "error") return <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-destructive/10 text-destructive">Com erro</span>;
   if (ch.status === "disconnected") return <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-muted text-muted-foreground">Desconectado</span>;
-  return <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">Conectado</span>;
+  return <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-success/10 text-success">Conectado</span>;
 }
 
 export default function MetaPanel({ clinicId, clinicName }) {
@@ -74,8 +74,8 @@ export default function MetaPanel({ clinicId, clinicName }) {
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2">
             {checklist.map(([label, done, stepIdx]) => (
               <button key={label} type="button" onClick={() => setWizard({ open: true, step: stepIdx })}
-                className={cn("flex items-center gap-2 text-left text-xs rounded-lg border p-3 transition-colors", done ? "border-emerald-200 bg-emerald-50/60" : "border-border bg-card hover:bg-muted/40")}>
-                {done ? <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" /> : <Circle className="w-4 h-4 text-muted-foreground shrink-0" />}
+                className={cn("flex items-center gap-2 text-left text-xs rounded-lg border p-3 transition-colors", done ? "border-success/25 bg-success/10" : "border-border bg-card hover:bg-muted/40")}>
+                {done ? <CheckCircle2 className="w-4 h-4 text-success shrink-0" /> : <Circle className="w-4 h-4 text-muted-foreground shrink-0" />}
                 <span className="font-medium">{label}</span>
               </button>
             ))}
@@ -86,7 +86,7 @@ export default function MetaPanel({ clinicId, clinicName }) {
           )}
 
           {app?.last_error && (
-            <div className="flex gap-2 text-xs rounded-lg border border-amber-200 bg-amber-50 text-amber-900 p-3">
+            <div className="flex gap-2 text-xs rounded-lg border border-warning/25 bg-warning/10 text-warning p-3">
               <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" /><span>{app.last_error}</span>
             </div>
           )}
@@ -115,7 +115,7 @@ export default function MetaPanel({ clinicId, clinicName }) {
                         {editing.id === ch.id ? (
                           <div className="flex items-center gap-1 mt-1">
                             <Input autoFocus className="h-8 w-56" maxLength={60} value={editing.value} placeholder="Ex.: Instagram do projeto A" onChange={(e) => setEditing({ id: ch.id, value: e.target.value })} onKeyDown={(e) => { if (e.key === "Enter") saveLabel(ch); if (e.key === "Escape") setEditing({ id: "", value: "" }); }} />
-                            <Button size="icon" variant="ghost" className="h-8 w-8" disabled={busyId === ch.id} onClick={() => saveLabel(ch)}><Check className="w-4 h-4 text-emerald-600" /></Button>
+                            <Button size="icon" variant="ghost" className="h-8 w-8" disabled={busyId === ch.id} onClick={() => saveLabel(ch)}><Check className="w-4 h-4 text-success" /></Button>
                             <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => setEditing({ id: "", value: "" })}><X className="w-4 h-4" /></Button>
                           </div>
                         ) : (
@@ -132,14 +132,14 @@ export default function MetaPanel({ clinicId, clinicName }) {
                           Última mensagem recebida: {ch.last_inbound_at ? new Date(ch.last_inbound_at).toLocaleString("pt-BR") : "nenhuma ainda"}
                           {expires ? ` · token renova automaticamente (vence em ${expires.toLocaleDateString("pt-BR")})` : ""}
                         </p>
-                        {ch.last_error && <p className="text-xs text-rose-600 mt-0.5">{ch.last_error}</p>}
+                        {ch.last_error && <p className="text-xs text-destructive mt-0.5">{ch.last_error}</p>}
                       </div>
                     </div>
                     <div className="flex items-center gap-1">
                       {ch.status === "error" && <Button size="sm" variant="outline" onClick={() => setWizard({ open: true, step: ch.type === "instagram" ? 5 : 3 })}>Reconectar</Button>}
                       <Button size="sm" variant="outline" onClick={() => navigate("/inbox")}><MessageSquare className="w-3.5 h-3.5 mr-1" />Atendimento</Button>
                       <Button size="sm" variant="ghost" title="Desconectar" disabled={busyId === ch.id} onClick={() => disconnect(ch)}>
-                        {busyId === ch.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Unplug className="w-3.5 h-3.5 text-rose-600" />}
+                        {busyId === ch.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Unplug className="w-3.5 h-3.5 text-destructive" />}
                       </Button>
                     </div>
                   </div>

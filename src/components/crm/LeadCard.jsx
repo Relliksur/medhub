@@ -2,9 +2,9 @@ import React from "react";
 import { Phone, ListTodo, Star, MessageCircle, Instagram, Facebook } from "lucide-react";
 
 const qualityConfig = {
-  gold: { label: "Ouro", text: "text-amber-500", bg: "bg-amber-50", star: "#f59e0b" },
-  silver: { label: "Prata", text: "text-slate-400", bg: "bg-slate-100", star: "#94a3b8" },
-  bronze: { label: "Bronze", text: "text-orange-700", bg: "bg-orange-50", star: "#c2410c" },
+  gold: { label: "Ouro", text: "text-warning", bg: "bg-warning/10", star: "#f59e0b" },
+  silver: { label: "Prata", text: "text-muted-foreground/70", bg: "bg-muted", star: "#94a3b8" },
+  bronze: { label: "Bronze", text: "text-warning", bg: "bg-warning/10", star: "#c2410c" },
 };
 
 const sourceIcon = (label = "") => (label.startsWith("Instagram") ? Instagram : label.startsWith("Messenger") ? Facebook : label.startsWith("WhatsApp") ? MessageCircle : null);

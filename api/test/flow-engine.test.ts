@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 // @ts-ignore: módulos do site (JS) usados só para testar regras puras
 import * as F from "../../src/lib/flow.js";
 // @ts-ignore
+import { humanize, readDiary } from "../../src/lib/diary.js";
+// @ts-ignore
 import { resolveConfig } from "../../src/lib/prospect.js";
 
 const cfg = resolveConfig(null);
@@ -171,4 +173,49 @@ test("Pós-vendas com etapa personalizada: ficha e cliente antigo usam o id da e
   assert.deepEqual(F.placement({ phase: "sdr", sdr_stage: "venda", sdr_extra: { pos_col: "xp" } }, ALL, HOJE, mods), { module: "pos", col: "xp" });
   const it = F.moduleItems("pos", { leads: [{ id: "v", phase: "sdr", sdr_stage: "venda", sdr_extra: { pos_col: "xp" } }], mentees: [], lic: ALL, cfg, hoje: HOJE, mods })[0];
   assert.equal(it.ck, "open");
+});
+
+test("ficha nova pode nascer em qualquer coluna aberta, inclusive a primeira", async () => {
+  const { MODULES, MODULE_ORDER, createPatch, placement } = F;
+  for (const m of MODULE_ORDER) for (const c of MODULES[m].columns.filter((x: any) => x.kind === "open")) {
+    const patch = createPatch(m, c.id, {}, "2026-12-23");
+    assert.ok(patch, `${m}/${c.id}`);
+    assert.deepEqual(placement({ ...patch }, {}, "2026-12-23"), { module: m, col: c.id });
+  }
+});
+
+test("ficha sem fase ou com fase antiga continua visível no quadro", async () => {
+  const { placement } = F;
+  assert.deepEqual(placement({ phase: null, sdr_stage: "novo" }, {}), { module: "atendimento", col: "novo" });
+  assert.deepEqual(placement({ phase: "whatsapp", sdr_stage: "conversando" }, {}), { module: "atendimento", col: "conversando" });
+  assert.deepEqual(placement({ phase: null }, {}), { module: "social", col: "mapeados" });
+  assert.deepEqual(placement({ phase: "reativacao" }, {}), { module: "social", col: "ativacao" });
+});
+
+test("filas do Início: responder, follow, primeiro contato e reunião sem desfecho", async () => {
+  const { workQueues } = F;
+  const hoje = "2026-12-23";
+  const q = workQueues([
+    { id: "a", phase: "mapeamento", last_out_date: "2026-12-20", last_in_date: "2026-12-22", last_speaker: "lead" },
+    { id: "b", phase: "ativacao", last_out_date: "2026-12-20", last_speaker: "us" },
+    { id: "c", phase: null, sdr_stage: "novo", sdr_entry_date: "2026-12-22" },
+    { id: "d", phase: "sdr", sdr_stage: "agendado", sdr_meeting_date: "2026-12-20" },
+    { id: "e", phase: "sdr", sdr_stage: "agendado", sdr_meeting_date: "2026-12-23" },
+    { id: "f", phase: "descartado", last_speaker: "lead" },
+    { id: "g", phase: "sdr", sdr_stage: "conversando", sdr_last_speaker: "lead", sdr_last_speech_date: "2026-12-23" },
+  ], { hoje });
+  const ids = (k: string) => (q as any)[k].map((x: any) => x.lead.id);
+  assert.deepEqual(ids("responder"), ["g", "a"]);
+  assert.deepEqual(ids("follow"), ["b"]);
+  assert.deepEqual(ids("novos"), ["c"]);
+  assert.deepEqual(ids("desfecho"), ["d"]);
+});
+
+test("diário das conversas vira blocos legíveis na ordem do dia", async () => {
+  assert.equal(humanize("check0831"), "Verificação das 08:31");
+  const r = readDiary({ data: "2026-12-23", fechamento: { hora: "18:40", ligacoes: "3" }, check0931: { hora: "09:32", leads: "nada de lead" }, lote: { hora: "08:40", semWhatsApp: ["A", "B"] }, envios: { x: { nome: "Dr. X", texto: "Oi / tudo bem?", status: "enviado" } } });
+  assert.deepEqual(r.entries.map((e: any) => [e.key, e.quiet]), [["lote", false], ["check0931", true], ["fechamento", false]]);
+  assert.equal(r.entries[0].lines[0].text, "A · B");
+  assert.equal(r.messages[0].name, "Dr. X");
+  assert.deepEqual(readDiary("texto solto"), { messages: [], entries: [] });
 });

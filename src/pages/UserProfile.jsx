@@ -57,16 +57,16 @@ export default function UserProfile() {
   const roleLabel = user?.role === "master" ? "Master" : "Administrador";
 
   return (
-    <div className="p-6 space-y-6 max-w-[800px] mx-auto">
+    <div className="page space-y-6">
       <div>
-        <h1 className="text-2xl font-heading font-bold">Meu Perfil</h1>
+        <h1 className="text-2xl font-semibold">Meu Perfil</h1>
         <p className="text-muted-foreground text-sm">Gerencie suas informações e preferências</p>
       </div>
 
       <div className="p-6 rounded-xl border border-border bg-card flex items-center gap-4">
         <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-2xl">{initials}</div>
         <div>
-          <h2 className="text-xl font-heading font-bold">{displayName || "Usuário"}</h2>
+          <h2 className="text-xl font-heading font-semibold">{displayName || "Usuário"}</h2>
           <p className="text-muted-foreground">{user?.email || ""}</p>
           <span className="text-xs font-semibold px-2 py-1 rounded-full bg-primary/10 text-primary mt-1 inline-block">{roleLabel}</span>
         </div>
@@ -113,7 +113,7 @@ export default function UserProfile() {
         </Button>
       </div>
 
-      <Button variant="destructive" className="w-full" onClick={handleLogout}><LogOut className="w-4 h-4 mr-2" />Sair da conta</Button>
+      <Button variant="outline" className="w-full" onClick={handleLogout}><LogOut className="w-4 h-4 mr-2" />Sair da conta</Button>
     </div>
   );
 }

@@ -219,7 +219,7 @@ export default function Forms() {
     return (
       <div className="p-6 max-w-[900px] mx-auto text-center py-20 space-y-3">
         <ClipboardList className="w-10 h-10 text-muted-foreground mx-auto" />
-        <h1 className="text-xl font-heading font-bold">Nenhuma planilha conectada</h1>
+        <h1 className="text-xl font-heading font-semibold">Nenhuma planilha conectada</h1>
         <p className="text-sm text-muted-foreground">Conecte uma planilha do Google em Integrações para ver aqui as respostas, os gráficos e os insights.</p>
         {isAdmin && <Button onClick={() => navigate("/integrations")}><Plug className="w-4 h-4 mr-1" />Ir para Integrações</Button>}
       </div>
@@ -229,10 +229,10 @@ export default function Forms() {
   const detailRows = openRecord ? headers.filter((h) => String(openRecord.data?.[h] ?? "").trim() !== "") : [];
 
   return (
-    <div className="p-6 space-y-6 max-w-[1200px] mx-auto">
+    <div className="page space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-heading font-bold flex items-center gap-2"><ClipboardList className="w-6 h-6 text-primary" />Formulários</h1>
+          <h1 className="text-2xl font-semibold flex items-center gap-2"><ClipboardList className="w-6 h-6 text-primary" />Formulários</h1>
           <p className="text-muted-foreground text-sm">Respostas que chegam das planilhas conectadas — e o que aconteceu com cada lead depois.</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
@@ -257,8 +257,8 @@ export default function Forms() {
         <>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
             <Stat label="Respostas" value={inPeriod.length} />
-            <Stat label="Aguardando triagem" value={counts.waiting} tone={counts.waiting > 0 ? "text-amber-600" : undefined} />
-            <Stat label="Já triados" value={counts.triaged} tone="text-emerald-600" />
+            <Stat label="Aguardando triagem" value={counts.waiting} tone={counts.waiting > 0 ? "text-warning" : undefined} />
+            <Stat label="Já triados" value={counts.triaged} tone="text-success" />
             <Stat label="Descartados" value={counts.discarded} />
             <Stat label="Já estavam no CRM" value={counts.existing} />
             {numberCol
@@ -332,9 +332,9 @@ export default function Forms() {
                         {choiceCols.slice(0, 2).map((c) => <td key={c.header} className="px-3 py-2 text-muted-foreground max-w-[160px] truncate" title={r.data?.[c.header]}>{r.data?.[c.header] || "—"}</td>)}
                         <td className="px-3 py-2">
                           <span className={cn("text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap",
-                            pl.key === "waiting" && "bg-amber-50 text-amber-700",
-                            pl.key === "triaged" && "bg-emerald-50 text-emerald-700",
-                            pl.key === "existing" && "bg-blue-50 text-blue-700",
+                            pl.key === "waiting" && "bg-warning/10 text-warning",
+                            pl.key === "triaged" && "bg-success/10 text-success",
+                            pl.key === "existing" && "bg-info/10 text-info",
                             ["discarded", "gone", "error"].includes(pl.key) && "bg-muted text-muted-foreground")}>{pl.label}</span>
                         </td>
                       </tr>

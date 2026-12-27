@@ -4,7 +4,7 @@
 import {
   GRAPH_HOST, GRAPH_VERSION, IG_GRAPH_HOST, DAY,
   MetaError, buildSend, describeMetaError, extractSentId, formatPhoneBR, missingScopes,
-  nextStatus, normInstagram, normPhone, outType, parseWebhook, phoneVariants, previewOf,
+  isWaUserId, nextStatus, normInstagram, normPhone, outType, parseWebhook, phoneVariants, previewOf,
   randomToken, serviceWindow,
 } from './lib.ts';
 import type {
@@ -140,6 +140,13 @@ export async function getAppSecretForVerify(b: any, app: any): Promise<string | 
   return s ? s.value : null;
 }
 
+// Chaves que podem assinar o webhook: a do app e, se informada, a do Instagram (a Meta não documenta
+// qual das duas usa no login do Instagram). A do Instagram fica em ChannelSecret com kind 'signing'.
+export async function getVerifySecrets(b: any, app: any): Promise<string[]> {
+  const [main, ig] = await Promise.all([getAppSecretForVerify(b, app), getSecret(b, 'app', app.id, 'signing')]);
+  return [main, ig?.value].filter(Boolean) as string[];
+}
+
 // ---------- CRM (mesmas regras do sheetSync) ----------
 
 async function getTriageTarget(b: any, clinicId: string) {
@@ -185,6 +192,22 @@ async function findContactByInstagram(b: any, clinicId: string, handle: string) 
   if (live) return live;
   const all = await b.entities.Contact.filter({ clinic_id: clinicId }, '-created_date', 5000);
   return all.find((c: any) => !c.deleted_at && normInstagram(c.instagram) === handle) || null;
+}
+
+// O BSUID fica no contato: liga as mensagens de quem passou a esconder o telefone à conversa que já existia.
+async function findContactByWaUserId(b: any, clinicId: string, userId: string) {
+  const all = await b.entities.Contact.filter({ clinic_id: clinicId }, '-created_date', 5000);
+  return all.find((c: any) => !c.deleted_at && c.custom_fields?.wa_user_id === userId) || null;
+}
+
+async function rememberWaUser(b: any, contactId: string, peer: Peer) {
+  if (!peer.waUserId || !contactId) return;
+  const c = await b.entities.Contact.get(contactId).catch(() => null);
+  if (!c) return;
+  const patch: Record<string, unknown> = {};
+  if (c.custom_fields?.wa_user_id !== peer.waUserId) patch.custom_fields = { ...(c.custom_fields || {}), wa_user_id: peer.waUserId };
+  if (!c.phone && !isWaUserId(peer.id)) patch.phone = formatPhoneBR(normPhone(peer.id));
+  if (Object.keys(patch).length) await b.entities.Contact.update(c.id, patch);
 }
 
 export function channelLabel(ch: any): string {
@@ -242,21 +265,37 @@ async function fetchProfile(b: any, ch: ChannelLike, peerId: string): Promise<{ 
 
 type ChannelLike = { id: string; type: ChannelType; clinic_id: string; meta_app_id?: string };
 
-async function ensureConversation(b: any, ch: any, peerId: string, hint: { name?: string }) {
-  const found = await b.entities.Conversation.filter({ channel_id: ch.id, external_user_id: peerId });
-  if (found[0]) return found[0];
+interface Peer { id: string; name?: string; username?: string; waUserId?: string }
 
-  let profile: { name?: string; username?: string } = { name: hint.name };
+async function ensureConversation(b: any, ch: any, peer: Peer) {
+  const peerId = peer.id;
+  const byExternal = async (id: string) => (await b.entities.Conversation.filter({ channel_id: ch.id, external_user_id: id }))[0];
+  let found = await byExternal(peerId);
+  if (!found && peer.waUserId && peer.waUserId !== peerId) found = await byExternal(peer.waUserId);
+  let known: any = null;
+  if (!found && peer.waUserId) {
+    known = await findContactByWaUserId(b, ch.clinic_id, peer.waUserId);
+    // só reaproveita quando o telefone não veio: com telefone, a conversa certa é a daquele número
+    if (known && isWaUserId(peerId)) {
+      found = (await b.entities.Conversation.filter({ channel_id: ch.id, contact_id: known.id }, '-last_message_at', 1))[0];
+    }
+  }
+  if (found) {
+    await rememberWaUser(b, found.contact_id, peer);
+    return found;
+  }
+
+  let profile: { name?: string; username?: string } = { name: peer.name, username: peer.username };
   if (ch.type !== 'whatsapp') profile = { ...profile, ...(await fetchProfile(b, ch, peerId)) };
 
   let contact: any = null;
-  if (ch.type === 'whatsapp') contact = await findContactByPhone(b, ch.clinic_id, peerId);
+  if (ch.type === 'whatsapp') contact = (isWaUserId(peerId) ? null : await findContactByPhone(b, ch.clinic_id, peerId)) || known;
   else if (ch.type === 'instagram') contact = await findContactByInstagram(b, ch.clinic_id, profile.username || '');
   let createdContact = false;
   if (!contact) {
     contact = await createLead(b, ch.clinic_id, ch, {
       name: profile.name || (profile.username ? `@${profile.username}` : ''),
-      phone: ch.type === 'whatsapp' ? peerId : undefined,
+      phone: ch.type === 'whatsapp' && !isWaUserId(peerId) ? peerId : undefined,
       instagram: ch.type === 'instagram' ? profile.username : undefined,
     });
     createdContact = true;
@@ -265,6 +304,7 @@ async function ensureConversation(b: any, ch: any, peerId: string, hint: { name?
   if (!createdContact && !contact.source_channel_id) {
     await b.entities.Contact.update(contact.id, { source_channel_id: ch.id, source_channel_label: channelLabel(ch) }).catch(() => null);
   }
+  await rememberWaUser(b, contact.id, peer);
   const conv = await b.entities.Conversation.create({
     clinic_id: ch.clinic_id, channel_id: ch.id, channel_type: ch.type, contact_id: contact.id,
     external_user_id: peerId, display_name: profile.name || contact.name || '', username: profile.username || '',
@@ -292,6 +332,8 @@ const newer = (ts: string | undefined, than: string | undefined) =>
 
 async function ingestMessage(b: any, ch: any, ev: InboundMessage) {
   if (ev.msg_type === 'reaction') return 'ignored';
+  // sem identificador não dá para saber de quem é: juntar com outra conversa seria pior que ignorar
+  if (!ev.from_id) { console.error('meta webhook: mensagem sem remetente', ev.mid); return 'ignored'; }
 
   const dup = async () => (await b.entities.Message.filter({ channel_id: ch.id, external_id: ev.mid }))[0];
   if (await dup()) return 'duplicate';
@@ -301,18 +343,27 @@ async function ingestMessage(b: any, ch: any, ev: InboundMessage) {
     if (await dup()) return 'duplicate';
   }
 
-  const conv = await ensureConversation(b, ch, ev.from_id, { name: ev.from_name });
+  // Instagram: mensagem que NÓS mandamos pelo celular a quem nunca escreveu não vira contato (a prospecção encheria a
+  // Triagem). Quando a pessoa responder, a conversa nasce normalmente.
+  if (ev.echo && ch.type === 'instagram' && !(await b.entities.Conversation.filter({ channel_id: ch.id, external_user_id: ev.from_id }))[0]) return 'ignored';
+
+  const conv = await ensureConversation(b, ch, { id: ev.from_id, name: ev.from_name, username: ev.from_username, waUserId: ev.wa_user_id });
   const iso = new Date(ev.ts).toISOString();
   const inbound = !ev.echo;
 
   const media = ev.media || ev.location ? { ...(ev.media || {}), ...(ev.location || {}) } : undefined;
-  await b.entities.Message.create({
+  const row = await b.entities.Message.create({
     clinic_id: ch.clinic_id, contact_id: conv.contact_id, contact_name: conv.display_name || '',
     conversation_id: conv.id, channel_id: ch.id, channel: LEGACY_CHANNEL[ch.type as ChannelType],
     direction: inbound ? 'in' : 'out', body: ev.text, msg_type: ev.msg_type, media,
     external_id: ev.mid, timestamp: iso, status: inbound ? 'received' : 'sent',
     sender_name: inbound ? conv.display_name || '' : 'Enviado fora do sistema',
   });
+  // o envio pode ter gravado a mesma mensagem enquanto a conversa era localizada: fica a dele, com o autor
+  if (ev.echo) {
+    const twin = (await b.entities.Message.filter({ channel_id: ch.id, external_id: ev.mid })).find((m: any) => m.id !== row.id);
+    if (twin) { await b.entities.Message.delete(row.id); return 'duplicate'; }
+  }
 
   const patch: Record<string, unknown> = {};
   if (newer(iso, conv.last_message_at)) {
@@ -419,6 +470,8 @@ async function loadConversation(b: any, id: string) {
   return conv;
 }
 
+export const humanAgentOn = (app: any) => app?.token_info?.human_agent === true;
+
 export async function sendOnConversation(b: any, conv: any, input: Omit<SendInput, 'conversation_id'>) {
   const ch = await b.entities.MessagingChannel.get(conv.channel_id).catch(() => null);
   if (!ch || ch.status === 'disconnected') throw new CoreError('channel_off', 'O canal desta conversa está desconectado.');
@@ -429,13 +482,17 @@ export async function sendOnConversation(b: any, conv: any, input: Omit<SendInpu
   if (!content.text && !content.attachment && !content.template) throw new CoreError('empty', 'Escreva uma mensagem.');
   if (content.template && ch.type !== 'whatsapp') throw new CoreError('no_templates', 'Modelos só existem no WhatsApp.');
 
-  const win = serviceWindow(ch.type, conv.last_inbound_at, nowFn());
+  let win = serviceWindow(ch.type, conv.last_inbound_at, nowFn());
+  // a extensão de 7 dias é só para gente respondendo, nunca para automação
+  if (win.mode === 'closed' && !input.automation && humanAgentOn(await b.entities.MetaApp.get(ch.meta_app_id).catch(() => null))) {
+    win = serviceWindow(ch.type, conv.last_inbound_at, nowFn(), true);
+  }
   if (!content.template && !win.open) {
     throw new CoreError(
       win.mode === 'template_only' ? 'window_template' : 'window_closed',
       win.mode === 'template_only'
         ? 'Passaram mais de 24 horas desde a última mensagem do cliente. No WhatsApp só é possível enviar um modelo aprovado.'
-        : 'A janela de resposta se encerrou (24h; 7 dias com atendimento humano). Aguarde o cliente escrever de novo.',
+        : 'A janela de resposta de 24 horas se encerrou. Aguarde o cliente escrever de novo.',
     );
   }
 
@@ -447,7 +504,7 @@ export async function sendOnConversation(b: any, conv: any, input: Omit<SendInpu
   const now = new Date().toISOString();
   const type = outType(content);
   const body = content.template ? (input.template?.preview || `Modelo: ${content.template.name}`) : content.text || '';
-  const msg = await b.entities.Message.create({
+  const data = {
     clinic_id: conv.clinic_id, contact_id: conv.contact_id, contact_name: conv.display_name || '',
     conversation_id: conv.id, channel_id: ch.id, channel: LEGACY_CHANNEL[ch.type as ChannelType],
     direction: 'out', body, msg_type: type,
@@ -455,7 +512,10 @@ export async function sendOnConversation(b: any, conv: any, input: Omit<SendInpu
     external_id: mid || undefined, timestamp: now, status: 'sent',
     sender_id: input.sender?.id, sender_name: input.sender?.name,
     automation_id: input.automation?.id, automation_name: input.automation?.name,
-  });
+  };
+  // o eco (Messenger/Instagram) pode chegar antes desta linha: completa a mensagem em vez de duplicar
+  const echoed = mid && ch.type !== 'whatsapp' ? (await b.entities.Message.filter({ channel_id: ch.id, external_id: mid }))[0] : null;
+  const msg = echoed ? await b.entities.Message.update(echoed.id, data) : await b.entities.Message.create(data);
   await b.entities.Conversation.update(conv.id, {
     last_message_at: now, last_message_preview: previewOf({ msg_type: type, text: body }), last_direction: 'out',
     unread_count: 0,
@@ -537,6 +597,9 @@ export async function listTemplates(b: any, channelId: string) {
 
 // ---------- mídia (baixa da Meta uma vez e guarda em armazenamento privado) ----------
 
+export const STORAGE_OFF_MSG = 'O armazenamento de arquivos ainda não foi ativado neste sistema: imagens, áudios e documentos não abrem aqui. Veja o arquivo no aplicativo do celular.';
+export const mediaStorageOn = (b: any): boolean => b.integrations?.Core?.available !== false;
+
 export async function resolveMedia(b: any, messageId: string) {
   const msg = await b.entities.Message.get(messageId).catch(() => null);
   if (!msg) throw new CoreError('not_found', 'Mensagem não encontrada.');
@@ -544,6 +607,7 @@ export async function resolveMedia(b: any, messageId: string) {
   const sign = async (uri: string) =>
     (await b.integrations.Core.CreateFileSignedUrl({ file_uri: uri, expires_in: 3600 })).signed_url as string;
 
+  if (!mediaStorageOn(b)) throw new CoreError('storage_unavailable', STORAGE_OFF_MSG);
   if (media.file_uri) return { url: await sign(media.file_uri), mime: media.mime };
 
   const ch = msg.channel_id ? await b.entities.MessagingChannel.get(msg.channel_id).catch(() => null) : null;
@@ -585,12 +649,12 @@ export function publicApp(app: any, extra: Record<string, unknown> = {}) {
     id: app.id, app_id: app.app_id, app_name: app.app_name, status: app.status,
     public_key: app.public_key, verify_token: app.verify_token,
     webhook_subscribed: !!app.webhook_subscribed, last_error: app.last_error || '',
-    token_info: app.token_info || null, last_webhook_at: app.last_webhook_at || null, ...extra,
+    token_info: app.token_info || null, human_agent: humanAgentOn(app), last_webhook_at: app.last_webhook_at || null, ...extra,
   };
 }
 
 export async function saveApp(
-  b: any, clinicId: string, input: { app_id: string; app_secret?: string; app_name?: string },
+  b: any, clinicId: string, input: { app_id: string; app_secret?: string; app_name?: string; ig_app_secret?: string },
 ) {
   const appId = String(input.app_id || '').replace(/\D/g, '');
   if (appId.length < 8) throw new CoreError('bad_app_id', 'O App ID é um número (15 a 16 dígitos). Copie-o em Configurações do app → Básico.');
@@ -600,6 +664,10 @@ export async function saveApp(
 
   let app = await getAppByClinic(b, clinicId);
   const secretIn = String(input.app_secret || '').trim();
+  const igSecret = String(input.ig_app_secret || '').trim();
+  if (igSecret && !/^[a-z0-9]{20,}$/i.test(igSecret)) {
+    throw new CoreError('bad_ig_secret', 'A chave secreta do Instagram parece incompleta (só letras e números, cerca de 32). Copie-a de novo na configuração da API do Instagram.');
+  }
   const existing = app ? await getSecret(b, 'app', app.id, 'app_secret') : null;
   const secret = secretIn || existing?.value || '';
   if (!secret) throw new CoreError('no_secret', 'Informe o App Secret (Configurações do app → Básico → Chave secreta do app).');
@@ -625,12 +693,20 @@ export async function saveApp(
       webhook_subscribed: false,
     });
   } else if (app.app_id !== appId) {
+    // a chave do Instagram é do app anterior
+    const old = await getSecret(b, 'app', app.id, 'signing');
+    if (old) await b.entities.ChannelSecret.delete(old.id);
     app = await b.entities.MetaApp.update(app.id, { app_id: appId, app_name: name, webhook_subscribed: false, status: 'draft' });
   } else {
     app = await b.entities.MetaApp.update(app.id, { app_name: name });
   }
   await setSecret(b, clinicId, 'app', app.id, 'app_secret', secret);
+  if (igSecret) await setSecret(b, clinicId, 'app', app.id, 'signing', igSecret);
   return app;
+}
+
+export async function setHumanAgent(b: any, app: any, enabled: boolean) {
+  return b.entities.MetaApp.update(app.id, { token_info: { ...(app.token_info || {}), human_agent: enabled } });
 }
 
 export async function saveSystemToken(b: any, app: any, token: string) {
@@ -656,9 +732,12 @@ export async function saveSystemToken(b: any, app: any, token: string) {
     type: info.type, never_expires: !info.expires_at, expires_at: info.expires_at ? new Date(info.expires_at * 1000).toISOString() : null,
     scopes, missing_scopes: missing,
   };
-  await b.entities.MetaApp.update(app.id, { token_info: summary, status: 'connected', last_error: '' });
+  await b.entities.MetaApp.update(app.id, { token_info: { ...summary, human_agent: humanAgentOn(app) }, status: 'connected', last_error: '' });
   return summary;
 }
+
+// message_echoes: respostas dadas pelo celular também aparecem no Atendimento.
+const IG_FIELDS = 'messages,message_echoes,messaging_seen,messaging_postbacks';
 
 // Registra o webhook em nível de app: um único endereço recebe WhatsApp, Messenger e Instagram.
 export async function registerWebhook(b: any, app: any, callbackUrl: string) {
@@ -667,7 +746,7 @@ export async function registerWebhook(b: any, app: any, callbackUrl: string) {
   const plan: Array<{ object: string; fields: string }> = [
     { object: 'whatsapp_business_account', fields: 'messages,message_template_status_update' },
     { object: 'page', fields: 'messages,messaging_postbacks,message_echoes,message_deliveries,message_reads' },
-    { object: 'instagram', fields: 'messages,messaging_seen,messaging_postbacks' },
+    { object: 'instagram', fields: IG_FIELDS },
   ];
   const results: Array<{ object: string; ok: boolean; message?: string }> = [];
   for (const p of plan) {
@@ -690,7 +769,28 @@ export async function registerWebhook(b: any, app: any, callbackUrl: string) {
 
 // ---------- descoberta de contas ----------
 
-export async function discover(b: any, app: any) {
+// Com permissão para "tudo", a Meta não lista as contas no token: procura pelas empresas que ele enxerga.
+async function wabasByBusiness(token: string, seed: string[], warnings: string[]): Promise<string[]> {
+  const businesses = new Set(seed);
+  try {
+    for (const x of (await g('/me/businesses', { token, query: { fields: 'id', limit: 50 } })).data || []) businesses.add(String(x.id));
+  } catch (e) { warnings.push(`Empresas do token: ${describeMetaError(e as MetaError)}`); }
+  const ids: string[] = [];
+  for (const id of businesses) {
+    for (const edge of ['owned_whatsapp_business_accounts', 'client_whatsapp_business_accounts']) {
+      try {
+        for (const w of (await g(`/${id}/${edge}`, { token, query: { fields: 'id', limit: 50 } })).data || []) ids.push(String(w.id));
+      } catch (e) { if (edge.startsWith('owned')) warnings.push(`Empresa ${id}: ${describeMetaError(e as MetaError)}`); }
+    }
+  }
+  return ids;
+}
+
+export async function discover(b: any, app: any, input: { waba_id?: string } = {}) {
+  const manual = String(input.waba_id || '').replace(/\D/g, '');
+  if (input.waba_id && manual.length < 8) {
+    throw new CoreError('bad_waba_id', 'O ID da conta do WhatsApp Business é só número (cerca de 15 dígitos). Copie-o em Configurações do negócio → Contas → Contas do WhatsApp.');
+  }
   const secret = await appSecretValue(b, app);
   const token = await systemToken(b, app);
   const dbg = (await g('/debug_token', { appToken: `${app.app_id}|${secret}`, query: { input_token: token } })).data || {};
@@ -700,7 +800,11 @@ export async function discover(b: any, app: any) {
   const targets = (scope: string) => granular.filter((x) => x.scope === scope).flatMap((x) => x.target_ids || []);
   const warnings: string[] = [];
 
-  const wabaIds = [...new Set(targets('whatsapp_business_management'))];
+  const channels = await b.entities.MessagingChannel.filter({ clinic_id: app.clinic_id });
+  const live = channels.filter((c: any) => c.status !== 'disconnected');
+  let listed = targets('whatsapp_business_management');
+  if (!listed.length) listed = await wabasByBusiness(token, targets('business_management'), warnings);
+  const wabaIds = [...new Set([...listed, ...live.map((c: any) => c.waba_id).filter(Boolean), ...(manual ? [manual] : [])].map(String))];
   const wabas: any[] = [];
   for (const id of wabaIds) {
     try {
@@ -729,14 +833,13 @@ export async function discover(b: any, app: any) {
     }
   }
 
-  const channels = await b.entities.MessagingChannel.filter({ clinic_id: app.clinic_id });
   return {
     token: {
       type: dbg.type, never_expires: !dbg.expires_at,
       scopes: dbg.scopes || [], missing_scopes: missingScopes(dbg.scopes || []),
     },
     wabas, pages, warnings,
-    connected: channels.filter((c: any) => c.status !== 'disconnected').map((c: any) => ({ type: c.type, external_id: c.external_id })),
+    connected: live.map((c: any) => ({ type: c.type, external_id: c.external_id })),
   };
 }
 
@@ -776,7 +879,13 @@ export async function whatsappRegistration(
   const token = await systemToken(b, app);
   const id = String(input.phone_number_id || '');
   if (input.step === 'request_code') {
-    await gp(`/${id}/request_code`, { token, body: { code_method: 'SMS', language: 'pt_BR' } });
+    try {
+      await gp(`/${id}/request_code`, { token, body: { code_method: 'SMS', language: 'pt_BR' } });
+    } catch (e) {
+      // 136024: número já verificado (ex.: no WhatsApp Manager) → falta só o PIN
+      if (!(e instanceof MetaError && e.code === 136024)) throw e;
+      return { code_verification_status: 'VERIFIED' };
+    }
   } else if (input.step === 'verify_code') {
     const code = String(input.code || '').replace(/\D/g, '');
     if (code.length !== 6) throw new CoreError('bad_code', 'O código recebido por SMS tem 6 dígitos.');
@@ -823,7 +932,7 @@ export async function connectInstagram(b: any, app: any, input: { ig_token: stri
   const igId = String(me.user_id || me.id || '');
   if (!igId) throw new CoreError('bad_token', 'Não foi possível identificar a conta do Instagram por esse token.');
   await graph('POST', IG_GRAPH_HOST, `/${GRAPH_VERSION}/${igId}/subscribed_apps`, {
-    token: tok, query: { subscribed_fields: 'messages,messaging_seen,messaging_postbacks' },
+    token: tok, query: { subscribed_fields: IG_FIELDS },
   });
   const expires = new Date(Date.now() + 60 * DAY).toISOString();
   const channel = await upsertChannel(b, app.clinic_id, app, {
@@ -907,11 +1016,12 @@ export async function maintenance(b: any) {
 }
 
 export async function secretFlags(b: any, app: any) {
-  const [s, t] = await Promise.all([
+  const [s, t, i] = await Promise.all([
     getSecret(b, 'app', app.id, 'app_secret'),
     getSecret(b, 'app', app.id, 'system_token'),
+    getSecret(b, 'app', app.id, 'signing'),
   ]);
-  return { has_secret: !!s, has_token: !!t };
+  return { has_secret: !!s, has_token: !!t, has_ig_secret: !!i };
 }
 
 // Apelido da conta ("Instagram do projeto A"): aparece no Atendimento, no lead e nas automações.

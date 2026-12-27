@@ -10,7 +10,7 @@
 // Uma pessoa = uma ficha: o módulo é DERIVADO da etapa e "passar para a próxima fase" é só gravar a etapa seguinte;
 // cada módulo acrescenta informações na mesma ficha (abas), nunca cria uma cópia.
 
-import { accountsMap, accountsOf, defaultAccountKey, nextStep, today } from './prospect.js';
+import { accountsMap, nextStep, today } from './prospect.js';
 import { sdrNext } from './sdr.js';
 
 export const MODULE_ORDER = ['social', 'atendimento', 'vendas', 'pos'];
@@ -54,7 +54,7 @@ const SOCIAL_COL = {
   ativacao: 'ativacao', 'fu-ativacao-1': 'ativacao', 'fu-ativacao-2': 'ativacao',
   mapeamento: 'mapeamento', 'fu-mapeamento-1': 'mapeamento', 'fu-mapeamento-2': 'mapeamento',
   direcionamento: 'direcionamento', 'fu-direcionamento-1': 'direcionamento',
-  whatsapp: 'ganho', 'follow-infinito': 'follow', descartado: 'descartado', bloqueado: 'descartado',
+  reativacao: 'ativacao', whatsapp: 'ganho', 'follow-infinito': 'follow', descartado: 'descartado', bloqueado: 'descartado', recusou: 'descartado',
 };
 const SDR_COL = {
   novo: 'novo', cadencia: 'cadencia', conversando: 'conversando', 'ligacao-marcada': 'ligacao', agendado: 'agendado', 'no-show': 'noshow',
@@ -88,7 +88,9 @@ export function placement(l, lic = {}, hoje = today(), mods = null) {
 
 function basePlacement(l, lic, hoje, mods) {
   const on = (m) => lic[m] !== false;
-  if (l.phase === 'sdr') {
+  // quem já tem etapa de SDR está no Atendimento, mesmo que a fase do Instagram tenha ficado vazia ou parada em "passou o WhatsApp"
+  const inSdr = l.phase === 'sdr' || (!!l.sdr_stage && (!l.phase || (l.phase === 'whatsapp' && on('atendimento'))));
+  if (inSdr) {
     const st = l.sdr_stage || 'novo';
     const c = SDR_COL[st];
     if (!c) return null;
@@ -101,7 +103,7 @@ function basePlacement(l, lic, hoje, mods) {
     }
     return { module: mod, col: c };
   }
-  const c = SOCIAL_COL[l.phase];
+  const c = l.phase ? SOCIAL_COL[l.phase] : 'mapeados';
   return c ? { module: 'social', col: c } : null;
 }
 
@@ -133,7 +135,8 @@ export function toItem(raw, { kind = 'lead', lic = {}, cfg = null, hoje = today(
   if (!p) return null;
   const ck = ckOf(p.module, p.col);
   const social = p.module === 'social';
-  const acc = social ? (accountsMap(cfg)[accountsOf(raw, defaultAccountKey(cfg))[0]] || accountsOf(raw, defaultAccountKey(cfg))[0]) : null;
+  const own = Array.isArray(raw.accounts) ? raw.accounts[0] : null; // sem conta registrada não se inventa uma
+  const acc = social ? (own ? accountsMap(cfg)[own] || `@${own}` : 'Conta não informada') : null;
   return {
     id: raw.id, kind, raw, module: p.module, col: p.col, ck, title: labelOf(raw), sub: [raw.specialty, raw.city].filter(Boolean).join(' · '),
     src: social ? acc : (raw.sdr_origin || 'Social'), score: raw.sdr_score || '', owner: raw.sdr_closer || '',
@@ -247,7 +250,8 @@ function basePatch(raw, moduleKey, colId, lic, hoje) {
 export function createPatch(moduleKey, colId, lic = {}, hoje = today(), mods = null) {
   const c = mods?.[moduleKey]?.byCol?.[colId] || COLUMN[moduleKey]?.[colId];
   if (!c || c.kind !== 'open') return null;
-  const r = movePatch({}, moduleKey, colId, lic, hoje, 'lead', mods);
+  const r = movePatch({ phase: 'nova' }, moduleKey, // fase que não existe: a ficha ainda não está em coluna nenhuma
+    colId, lic, hoje, 'lead', mods);
   if (!r) return null;
   return { ...r.patch, ...(moduleKey !== 'social' ? { sdr_entry_date: hoje } : {}) };
 }
@@ -311,4 +315,25 @@ export function toCsv(items, mods = MODULES) {
   const head = ['Nome', 'Especialidade e cidade', 'Origem', 'Etapa', 'Telefone', 'Instagram'];
   const rows = items.map((it) => [it.title, it.sub, it.src, (mods[it.module].byCol?.[it.col] || COLUMN[it.module][it.col]).nome, it.raw.sdr_phone || it.raw.whatsapp || '', it.raw.handle ? `@${it.raw.handle}` : it.raw.instagram || '']);
   return [head, ...rows].map((r) => r.map(q).join(';')).join('\n');
+}
+
+/**
+ * O trabalho do dia a partir das fichas: quem espera resposta, follow-ups vencidos, indicados e novos sem contato e
+ * reuniões que passaram sem desfecho. Usado no Início.
+ */
+export function workQueues(leads, { cfg = null, hoje = today() } = {}) {
+  const q = { responder: [], follow: [], novos: [], desfecho: [] };
+  for (const l of leads || []) {
+    const inSdr = l.phase === 'sdr' || (!!l.sdr_stage && (!l.phase || l.phase === 'whatsapp'));
+    const s = inSdr ? sdrNext({ ...l, sdr_stage: l.sdr_stage || 'novo' }, hoje) : nextStep(l, hoje, cfg);
+    if (!s || !s.due || s.due > hoje) continue;
+    const row = { lead: l, action: s.action, due: s.due, days: dayDiff(hoje, s.due), wa: inSdr };
+    if (s.kind === 'resp') q.responder.push(row);
+    else if (s.kind === 'novo' || s.kind === 'wpp') q.novos.push(row);
+    else if (s.kind === 'reuniao') { if (s.due < hoje) q.desfecho.push(row); }
+    else if (['fu', 'cad'].includes(s.kind)) q.follow.push(row);
+  }
+  const recent = (a, b) => b.due.localeCompare(a.due);
+  for (const k of Object.keys(q)) q[k].sort(recent);
+  return q;
 }

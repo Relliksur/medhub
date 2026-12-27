@@ -1,12 +1,11 @@
 import React, { useState, useEffect } from "react";
-import { Users, Target, DollarSign, Award, Loader2 } from "lucide-react";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line } from "recharts";
+import { Loader2 } from "lucide-react";
+import { XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line } from "recharts";
+import { PageHeader } from "@/components/shell/Page";
 import { base44 } from "@/api/base44Client";
 import { useClinic } from "@/lib/ClinicContext";
 
-const sourceColors = ["#ec4899", "#3b82f6", "#10b981", "#6366f1", "#f59e0b", "#8b5cf6"];
-
-const formatBRL = (v) => `R$ ${(v / 1000).toFixed(1)}k`;
+const brl = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 
 export default function Analytics() {
   const { selectedClinicId } = useClinic();
@@ -45,32 +44,21 @@ export default function Analytics() {
   const leads = contacts.filter(c => c.type === "lead");
   const patients = contacts.filter(c => c.type === "patient");
   const totalRevenue = transactions.filter(t => t.type === "income" && t.status === "paid").reduce((s, t) => s + (t.amount || 0), 0);
-  const conversionRate = leads.length > 0 ? Math.round((patients.length / leads.length) * 100) : 0;
   const ticketMedio = patients.length > 0 ? Math.round(totalRevenue / patients.length) : 0;
 
-  const kpis = [
-    { label: "Total de Leads", value: String(leads.length), icon: Users, color: "text-blue-600", bg: "bg-blue-50" },
-    { label: "Taxa de Conversão", value: `${conversionRate}%`, icon: Target, color: "text-emerald-600", bg: "bg-emerald-50" },
-    { label: "Receita Gerada", value: formatBRL(totalRevenue), icon: DollarSign, color: "text-amber-600", bg: "bg-amber-50" },
-    { label: "Ticket Médio", value: formatBRL(ticketMedio), icon: Award, color: "text-rose-600", bg: "bg-rose-50" },
-  ];
+  const kpis = [["Leads", leads.length], ["Pacientes", patients.length], ["Receita recebida", brl(totalRevenue)], ["Receita por paciente", brl(ticketMedio)]];
 
   const defaultPipeline = pipelines.find(p => p.is_default) || pipelines.find(p => !p.is_triage) || pipelines[0];
   const pipelineStages = defaultPipeline ? stages[defaultPipeline.id] || [] : [];
 
-  const conversionData = pipelineStages.map(s => ({
-    stage: s.name,
-    count: contacts.filter(c => c.stage_id === s.id).length,
-  }));
+  const conversionData = pipelineStages.map((s) => [s.name, contacts.filter((c) => c.stage_id === s.id).length]);
 
   const sourceMap = {};
   contacts.forEach(c => {
     const src = c.source || "Outros";
     sourceMap[src] = (sourceMap[src] || 0) + 1;
   });
-  const sourceData = Object.entries(sourceMap).map(([name, value], i) => ({
-    name, value, color: sourceColors[i % sourceColors.length],
-  }));
+  const sourceData = Object.entries(sourceMap).sort((a, b) => b[1] - a[1]).slice(0, 10);
 
   const monthlyTrend = (() => {
     const now = new Date();
@@ -81,101 +69,41 @@ export default function Analytics() {
       const mEnd = new Date(d.getFullYear(), d.getMonth() + 1, 1).toISOString().split("T")[0];
       const monthLeads = contacts.filter(c => c.entered_date >= mStart && c.entered_date < mEnd && c.type === "lead").length;
       const monthSales = contacts.filter(c => c.entered_date >= mStart && c.entered_date < mEnd && c.type === "patient").length;
-      months.push({ month: d.toLocaleDateString("pt-BR", { month: "short" }), leads: monthLeads, vendas: monthSales });
+      months.push({ month: d.toLocaleDateString("pt-BR", { month: "short" }).replace(".", ""), Leads: monthLeads, Pacientes: monthSales });
     }
     return months;
   })();
 
-  if (loading) {
-    return <div className="flex items-center justify-center h-full"><Loader2 className="w-8 h-8 animate-spin text-muted-foreground" /></div>;
-  }
+  if (loading) return <div className="grid h-full place-items-center"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>;
 
+  const Bars = ({ rows, empty }) => {
+    const max = Math.max(1, ...rows.map((r) => r[1]));
+    return rows.length === 0 ? <p className="py-10 text-center text-sm text-muted-foreground">{empty}</p> : (
+      <ul className="space-y-2.5">{rows.map(([n, v]) => <li key={n} className="grid grid-cols-[9rem_1fr_3rem] items-center gap-3 text-sm"><span className="truncate" title={n}>{n}</span><span className="h-4"><span className="block h-full rounded-r-[4px]" style={{ width: `${Math.max(v ? 1 : 0, (v / max) * 100)}%`, background: "var(--chart-2)" }} /></span><span className="text-right tabular-nums text-muted-foreground">{v}</span></li>)}</ul>
+    );
+  };
+  const tip = { background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 10, color: "var(--popover-foreground)", fontSize: 12 };
+  const tick = { fontSize: 11, fill: "var(--muted-foreground)" };
   return (
-    <div className="p-6 space-y-6 max-w-[1400px] mx-auto">
-      <div>
-        <h1 className="text-2xl font-heading font-bold">Analytics</h1>
-        <p className="text-muted-foreground text-sm">Métricas e desempenho do CRM</p>
+    <div className="page space-y-6">
+      <PageHeader title="Análises" sub="Contatos, funil e receita do CRM desta empresa." />
+      <dl className="surface grid grid-cols-2 divide-border md:grid-cols-4 md:divide-x">{kpis.map(([k, v]) => <div key={k} className="p-5"><dt className="text-sm text-muted-foreground">{k}</dt><dd className="mt-1 text-2xl font-semibold tabular-nums">{v}</dd></div>)}</dl>
+      <div className="grid gap-5 lg:grid-cols-2">
+        <section className="surface p-5"><h2 className="mb-4 text-[15px] font-semibold">Contatos por etapa{defaultPipeline ? `, ${defaultPipeline.name}` : ""}</h2><Bars rows={conversionData} empty="Nenhum funil com contatos ainda." /></section>
+        <section className="surface p-5"><h2 className="mb-4 text-[15px] font-semibold">De onde vieram</h2><Bars rows={sourceData} empty="Nenhuma origem registrada." /></section>
       </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        {kpis.map(kpi => {
-          const Icon = kpi.icon;
-          return (
-            <div key={kpi.label} className={`p-5 rounded-xl border border-border ${kpi.bg}`}>
-              <div className="flex items-start justify-between mb-3">
-                <div className={`p-2.5 rounded-lg bg-card ${kpi.color}`}><Icon className="w-5 h-5" /></div>
-              </div>
-              <p className="text-2xl font-heading font-bold">{kpi.value}</p>
-              <p className="text-sm text-muted-foreground">{kpi.label}</p>
-            </div>
-          );
-        })}
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="p-5 rounded-xl border border-border bg-card">
-          <h3 className="font-heading font-semibold mb-4">Funil de Conversão</h3>
-          {conversionData.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-16">Nenhum dado de funil disponível.</p>
-          ) : (
-            <div className="h-64">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={conversionData} layout="vertical" margin={{ left: 20, right: 20 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" horizontal={false} />
-                  <XAxis type="number" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
-                  <YAxis dataKey="stage" type="category" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} width={80} />
-                  <Tooltip />
-                  <Bar dataKey="count" fill="#6366f1" radius={[0, 4, 4, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          )}
-        </div>
-
-        <div className="p-5 rounded-xl border border-border bg-card">
-          <h3 className="font-heading font-semibold mb-4">Origem dos Leads</h3>
-          {sourceData.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-16">Nenhum dado de origem disponível.</p>
-          ) : (
-            <>
-              <div className="h-64">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie data={sourceData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={80} label>
-                      {sourceData.map(s => <Cell key={s.name} fill={s.color} />)}
-                    </Pie>
-                    <Tooltip />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
-              <div className="flex flex-wrap gap-3 mt-2">
-                {sourceData.map(s => (
-                  <span key={s.name} className="flex items-center gap-1.5 text-xs">
-                    <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: s.color }} />
-                    {s.name}: {s.value}
-                  </span>
-                ))}
-              </div>
-            </>
-          )}
-        </div>
-      </div>
-
-      <div className="p-5 rounded-xl border border-border bg-card">
-        <h3 className="font-heading font-semibold mb-4">Tendência Mensal — Leads vs Vendas</h3>
-        <div className="h-64">
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={monthlyTrend}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-              <XAxis dataKey="month" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
-              <Tooltip />
-              <Line type="monotone" dataKey="leads" stroke="#6366f1" strokeWidth={2} dot={{ r: 3 }} />
-              <Line type="monotone" dataKey="vendas" stroke="#10b981" strokeWidth={2} dot={{ r: 3 }} />
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
+      <section className="surface p-5">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><h2 className="text-[15px] font-semibold">Entradas por mês</h2><span className="flex gap-4 text-xs text-muted-foreground">{[["Leads", "var(--chart-1)"], ["Pacientes", "var(--chart-2)"]].map(([n, c]) => <span key={n} className="flex items-center gap-1.5"><span className="h-0.5 w-3.5" style={{ background: c }} />{n}</span>)}</span></div>
+        <div className="h-64"><ResponsiveContainer width="100%" height="100%">
+          <LineChart data={monthlyTrend} margin={{ left: -20, right: 12, top: 6 }}>
+            <CartesianGrid stroke="var(--border)" vertical={false} />
+            <XAxis dataKey="month" tick={tick} axisLine={false} tickLine={false} /><YAxis tick={tick} axisLine={false} tickLine={false} allowDecimals={false} />
+            <Tooltip contentStyle={tip} />
+            <Line type="monotone" dataKey="Leads" stroke="var(--chart-1)" strokeWidth={2} dot={{ r: 4, fill: "var(--chart-1)", stroke: "var(--card)", strokeWidth: 2 }} />
+            <Line type="monotone" dataKey="Pacientes" stroke="var(--chart-2)" strokeWidth={2} dot={{ r: 4, fill: "var(--chart-2)", stroke: "var(--card)", strokeWidth: 2 }} />
+          </LineChart>
+        </ResponsiveContainer></div>
+      </section>
     </div>
   );
 }

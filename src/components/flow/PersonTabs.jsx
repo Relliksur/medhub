@@ -5,13 +5,14 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { base44 } from '@/api/base44Client';
 import Md from '@/components/prospect/Md';
-import { placement } from '@/lib/flow';
-import { PHASE, TOUCH_NAME, fmtDate, igUrl, today, waUrl } from '@/lib/prospect';
+import ScriptReader, { sectionsOf } from '@/components/calls/ScriptReader';
+import { PHASE, TOUCH_NAME, fmtDate, today } from '@/lib/prospect';
+import { bubbles } from '@/lib/prospect-templates';
 import { SDR_STAGE } from '@/lib/sdr';
 
-const sel = 'h-9 w-full rounded-md border border-input bg-background px-2 text-sm';
+const sel = 'native-select';
 const errMsg = (e) => e?.response?.data?.message || e?.message || 'Erro inesperado';
-const H = ({ children }) => <h4 className="mb-2 mt-5 text-xs font-semibold uppercase tracking-wide text-muted-foreground first:mt-0">{children}</h4>;
+const H = ({ children }) => <h4 className="mb-2 mt-5 text-[13px] font-medium text-muted-foreground first:mt-0">{children}</h4>;
 const Empty = ({ children }) => <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">{children}</p>;
 
 /** Grava dentro de sdr_extra (campo livre da ficha) sem apagar o que outros módulos guardaram lá. */
@@ -32,22 +33,11 @@ function useSave(l, ctx) {
 const Err = ({ error }) => (error ? <p className="mt-2 rounded-md bg-destructive/10 p-2 text-sm text-destructive">{error}</p> : null);
 
 /** Visão geral: onde a pessoa está no fluxo e o que se sabe dela (vem das fichas de todos os módulos). */
-function OverviewTab({ l, lic, mods }) {
-  const at = placement(l, lic);
-  const here = at ? `${mods[at.module].name} · ${mods[at.module].byCol[at.col].nome}` : 'Fora do funil';
+function OverviewTab({ l, ctx }) {
   const form = l.sdr_form && typeof l.sdr_form === 'object' ? Object.entries(l.sdr_form).filter(([, v]) => v != null && v !== '') : [];
-  const ig = igUrl(l.handle), wa = waUrl(l.sdr_phone || l.whatsapp);
   const deal = l.sdr_extra?.deal;
   return (
     <div>
-      <H>Onde está agora</H>
-      <p className="text-sm font-medium">{here}</p>
-      <p className="text-xs text-muted-foreground">{[l.specialty, l.city].filter(Boolean).join(' · ') || 'Especialidade e cidade não informadas'}</p>
-      <div className="mt-2 flex flex-wrap gap-3 text-sm">
-        {ig && <a className="text-primary hover:underline" href={ig} target="_blank" rel="noreferrer">@{l.handle}</a>}
-        {wa && <a className="text-primary hover:underline" href={wa} target="_blank" rel="noreferrer">WhatsApp</a>}
-        {l.sdr_phone && <span className="text-muted-foreground">{l.sdr_phone}</span>}
-      </div>
       <H>Percurso</H>
       <ul className="space-y-1 text-sm">
         <li><b>Social:</b> {PHASE[l.phase]?.nome || '—'}{l.validated_at ? ` · validado em ${fmtDate(l.validated_at)}` : ''}</li>
@@ -56,7 +46,7 @@ function OverviewTab({ l, lic, mods }) {
       </ul>
       {form.length > 0 && (<><H>Formulário de entrada</H><dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">{form.map(([k, v]) => <React.Fragment key={k}><dt className="text-muted-foreground">{k}</dt><dd>{String(v)}</dd></React.Fragment>)}</dl></>)}
       {l.sdr_notes && (<><H>Notas do atendimento</H><p className="whitespace-pre-wrap text-sm">{l.sdr_notes}</p></>)}
-      {l.notes && (<><H>Notas</H><p className="whitespace-pre-wrap text-sm">{l.notes}</p></>)}
+      {ctx.dataForm}
     </div>
   );
 }
@@ -71,13 +61,13 @@ function CallTab({ l, ctx }) {
     base44.entities.CallQueueItem.filter({ lead_id: l.id }, undefined, 1).then((r) => { if (!off) setItem(r[0] || null); }).catch(() => { if (!off) setItem(null); });
     return () => { off = true; };
   }, [l.id]);
-  const sections = item?.script?.secoes || item?.script?.sections || [];
+  const sections = sectionsOf(item?.script);
   return (
     <div>
       <H>Contexto para a ligação</H>
-      {item === undefined ? <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" /> : item?.info ? <Md text={item.info} /> : <Empty>Ainda não há ficha de ligação para esta pessoa. Em “Prospecção”, use “Pôr na fila de ligações”.</Empty>}
-      {sections.length > 0 && (<><H>Roteiro</H><div className="space-y-2">{sections.map((s, i) => <details key={i} className="rounded-lg border border-border p-2" open={i === 0}><summary className="cursor-pointer text-sm font-medium">{s.t}</summary><Md text={s.x} className="mt-1" /></details>)}</div></>)}
-      {item?.msg && (<><H>Mensagem se não atender</H><p className="rounded-lg bg-muted p-2 text-sm">{item.msg}</p></>)}
+      {item === undefined ? <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" /> : item?.info ? <Md text={item.info} /> : <Empty>Ainda não há ficha de ligação para esta pessoa. Use “Pôr na fila de ligações”, no alto da ficha.</Empty>}
+      {sections.length > 0 && <div className="mt-5 rounded-xl border border-border bg-card p-4"><ScriptReader sections={sections} id={item.id} /></div>}
+      {item?.msg && (<><H>Mensagem se não atender</H><div className="space-y-1.5">{bubbles(item.msg).map((b, i) => <p key={i} className="w-fit rounded-xl bg-muted px-3 py-2 text-sm">{b}</p>)}</div></>)}
       <H>Notas do atendimento</H>
       <Textarea rows={4} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="O que ficou combinado, objeções, quem decide…" />
       <Button className="mt-2" size="sm" disabled={saving || notes === (l.sdr_notes || '')} onClick={() => run(() => base44.entities.ProspectLead.update(l.id, { sdr_notes: notes || null }))}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Salvar notas'}</Button>
@@ -165,8 +155,8 @@ function CareTab({ l, ctx }) {
 
 /** Abas da ficha: só aparecem as dos módulos contratados; “Prospecção” é o corpo que já existia. */
 export function personTabs({ lic, mods }) {
-  const tabs = [{ id: 'visao', label: 'Visão geral', render: (l) => <OverviewTab l={l} lic={lic} mods={mods} /> }];
-  if (lic.social !== false) tabs.push({ id: 'social', label: mods.social.name, main: true });
+  const tabs = [{ id: 'visao', label: 'Visão geral', render: (l, ctx) => <OverviewTab l={l} ctx={ctx} /> }];
+  if (lic.social !== false) tabs.push({ id: 'social', label: 'Histórico', main: true });
   if (lic.atendimento !== false) tabs.push({ id: 'atendimento', label: mods.atendimento.name, render: (l, ctx) => <CallTab l={l} ctx={ctx} /> });
   if (lic.vendas !== false) tabs.push({ id: 'vendas', label: mods.vendas.name, render: (l, ctx) => <DealTab l={l} ctx={ctx} /> });
   if (lic.pos !== false) tabs.push({ id: 'pos', label: mods.pos.name, render: (l, ctx) => <CareTab l={l} ctx={ctx} /> });
