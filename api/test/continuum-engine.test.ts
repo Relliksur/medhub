@@ -15,10 +15,9 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 test("calculadora: plano-exemplo bate com o protótipo até o centavo", () => {
   const c = P.calcular(P.planoExemplo());
   assert.deepEqual(
-    [c.piso, c.X, c.alvo, c.X2, c.impostos, c.sobra, c.parcela, c.aVista, c.custoAno, c.ativos, c.novosMes, c.ofertasMes].map(r2),
-    [8616.67, 14997, 16997, 28997, 1359.76, 13287.24, 1609.56, 15297.3, 18000, 15, 4, 12],
+    [c.piso, c.X, c.alvo, c.X2, c.impostos, c.sobra, c.parcela, c.aVista, c.ativos, c.novosMes, c.ofertasMes].map(r2),
+    [8616.67, 14997, 16997, 28997, 1359.76, 13287.24, 1609.56, 15297.3, 15, 4, 12],
   );
-  assert.equal(c.cabeNoAno, true);
   assert.equal(P.raioX(P.planoExemplo()).total, 74);
 });
 
@@ -88,7 +87,7 @@ test("sugestões: nenhuma, em nenhum tema, promete cura, traz nome de exemplo ou
 test("aceitar todas as sugestões monta um plano completo e coerente", () => {
   const p = P.planoVazio({ consulta: "600", hora: "600" }, { medico: "Dra. Ana", esp: "Dor" });
   p.paciente.perfil = TEMAS.find((t: any) => t.id === "coluna").perfil[0];
-  Object.assign(p.problema, { score: "7", gastoMes: "900", perdaMes: "600" });
+  Object.assign(p.problema, { score: "7", tempo: "5 anos" });
   p.paciente.nicho = [true, true, true, true]; p.promessa.prazo = "16";
   let q = p;
   for (const passos of Object.values(PASSOS) as any[]) for (const s of passos) for (const f of s.f) {
@@ -140,4 +139,52 @@ test("painel: taxas, traço sem denominador e ajuste pela menor razão", () => {
   assert.deepEqual(P.taxas({}), { t: { oferta: null, conv: null, ades: null, concl: null, renov: null, indic: null }, ajuste: null });
   assert.equal(P.semanaISO(new Date(2026, 11, 27)), "2026-W52");
   assert.equal(P.semanaISO(new Date(2027, 0, 1)), "2026-W53");
+});
+
+test("simulador: 300 planos preenchidos por médicos virtuais não quebram conta, texto nem regra", async () => {
+  // @ts-ignore
+  const S = await import("../../src/continuum/engine/simulador.js");
+  const s = S.sorteio(1);
+  for (const tema of Object.keys(S.HIPOTESES)) for (const jeito of Object.keys(S.JEITOS)) for (let i = 0; i < 10; i++) {
+    const { p, comentarios } = S.preencher({ tema, jeito, consulta: 300 + s.r() * 1700, s });
+    assert.deepEqual(S.conferir(p, comentarios), [], `${tema}/${jeito}`);
+  }
+  const a = S.preencher({ tema: "coluna", jeito: "comum", consulta: 800, s: S.sorteio(3) }).p;
+  assert.deepEqual(a, S.preencher({ tema: "coluna", jeito: "comum", consulta: 800, s: S.sorteio(3) }).p); // mesma semente, mesmo plano
+  assert.equal(S.conferir({ ...a, promessa: { ...a.promessa, resultado: "Cura garantida" } }).length, 1); // o conferidor pega erro de verdade
+});
+
+test("o sistema não compara o preço do plano com o gasto do paciente, em lugar nenhum", async () => {
+  const fs = await import("node:fs");
+  const path = await import("node:path");
+  const raiz = path.resolve(import.meta.dirname, "../../src/continuum");
+  const proibido = /gastoMes|perdaMes|custoAno|custo de não tratar|seguir como está|gasta (hoje|por mês)|meses do problema/i;
+  for (const f of fs.readdirSync(raiz, { recursive: true }) as string[]) {
+    if (!/\.jsx?$/.test(f) || f.endsWith("simulador.js")) continue;
+    const m = fs.readFileSync(path.join(raiz, f), "utf8").match(proibido);
+    assert.equal(m, null, `${f}: ${m?.[0]}`);
+  }
+  // no investimento: valor, silêncio, e só depois as formas de pagamento
+  const inv = M.roteiro(P.planoExemplo())[6].falas;
+  const i = inv.findIndex((x: any) => x.acao?.startsWith("Silêncio"));
+  assert.ok(i > 0 && inv[i - 1].join("").includes("16.997") && !inv.slice(0, i).flat().join("").includes("12x") && inv[i + 1].join("").includes("12x"));
+});
+
+test("balança: valor percebido aponta o que falta; economia corta custo e mantém o valor", async () => {
+  // @ts-ignore
+  const B = await import("../../src/continuum/engine/balanca.js");
+  assert.equal(B.valorPercebido(P.planoVazio()).pontos, 0);
+  const p = P.planoExemplo();
+  assert.equal(B.valorPercebido(p).pontos, 14);
+  for (const x of B.valorPercebido(P.planoVazio()).faltam) assert.ok(PASSOS[x.bloco].some((s: any) => s.id === x.passo), x.passo);
+  for (const e of B.economias(p)) {
+    assert.ok(PASSOS[e.bloco].some((s: any) => s.id === e.passo), e.passo);
+    if (!e.aplicar) continue;
+    const a = P.calcular(p), d = P.calcular(B.enxugar(p, e).p);
+    assert.ok(d.piso < a.piso && d.alvo >= a.alvo && d.sobra >= a.sobra - 0.01, e.id);
+  }
+  assert.equal(B.economias(p)[0].id, "checkin");
+  const m = P.planoDeModelo("coluna");
+  assert.ok(B.valorPercebido(m).pontos <= 1, "modelo sem confirmar não conta");
+  assert.equal(B.valorPercebido({ ...m, confirmar: [] }).pontos, 14);
 });

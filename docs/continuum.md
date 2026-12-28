@@ -12,10 +12,15 @@ Endereço: `/continuum/`. O médico cria a própria conta e só vê os próprios
 | Tabelas | `api/migrations/0011_continuum.sql` (`continuum_*`) |
 | Testes | `api/test/continuum.test.ts`, `api/test/continuum-engine.test.ts` |
 
+Método (decisão do dono, 28/12/2026; vale mais que a especificação):
+- O valor vem da resolução do problema na vida do paciente: blocos 1, 2 e 3. **Nunca comparar o preço com o que ele gasta.**
+- No investimento: fala o valor, silêncio, e só depois as formas de pagamento.
+- Blocos 5, 6 e 7 ajudam a cortar custo sem mexer no resultado. Cortar custo mantém o valor do plano (`engine/balanca.js`).
+
 Regras que não podem quebrar:
 - Conta do Continuum não é `User` do CRM. Cookie próprio (`continuum_session`, caminho `/api/continuum`) e pepper derivado.
 - Toda consulta de plano filtra pelo `user_id` da sessão. Plano de outra conta responde 404.
-- As fórmulas e perguntas vêm da especificação (seções 8 a 14) e só mudam com aprovação do dono.
+- As fórmulas e perguntas vêm da especificação (seções 8 a 14), com as mudanças acima, e só mudam com aprovação do dono.
 - As sugestões são por regra, sem IA externa: custo zero por uso.
 - Gravação com `rev`: se o plano mudou em outro lugar, o servidor devolve 409 e a tela pergunta qual versão manter.
 

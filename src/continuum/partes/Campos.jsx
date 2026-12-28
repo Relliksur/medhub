@@ -2,6 +2,8 @@
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Check, Plus, Sparkles, X } from 'lucide-react';
 import { avisoCFM, avisoNome, brl, brl2, calcular, dec1, NICHO, num, pega, tem } from '../engine/plano';
+import { economias, enxugar, valorPercebido } from '../engine/balanca';
+import { avisar } from './base';
 import { ANALOGIAS, frase, obstaculosSug, parceirosSug, sugerir } from '../engine/motor';
 
 const CFM = { 'promessa.resultado': {}, 'promessa.frase': {}, 'promessa.nome': {}, 'promessa.secretaria': {}, 'pilha.garantia': { processo: true } };
@@ -59,7 +61,7 @@ function Sugestoes({ p, f, valor, usar }) {
 export function Campo({ p, f, mudar, definir }) {
   const id = useId();
   if (f.se && !f.se(p)) return null;
-  const esp = { nicho: Nicho, pilha: Pilha, parceiros: Parceiros, dinheiro: Dinheiro, custos: Custos }[f.tipo];
+  const esp = { nicho: Nicho, pilha: Pilha, parceiros: Parceiros, dinheiro: Dinheiro, economia: Economia, custos: Custos }[f.tipo];
   if (esp) { const E = esp; return <E p={p} mudar={mudar} definir={definir} />; }
   const v = pega(p, f.c) ?? '';
   const m = (x) => mudar(f.c, x);
@@ -155,7 +157,34 @@ export function Dinheiro({ p }) {
     <div className="dinheiro">
       <div className="faixa"><span><small>Caso simples</small>{brl(c.X)}</span><strong><small>Valor-alvo</small>{brl(c.alvo)}</strong><span><small>Caso complexo</small>{brl(c.X2)}</span></div>
       <dl><div><dt>{c.n}x no cartão</dt><dd>{brl2(c.parcela)}</dd></div><div><dt>À vista</dt><dd>{brl(c.aVista)}</dd></div><div><dt>Sobra para você</dt><dd>{brl(c.sobra)}</dd></div></dl>
-      {c.custoAno > 0 && <p className={c.cabeNoAno ? 'fraco' : 'alerta'}>Seguir como está, 12 meses: {brl(c.custoAno)}. O plano equivale a {dec1(c.mesesProblema)} meses do problema.{c.cabeNoAno ? '' : ' O plano passa de um ano do problema: reforce a meta, mostre perdas que o paciente ainda não contou ou escolha pacientes com dor maior.'}</p>}
+    </div>
+  );
+}
+
+// Onde cortar custo. Aplicar corta e mantém o valor do plano: a margem sobe junto.
+export function Economia({ p, definir, irAo }) {
+  const c = calcular(p);
+  const l = economias(p);
+  if (!c.cons) return <Dinheiro p={p} />;
+  const aplica = (e) => { const r = enxugar(p, e); definir(() => r.p); avisar(r.recado); };
+  return (
+    <div className="economia">
+      <p className="subtotal">Custo de entregar, por paciente <b>{brl(c.piso)}</b></p>
+      {l.length ? <ul>{l.map((e) => <li key={e.id}><p>{e.texto}</p><b>até {brl(e.economia)}</b>{e.aplicar && definir ? <button type="button" className="bt mini" onClick={() => aplica(e)}>Aplicar</button> : irAo && <button type="button" className="lk" onClick={() => irAo(e.bloco, e.passo)}>Rever</button>}</li>)}</ul>
+        : <p>Não achei mais nada para cortar. O que ficou é o que leva o paciente à meta.</p>}
+    </div>
+  );
+}
+
+// A balança: o que sustenta o valor de um lado, o custo do outro.
+export function Balanca({ p }) {
+  const v = valorPercebido(p);
+  const c = calcular(p);
+  const f = v.faltam[0];
+  return (
+    <div className="balanca">
+      <div><p><b>Valor percebido</b><em>{v.pontos} de {v.total}</em></p><div className="pontos" aria-hidden="true">{v.itens.map((x) => <i key={x.t} className={x.ok ? 'on' : ''} />)}</div><small>{f ? `Falta: ${f.t.toLowerCase()}` : 'Tudo o que sustenta o valor está claro'}</small></div>
+      <div><p><b>Custo por paciente</b><em>{c.cons ? brl(c.piso) : '—'}</em></p><div className="peso" aria-hidden="true"><i style={{ width: `${c.cons && c.alvo ? Math.min(100, (c.piso / c.alvo) * 100) : 0}%` }} /></div><small>{c.cons ? `${Math.round((c.piso / c.alvo) * 100)}% do valor-alvo` : 'Aparece quando você definir as consultas'}</small></div>
     </div>
   );
 }

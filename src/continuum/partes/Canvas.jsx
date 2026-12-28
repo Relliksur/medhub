@@ -1,16 +1,16 @@
 // O desenho do plano: Canvas de 7 blocos (especificação 5.3) e a jornada em degraus.
 import React from 'react';
 import { BLOCOS, brl, brl2, calcular, num, tem } from '../engine/plano';
-import { frase, lerFases, linhaDoTempo } from '../engine/motor';
+import { frase, haTempo, lerFases, linhaDoTempo } from '../engine/motor';
 
 // O que cada bloco mostra: [rótulo, texto]. Só o que foi preenchido.
 export function linhas(p, k) {
   const c = calcular(p);
   const L = (r, v, un = '') => (tem(v) ? [[r, `${frase(v)}${un}`]] : []);
   switch (k) {
-    case 'paciente': return [...L('', p.paciente.perfil), ...L('Diferencial', p.paciente.patologias), ...L('Desejo', p.paciente.desejo), ...L('Queixa', p.problema.queixa), ...L('Nota hoje', p.problema.score, ' de 10'), ...(c.custoAno ? [['Não tratar custa', `${brl(c.custoAno)} por ano`]] : []), ...L('Também quer', p.paciente.objetivo2)];
-    case 'plano': return [...L('Meta', p.promessa.resultado.replace(/^meta:\s*(.)/i, (_, x) => x.toUpperCase())), ...L('Promessa', p.promessa.frase), ...(lerFases(p).length ? [['Fases', lerFases(p).map((f) => f.nome).join(' → ')]] : []), ...L('Primeira vitória', p.jornada.micro), ...p.pilha.itens.filter((i) => tem(i.ent)).map((i) => [frase(i.obs) || 'Item', frase(i.ent)]), ...L('Garantia de processo', p.pilha.garantia), ...L('Bônus', p.pilha.bonus)];
-    case 'conexao': return [...L('Quem apresenta', p.ciclo.quem), ...L('Dois caminhos', p.conexao.caminhos), ...L('Analogia', p.conexao.analogias), ...L('Próxima fase', p.ciclo.renovacao), ...L('Indicação', p.ciclo.indicacao)];
+    case 'paciente': return [...L('', p.paciente.perfil), ...L('Problema', p.problema.queixa), ...L('Convive com isso há', haTempo(p)), ...L('Deixou de', p.problema.deixou), ...L('Quer de volta', p.paciente.desejo), ...L('Por que não resolveu antes', p.problema.porque), ...L('Seu diferencial', p.paciente.patologias), ...L('Também quer', p.paciente.objetivo2)];
+    case 'plano': return [...L('Como resolve', p.promessa.como), ...L('Meta', p.promessa.resultado.replace(/^meta:\s*(.)/i, (_, x) => x.toUpperCase())), ...L('Promessa', p.promessa.frase), ...(lerFases(p).length ? [['Fases', lerFases(p).map((f) => f.nome).join(' → ')]] : []), ...L('Primeira vitória', p.jornada.micro), ...p.pilha.itens.filter((i) => tem(i.ent)).map((i) => [frase(i.obs) || 'Item', frase(i.ent)]), ...L('Garantia de processo', p.pilha.garantia), ...L('Bônus', p.pilha.bonus)];
+    case 'conexao': return [...L('Conexão', p.conexao.ponte), ...L('Perguntas', p.conexao.perguntas), ...L('Quem apresenta', p.ciclo.quem), ...L('Dois caminhos', p.conexao.caminhos), ...L('Analogia', p.conexao.analogias), ...L('Próxima fase', p.ciclo.renovacao), ...L('Indicação', p.ciclo.indicacao)];
     case 'receita': return [...(c.cons ? [['Faixa', `${brl(c.X)} a ${brl(c.X2)}`], ['Valor-alvo', brl(c.alvo)], ['No cartão', `${c.n}x de ${brl2(c.parcela)}`], ['À vista', brl(c.aVista)]] : []), ...L('Pagamento', p.invest.pagamento), ...L('Contrato', p.invest.contrato), ...L('Primeiros pacientes', p.invest.primeiros)];
     case 'entregas': return [...L('', p.entregas.procedimentos), ...L('Check-in', [p.entre.quando, p.entre.canal].filter(tem).map(frase).join(', ')), ...L('Como medir', p.metricas.scores), ...L('Alertas', p.metricas.alertas)];
     case 'parceiros': return [...p.parceiros.filter((x) => tem(x.quem)).map((x) => [frase(x.quem), num(x.sessoes) ? `${x.sessoes} × ${brl(num(x.valor))}` : 'sessões a definir']), ...L('Pagamento', p.parcPag)];

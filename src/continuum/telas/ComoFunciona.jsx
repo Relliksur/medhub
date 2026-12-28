@@ -12,6 +12,9 @@ export default function ComoFunciona() {
         <h2>São 7 blocos</h2>
         <p>Você responde a uma pergunta por vez, do paciente até os custos. Pode pular, voltar e parar quando quiser: tudo fica salvo.</p>
         <ol className="blocos">{BLOCOS.map((b) => <li key={b.k}><b>{b.t}</b><span>{b.q}</span></li>)}</ol>
+        <h2>O valor vem do problema que você resolve</h2>
+        <p>Um paciente que está há 5 anos sem jogar bola não compra uma consulta: compra voltar para o campo. Por isso os blocos 1, 2 e 3 são os mais importantes. Você define bem o paciente, o problema dele, como o seu plano resolve, e faz a conexão. Na hora do investimento, fala o valor e espera.</p>
+        <p>Os blocos de entrega, parceiros e custos fazem o contrário: mostram o que dá para tirar sem mexer no resultado. Valor percebido no máximo, custo no mínimo.</p>
         <h2>O preço sai da conta, não do chute</h2>
         <p>Somamos o seu tempo, os parceiros, os insumos e os impostos. O plano ganha uma faixa: o valor do caso simples e o dobro dele para o caso complexo. Na consulta você fala primeiro o valor-alvo, um pouco acima do caso simples. Para baixar o valor, tire um item do plano, nunca dê desconto no mesmo plano.</p>
         <h2>De onde vêm as sugestões</h2>

@@ -6,7 +6,7 @@ import { bloco, BLOCOS, blocoComecou, blocosProntos, pega, tem, troca } from '..
 import { comentar } from '../engine/motor';
 import { PASSOS } from '../engine/passos';
 import { Arcos, Janela, Topo, ir } from '../partes/base';
-import { Campo } from '../partes/Campos';
+import { Balanca, Campo } from '../partes/Campos';
 import { Canvas, Jornada } from '../partes/Canvas';
 
 const ESTADO = { salvo: 'Tudo salvo', salvando: 'Salvando…', offline: 'Sem conexão: guardado neste aparelho', conflito: 'Plano alterado em outro lugar' };
@@ -82,7 +82,7 @@ export default function Conversa({ id }) {
   const curtos = passo.f.filter((f) => f.tipo === 'n');
   const outros = passo.f.filter((f) => f.tipo !== 'n');
   // mantém a ordem da especificação, mas números vizinhos dividem a linha
-  const numerosPrimeiro = passo.f.findIndex((f) => f.tipo === 'n') === 0 || passo.id === 'peso';
+  const numerosPrimeiro = passo.f.findIndex((f) => f.tipo === 'n') === 0;
   const campos = (l) => l.map((f) => <Campo key={f.c} p={p} f={f} mudar={mudar} definir={definir} />);
   const grade = curtos.length > 0 && <div className="numeros">{campos(curtos)}</div>;
 
@@ -104,7 +104,7 @@ export default function Conversa({ id }) {
         <main className="fala">
           <div className="fala-in" key={`${k}-${i}`}>
             <div aria-live="polite">{fala && <p className={`balao ${fala.tom}`}>{fala.texto}</p>}</div>
-            <p className="onde">Bloco {b.n} de 7, {b.t}<span>Passo {i + 1} de {PASSOS[k].length}</span></p>
+            <p className="onde">Bloco {b.n} de 7, {b.t}{b.n <= 3 ? ': aumenta o valor' : b.n >= 5 ? ': reduz o custo' : ''}<span>Passo {i + 1} de {PASSOS[k].length}</span></p>
             <h1 ref={titulo} tabIndex={-1}>{passo.t}</h1>
             <p className="diz">{passo.diz}</p>
             <form className="campos" onSubmit={(e) => { e.preventDefault(); seguinte(); }} onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); seguinte(); } }}>
@@ -120,6 +120,7 @@ export default function Conversa({ id }) {
         </main>
         <aside className={`vivo-c ${verCanvas ? 'aberto' : ''}`} aria-label="O plano até agora">
           <div className="vivo-t"><Arcos prontos={BLOCOS.map((x) => !!p.done[x.k])} ativo={b.n - 1} /><p><b>{prontos === 7 ? 'Plano completo' : `${prontos} de 7 blocos`}</b><span>Toque num bloco para ir até ele</span></p><button type="button" className="bt mini so-celular" onClick={() => setVerCanvas(false)}>Fechar</button></div>
+          <Balanca p={p} />
           <Canvas p={p} vivo ativo={k} aoClicar={abrir} />
           <Jornada p={p} mini />
         </aside>

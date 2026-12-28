@@ -1,7 +1,7 @@
 // Motor do Canvas Continuum: formato do plano, contas e Raio-X.
 // Funções puras, sem navegador e sem banco: o site e o servidor usam exatamente o mesmo código.
 // Regras e fórmulas: especificação do Canvas Continuum, seções 8 a 15.
-import { EXEMPLO_DADOS, MODELOS } from './modelos.js';
+import { COMPLEMENTO, EXEMPLO_DADOS, MODELOS } from './modelos.js';
 import { PERGUNTAS } from './raiox-perguntas.js';
 
 export const BLOCOS = [
@@ -60,11 +60,11 @@ export function planoVazio(config = {}, meta = {}) {
     objetivo: 'construir',
     meta: { medico: meta.medico || '', esp: meta.esp || '' },
     paciente: { perfil: '', patologias: '', desejo: '', objetivo2: '', onde: '', agendaSemana: '', nicho: [false, false, false, false] },
-    problema: { queixa: '', score: '', gastoMes: '', perdaMes: '', impacto: '', tentou: '', custo: '' },
-    promessa: { resultado: '', prazo: '', nome: '', frase: '', secretaria: '' },
+    problema: { queixa: '', score: '', tempo: '', deixou: '', impacto: '', tentou: '', porque: '' },
+    promessa: { como: '', resultado: '', prazo: '', nome: '', frase: '', secretaria: '' },
     jornada: { meses: '4', consultas: '', intervalo: '', fases: '', micro: '', preop: '' },
     pilha: { itens: [{ obs: '', ent: '' }], garantia: '', bonus: '' },
-    conexao: { analogias: '', caminhos: '' },
+    conexao: { perguntas: '', ponte: '', analogias: '', caminhos: '' },
     entregas: { procedimentos: '' },
     entre: { canal: '', quando: '', quem: '', regra: '' },
     metricas: { scores: '', alertas: '', acao: '' },
@@ -73,7 +73,7 @@ export function planoVazio(config = {}, meta = {}) {
     invest: { pagamento: '', contrato: '', primeiros: '' },
     ciclo: { fecha: 'medico', sec: '', quem: '', renovacao: '', indicacao: '' },
     calc: {
-      consulta: c.consulta, minCheck: '10', hora: c.hora, insumos: '0', extras: '0', imp: c.imp, mult: '1.5', alvoPct: '15',
+      consulta: c.consulta, minCheck: '3', hora: c.hora, insumos: '0', extras: '0', imp: c.imp, mult: '1.5', alvoPct: '15',
       parcelas: c.parcelas, taxa: c.taxa, desc: c.desc, meta: '30000', conv: '30',
     },
     rx: {}, // respostas do Raio-X: índice -> 0 | 1 | 2
@@ -153,6 +153,7 @@ export function planoDeModelo(id, config, meta) {
   if (!m) return p;
   const s = m.set ?? EXEMPLO_DADOS;
   for (const k of ['paciente', 'problema', 'promessa', 'jornada', 'conexao', 'entregas', 'entre', 'metricas', 'invest', 'ciclo']) if (s[k]) p[k] = { ...p[k], ...structuredClone(s[k]) };
+  completar(p, id);
   if (s.pilha) p.pilha = structuredClone(s.pilha);
   if (s.parceiros) p.parceiros = structuredClone(s.parceiros);
   if (s.parcPag) p.parcPag = s.parcPag;
@@ -166,14 +167,19 @@ export function planoDeModelo(id, config, meta) {
   if (p.pilha.itens.some((x) => tem(x.ent))) p.confirmar.push('pilha.itens');
   return p;
 }
-export const planoExemplo = () => normalizar({ ...structuredClone(EXEMPLO_DADOS), rxv: 2, modelo: 'coluna' });
+// Campos que o protótipo não tinha: a vida do paciente, como o plano resolve e a conexão.
+function completar(p, id) {
+  for (const [c, v] of Object.entries(COMPLEMENTO[id] ?? {})) { const [a, b] = c.split('.'); p[a][b] = v; }
+  return p;
+}
+export const planoExemplo = () => completar(normalizar({ ...structuredClone(EXEMPLO_DADOS), rxv: 2, modelo: 'coluna' }), 'coluna');
 
 export const CAMPOS_TEXTO = [
   'paciente.perfil', 'paciente.patologias', 'paciente.desejo', 'paciente.objetivo2', 'paciente.onde', 'paciente.agendaSemana',
-  'problema.queixa', 'problema.score', 'problema.gastoMes', 'problema.perdaMes', 'problema.impacto', 'problema.tentou', 'problema.custo',
-  'promessa.resultado', 'promessa.prazo', 'promessa.nome', 'promessa.frase', 'promessa.secretaria',
+  'problema.queixa', 'problema.score', 'problema.tempo', 'problema.deixou', 'problema.impacto', 'problema.tentou', 'problema.porque',
+  'promessa.como', 'promessa.resultado', 'promessa.prazo', 'promessa.nome', 'promessa.frase', 'promessa.secretaria',
   'jornada.meses', 'jornada.consultas', 'jornada.intervalo', 'jornada.fases', 'jornada.micro', 'jornada.preop',
-  'pilha.garantia', 'pilha.bonus', 'conexao.analogias', 'conexao.caminhos', 'entregas.procedimentos',
+  'pilha.garantia', 'pilha.bonus', 'conexao.perguntas', 'conexao.ponte', 'conexao.analogias', 'conexao.caminhos', 'entregas.procedimentos',
   'entre.canal', 'entre.quando', 'entre.quem', 'entre.regra', 'metricas.scores', 'metricas.alertas', 'metricas.acao', 'parcPag',
   'invest.pagamento', 'invest.contrato', 'invest.primeiros', 'ciclo.sec', 'ciclo.quem', 'ciclo.renovacao', 'ciclo.indicacao',
   'calc.insumos', 'calc.extras',
@@ -221,15 +227,9 @@ export function calcular(p) {
   const novosMes = Math.ceil(ativos / meses);
   const conv = num(c.conv) / 100;
   const ofertasMes = conv > 0 ? Math.ceil(novosMes / conv) : 0;
-  const gasto = num(p.problema.gastoMes);
-  const perda = num(p.problema.perdaMes);
-  const custoMes = gasto + perda;
-  const custoAno = custoMes * 12;
   return {
     meses, cons, semanas, vConsultas, vCheckins, vParceiros, vInsumos, terceiros, tempo, piso, X, X2, alvo, impostos, sobra, margem,
-    n, parcTotal, parcela, aVista, mensal, ativos, novosMes, ofertasMes, gasto, perda, custoMes, custoAno,
-    mesesProblema: custoMes > 0 ? alvo / custoMes : 0,
-    cabeNoAno: custoAno > 0 ? alvo <= custoAno : null,
+    n, parcTotal, parcela, aVista, mensal, ativos, novosMes, ofertasMes,
     eqConsultas: num(c.consulta) > 0 ? alvo / num(c.consulta) : 0,
   };
 }

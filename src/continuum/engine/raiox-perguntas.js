@@ -1,12 +1,12 @@
-// As 31 perguntas do Raio-X (especificação, seção 10.2): [bloco, pergunta, fator, correção].
+// As 31 perguntas do Raio-X (especificação, seção 10.2; a 4 e a 6 trocadas a pedido do dono do método): [bloco, pergunta, fator, correção].
 // Fatores: R resultado dos sonhos · P probabilidade percebida · T tempo até o resultado · E esforço.
 export const PERGUNTAS = [
 ['paciente','O paciente é descrito por perfil e condição (até 3 patologias em que você é diferencial).','R','Afunile o bloco 1: as 3 patologias em que você é melhor, faixa etária, momento de vida e o que ele já tentou.'],
-['paciente','Esse paciente tem dor forte e já paga particular por saúde.','R','Escolha um público que sente o problema todo dia e pode pagar.'],
+['paciente','Esse paciente tem dor forte e já paga particular por saúde.','R','Escolha um público que sente o problema todo dia e já cuida da saúde no particular.'],
 ['paciente','A queixa principal recebe nota de 0 a 10 na primeira consulta.','P','Registre a nota na primeira consulta: é o ponto de partida da melhora.'],
-['paciente','Você mostra ao paciente o custo de não tratar.','R','Escreva o que piora e o que ele perde sem tratamento.'],
+['paciente','Você sabe o que esse paciente deixou de fazer por causa do problema.','R','Pergunte o que ele parou de viver e do que sente falta: é aí que está o valor do plano.'],
 ['paciente','Você sabe o que ele já tentou e por que não funcionou.','P','O plano precisa mostrar por que desta vez é diferente.'],
-['paciente','Você sabe quanto esse paciente já gasta por mês com o problema.','','Registre o gasto mensal e quanto ele perde sem resolver: é a base do custo de não tratar.'],
+['paciente','Você sabe há quanto tempo ele convive com o problema.','','Registre há quanto tempo: anos de problema dizem o tamanho do que o plano resolve.'],
 ['plano','A promessa é mensurável: número, escala ou marco.','R','Troque "qualidade de vida" por um número: dor de 7 para 3, perder 8 kg.'],
 ['plano','A promessa tem prazo e ele bate com a duração do plano.','T','Confira se duração e consultas são suficientes para a meta.'],
 ['plano','O programa tem um nome de metodologia, e a secretária sabe apresentá-lo.','R','Dê um nome e escreva a frase da secretária.'],
