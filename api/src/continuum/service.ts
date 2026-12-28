@@ -23,6 +23,7 @@ export interface Conta {
   email: string;
   name: string;
   specialty: string;
+  role: string; // medico | facilitador
   config: Record<string, string>;
 }
 
@@ -31,7 +32,8 @@ const MIN = 60_000;
 const HOUR = 60 * MIN;
 const DAY = 24 * HOUR;
 export const SESSION_DAYS = 30;
-const MAX_PLANOS = 60;
+const MAX_PLANOS = 200;
+const CONVITE_DIAS = 14;
 const MAX_VERSOES = 60;
 
 const txt = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
@@ -57,12 +59,12 @@ export class ContinuumService {
   // Os limites por IP são folgados de propósito: uma turma inteira pode estar no mesmo Wi-Fi.
   private hit(key: string, max: number, ms: number) { return hitRate(this.db, this.now(), `ct:${key}`, max, ms); }
   private conta(r: Rec): Conta {
-    return { id: r.id, email: r.email, name: r.name, specialty: r.specialty, config: configDe(JSON.parse(r.config || "{}")) };
+    return { id: r.id, email: r.email, name: r.name, specialty: r.specialty, role: r.role ?? "medico", config: configDe(JSON.parse(r.config || "{}")) };
   }
 
   // ---------- contas ----------
-  async cadastrar(b: Rec, ip: string): Promise<{ token: string; conta: Conta }> {
-    if (!this.cfg.allowSignup) throw new HttpError(403, "signup_disabled", "O cadastro está fechado no momento.");
+  async cadastrar(b: Rec, ip: string, convidado = false): Promise<{ token: string; conta: Conta }> {
+    if (!this.cfg.allowSignup && !convidado) throw new HttpError(403, "signup_disabled", "O cadastro está fechado no momento.");
     const email = normEmail(b.email);
     const name = txt(b.name, 120);
     if (name.length < 2) throw badRequest("invalid_name", "Escreva o seu nome.");
@@ -192,7 +194,9 @@ export class ContinuumService {
     await this.conferirSenha(c, senha);
     await this.db.batch([
       this.db.prepare(`DELETE FROM continuum_version WHERE plan_id IN (SELECT id FROM continuum_plan WHERE user_id = ?)`).bind(c.id),
+      this.db.prepare(`DELETE FROM continuum_invite WHERE from_id = ? OR plan_id IN (SELECT id FROM continuum_plan WHERE user_id = ?)`).bind(c.id, c.id),
       this.db.prepare(`DELETE FROM continuum_plan WHERE user_id = ?`).bind(c.id),
+      this.db.prepare(`UPDATE continuum_plan SET mentor_id = NULL WHERE mentor_id = ?`).bind(c.id),
       this.db.prepare(`DELETE FROM continuum_session WHERE user_id = ?`).bind(c.id),
       this.db.prepare(`DELETE FROM continuum_reset WHERE user_id = ?`).bind(c.id),
       this.db.prepare(`DELETE FROM continuum_user WHERE id = ?`).bind(c.id),
@@ -201,17 +205,27 @@ export class ContinuumService {
 
   // ---------- planos ----------
   async listar(c: Conta): Promise<Rec[]> {
-    const { results } = await this.db.prepare(`SELECT id, name, done, score, price, created_at, updated_at FROM continuum_plan WHERE user_id = ?`).bind(c.id).all<Rec>();
-    return results.sort((a, b) => b.updated_at - a.updated_at);
+    const { results } = await this.db
+      .prepare(`SELECT p.id, p.name, p.done, p.score, p.price, p.created_at, p.updated_at, (p.user_id = ?) AS mine, u.name AS dono, i.email AS convite
+                FROM continuum_plan p JOIN continuum_user u ON u.id = p.user_id LEFT JOIN continuum_invite i ON i.plan_id = p.id
+                WHERE p.id IN (SELECT id FROM continuum_plan WHERE user_id = ? UNION SELECT id FROM continuum_plan WHERE mentor_id = ?)`)
+      .bind(c.id, c.id, c.id).all<Rec>();
+    return (results.map((r) => ({ ...r, mine: r.mine === 1 })) as Rec[]).sort((a, b) => b.updated_at - a.updated_at);
   }
   async abrir(c: Conta, id: string): Promise<Rec> {
-    const p = await this.db.prepare(`SELECT id, data, rev, created_at, updated_at FROM continuum_plan WHERE id = ? AND user_id = ?`).bind(id, c.id).first<Rec>();
+    const p = await this.db
+      .prepare(`SELECT p.id, p.data, p.rev, p.created_at, p.updated_at, (p.user_id = ?) AS mine, p.user_id AS dono_id, u.name AS dono, m.name AS mentor, i.email AS convite
+                FROM continuum_plan p JOIN continuum_user u ON u.id = p.user_id LEFT JOIN continuum_user m ON m.id = p.mentor_id LEFT JOIN continuum_invite i ON i.plan_id = p.id
+                WHERE p.id = ? AND (p.user_id = ? OR p.mentor_id = ?)`)
+      .bind(c.id, id, c.id, c.id).first<Rec>();
     if (!p) throw notFound("Plano não encontrado.");
-    return { ...p, data: normalizar(JSON.parse(p.data)) };
+    const { dono_id, ...resto } = p;
+    return { ...resto, mine: p.mine === 1, data: normalizar(JSON.parse(p.data)) };
   }
   // Novo plano: em branco, a partir de um modelo ou de um arquivo (data).
   async criar(c: Conta, b: Rec): Promise<Rec> {
-    const meta = { medico: c.name, esp: c.specialty };
+    // quem conduz o onboarding cria o plano em nome do médico que está na reunião
+    const meta = c.role === "facilitador" ? { medico: txt(b.medico, 120), esp: txt(b.esp, 120) } : { medico: c.name, esp: c.specialty };
     const plano = b.data ? normalizar(b.data, c.config, meta) : b.modelo ? planoDeModelo(String(b.modelo), c.config, meta) : planoVazio(c.config, meta);
     if (["construir", "reestruturar", "melhorar"].includes(b.objetivo)) plano.objetivo = b.objetivo;
     const id = newId();
@@ -223,7 +237,7 @@ export class ContinuumService {
                 SELECT ?, ?, ?, ?, 1, ?, ?, ?, ?, ? WHERE (SELECT count(*) FROM continuum_plan WHERE user_id = ?) < ?`)
       .bind(id, c.id, r.nome, JSON.stringify(plano), r.prontos, r.nota, r.alvo, t, t, c.id, MAX_PLANOS).run();
     if (ins.meta.changes !== 1) throw new HttpError(409, "too_many_plans", `Você chegou ao limite de ${MAX_PLANOS} planos. Exclua um que não usa mais.`);
-    return { id, data: plano, rev: 1, created_at: t, updated_at: t };
+    return { id, mine: true, data: plano, rev: 1, created_at: t, updated_at: t };
   }
   // Grava só se ninguém gravou no meio-tempo (rev). Conflito devolve a versão que está no banco.
   async salvar(c: Conta, id: string, b: Rec): Promise<Rec> {
@@ -232,17 +246,86 @@ export class ContinuumService {
     const r = resumo(plano);
     const t = this.now();
     const u = await this.db
-      .prepare(`UPDATE continuum_plan SET data = ?, name = ?, done = ?, score = ?, price = ?, rev = rev + 1, updated_at = ? WHERE id = ? AND user_id = ? AND rev = ?`)
-      .bind(JSON.stringify(plano), r.nome, r.prontos, r.nota, r.alvo, t, id, c.id, b.rev).run();
+      .prepare(`UPDATE continuum_plan SET data = ?, name = ?, done = ?, score = ?, price = ?, rev = rev + 1, updated_at = ? WHERE id = ? AND (user_id = ? OR mentor_id = ?) AND rev = ?`)
+      .bind(JSON.stringify(plano), r.nome, r.prontos, r.nota, r.alvo, t, id, c.id, c.id, b.rev).run();
     if (u.meta.changes === 1) return { rev: b.rev + 1, updated_at: t };
     return { conflito: true, plano: await this.abrir(c, id) }; // 404 se não é dela
   }
   async excluir(c: Conta, id: string): Promise<void> {
-    await this.abrir(c, id);
+    const p = await this.abrir(c, id);
+    if (!p.mine) { // o facilitador só sai do plano; quem apaga é o dono
+      await this.db.prepare(`UPDATE continuum_plan SET mentor_id = NULL WHERE id = ? AND mentor_id = ?`).bind(id, c.id).run();
+      return;
+    }
     await this.db.batch([
+      this.db.prepare(`DELETE FROM continuum_invite WHERE plan_id = ?`).bind(id),
       this.db.prepare(`DELETE FROM continuum_version WHERE plan_id = ?`).bind(id),
       this.db.prepare(`DELETE FROM continuum_plan WHERE id = ? AND user_id = ?`).bind(id, c.id),
     ]);
+  }
+
+  // ---------- convite: passar o plano para o médico ----------
+  async convidar(c: Conta, id: string, emailRaw: unknown): Promise<Rec> {
+    if (c.role !== "facilitador") throw new HttpError(403, "forbidden", "Só quem conduz o onboarding envia convites.");
+    const email = normEmail(emailRaw);
+    const p = await this.abrir(c, id);
+    if (!p.mine) throw new HttpError(409, "already_shared", `Este plano já está com ${p.dono}.`);
+    if (email === c.email) throw badRequest("invalid_email", "Use o e-mail do médico, não o seu.");
+    await this.hit(`convite:${c.id}`, 60, HOUR);
+    const token = randomToken(32);
+    const t = this.now();
+    await this.db
+      .prepare(`INSERT INTO continuum_invite (plan_id, token_hash, from_id, email, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)
+                ON CONFLICT(plan_id) DO UPDATE SET token_hash = excluded.token_hash, from_id = excluded.from_id, email = excluded.email, created_at = excluded.created_at, expires_at = excluded.expires_at`)
+      .bind(id, await sha256Hex(token), c.id, email, t, t + CONVITE_DIAS * DAY).run();
+    const link = `${this.cfg.url}#/convite/${token}`;
+    const nome = p.data.promessa.nome.trim();
+    let enviado = true;
+    try {
+      await this.mailer.send({
+        to: email,
+        subject: nome ? `Seu plano está pronto: ${nome}` : "Seu plano de acompanhamento está no Continuum",
+        text: `Olá${p.data.meta.medico ? `, ${p.data.meta.medico}` : ""}.\n\n${c.name} montou com você ${nome ? `o plano ${nome}` : "o seu plano de acompanhamento"} e está passando ele para a sua conta no Continuum.\n\nAbra o link, crie a sua senha e o plano já estará lá (vale por ${CONVITE_DIAS} dias):\n${link}\n\nContinuum`,
+      });
+    } catch (e) {
+      // o convite vale do mesmo jeito: a tela mostra o link para mandar pelo WhatsApp
+      console.error("continuum: convite sem e-mail:", (e as Error).message);
+      enviado = false;
+    }
+    return { email, enviado, link };
+  }
+  private async convitePorToken(token: unknown, ip: string): Promise<Rec> {
+    const invalid = badRequest("invalid_token", "Este convite já foi usado ou venceu. Peça um novo a quem enviou.");
+    if (typeof token !== "string" || token.length < 20 || token.length > 200) throw invalid;
+    await this.hit(`convite:ip:${ip}`, 120, HOUR);
+    const i = await this.db
+      .prepare(`SELECT i.plan_id, i.token_hash, i.from_id, i.email, f.name AS de, p.name AS plano, p.data, u.id AS conta_id
+                FROM continuum_invite i JOIN continuum_user f ON f.id = i.from_id JOIN continuum_plan p ON p.id = i.plan_id LEFT JOIN continuum_user u ON u.email = i.email
+                WHERE i.token_hash = ? AND i.expires_at > ?`)
+      .bind(await sha256Hex(token), this.now()).first<Rec>();
+    if (!i) throw invalid;
+    return i;
+  }
+  async verConvite(token: unknown, ip: string): Promise<Rec> {
+    const i = await this.convitePorToken(token, ip);
+    const meta = JSON.parse(i.data).meta ?? {};
+    return { email: i.email, de: i.de, plano: i.plano, medico: meta.medico ?? "", esp: meta.esp ?? "", temConta: !!i.conta_id };
+  }
+  // Aceita com a conta do e-mail convidado: já logada, entrando com a senha, ou criada agora.
+  async aceitarConvite(token: unknown, b: Rec, logada: Conta | null, ip: string): Promise<{ conta: Conta; token: string | null; plano: string }> {
+    const i = await this.convitePorToken(token, ip);
+    let conta = logada?.email === i.email ? logada : null;
+    let sessao: string | null = null;
+    if (!conta) {
+      const r = i.conta_id ? await this.entrar({ email: i.email, password: b.password }, ip) : await this.cadastrar({ ...b, email: i.email }, ip, true);
+      conta = r.conta;
+      sessao = r.token;
+    }
+    // apagar o convite é o que decide a corrida: só um pedido passa
+    const usado = await this.db.prepare(`DELETE FROM continuum_invite WHERE token_hash = ?`).bind(i.token_hash).run();
+    if (usado.meta.changes !== 1) throw badRequest("invalid_token", "Este convite já foi usado.");
+    await this.db.prepare(`UPDATE continuum_plan SET user_id = ?, mentor_id = ? WHERE id = ? AND user_id = ?`).bind(conta!.id, i.from_id, i.plan_id, i.from_id).run();
+    return { conta: conta!, token: sessao, plano: i.plan_id };
   }
 
   // ---------- versões ----------
@@ -272,6 +355,7 @@ export class ContinuumService {
     await this.db.batch([
       this.db.prepare(`DELETE FROM continuum_session WHERE expires_at <= ?`).bind(t),
       this.db.prepare(`DELETE FROM continuum_reset WHERE expires_at <= ?`).bind(t),
+      this.db.prepare(`DELETE FROM continuum_invite WHERE expires_at <= ?`).bind(t),
     ]);
   }
 }

@@ -205,3 +205,65 @@ test("proteções: força bruta, outra origem, corpo sem JSON e sessão vencida"
   t.clock.t += 31 * 86400_000;
   assert.equal((await b.get("/eu")).status, 401);
 });
+
+test("convite: facilitador monta, o médico cria a conta e o plano passa para ele, com os dois vendo", async () => {
+  const t = mk();
+  const f = t.browser(), m = t.browser(), x = t.browser();
+  await f.post("/cadastro", cadastro("facil@x.com", { name: "Rubens" }));
+  await x.post("/cadastro", cadastro("curioso@x.com"));
+  const { body: px } = await x.post("/planos", {});
+  assert.equal((await x.post(`/planos/${px.id}/convite`, { email: "alvo@x.com" })).status, 403); // médico comum não manda e-mail a ninguém
+  t.db.raw.exec(`UPDATE continuum_user SET role = 'facilitador' WHERE email = 'facil@x.com'`);
+  assert.equal((await f.get("/eu")).body.role, "facilitador");
+  assert.equal((await x.patch("/eu", { role: "facilitador" })).body.role, "medico");
+  const { body: p } = await f.post("/planos", { medico: "Dr. Beto", esp: "Joelho" });
+  assert.equal(p.data.meta.medico, "Dr. Beto");
+  p.data.promessa.nome = "Método Volta ao Jogo";
+  await f.put(`/planos/${p.id}`, { data: p.data, rev: 1 });
+  const c1 = (await f.post(`/planos/${p.id}/convite`, { email: "Beto@x.com" })).body;
+  assert.equal(c1.enviado, true);
+  assert.match(t.mailer.last("beto@x.com")!.text, /Rubens montou com você o plano Método Volta ao Jogo/);
+  const c2 = (await f.post(`/planos/${p.id}/convite`, { email: "beto@x.com" })).body; // reenviar invalida o anterior
+  const tok = (l: string) => /convite\/(\S+)/.exec(l)![1];
+  assert.equal((await m.get(`/convites/${tok(c1.link)}`)).status, 400);
+  const v = (await m.get(`/convites/${tok(c2.link)}`)).body;
+  assert.deepEqual([v.email, v.de, v.plano, v.medico, v.temConta], ["beto@x.com", "Rubens", "Método Volta ao Jogo", "Dr. Beto", false]);
+  assert.equal((await m.post(`/convites/${tok(c2.link)}`, { name: "Dr. Beto", password: "123" })).status, 400); // senha fraca não gasta o convite
+  const a = await m.post(`/convites/${tok(c2.link)}`, { name: "Dr. Beto", password: PW });
+  assert.equal(a.status, 200);
+  assert.equal(a.body.plano, p.id);
+  assert.equal((await m.post(`/convites/${tok(c2.link)}`, {})).status, 400); // uma vez só
+  assert.deepEqual((await m.get("/planos")).body.map((q: any) => [q.name, q.mine]), [["Método Volta ao Jogo", true]]);
+  assert.deepEqual((await f.get("/planos")).body.map((q: any) => [q.dono, q.mine]), [["Dr. Beto", false]]);
+  assert.equal((await m.get(`/planos/${p.id}`)).body.mentor, "Rubens");
+  assert.equal((await x.get(`/planos/${p.id}`)).status, 404);
+  const ab = (await f.get(`/planos/${p.id}`)).body; // o facilitador ainda edita
+  assert.equal((await f.put(`/planos/${p.id}`, { data: ab.data, rev: ab.rev })).status, 200);
+  assert.equal((await f.post(`/planos/${p.id}/convite`, { email: "outro@x.com" })).status, 409);
+  await f.del(`/planos/${p.id}`); // sair não apaga o plano do médico
+  assert.equal((await f.get(`/planos/${p.id}`)).status, 404);
+  assert.equal((await m.get(`/planos/${p.id}`)).status, 200);
+});
+
+test("convite para quem já tem conta pede a senha dela; e-mail fora do ar devolve o link", async () => {
+  const t = mk();
+  const f = t.browser(), m = t.browser(), outro = t.browser();
+  await f.post("/cadastro", cadastro("f@x.com"));
+  await m.post("/cadastro", cadastro("m@x.com"));
+  await outro.post("/cadastro", cadastro("o@x.com"));
+  t.db.raw.exec(`UPDATE continuum_user SET role = 'facilitador' WHERE email = 'f@x.com'`);
+  const { body: p } = await f.post("/planos", {});
+  t.mailer.send = async () => { throw new Error("fora"); };
+  const c = (await f.post(`/planos/${p.id}/convite`, { email: "m@x.com" })).body;
+  assert.equal(c.enviado, false);
+  const tok = /convite\/(\S+)/.exec(c.link)![1];
+  assert.equal((await outro.get(`/convites/${tok}`)).body.temConta, true);
+  assert.equal((await outro.post(`/convites/${tok}`, { password: "errada-999" })).status, 401); // logado em outra conta não leva o plano
+  assert.equal((await m.post(`/convites/${tok}`, {})).status, 200); // já logado na conta certa: um toque
+  assert.equal((await m.get("/planos")).body.length, 1);
+  t.clock.t += 15 * 86400_000;
+  const { body: p2 } = await f.post("/planos", {});
+  const c2 = (await f.post(`/planos/${p2.id}/convite`, { email: "m@x.com" })).body;
+  t.clock.t += 15 * 86400_000;
+  assert.equal((await m.get(`/convites/${/convite\/(\S+)/.exec(c2.link)![1]}`)).status, 400);
+});

@@ -76,7 +76,7 @@ test("sugestões: nenhuma, em nenhum tema, promete cura, traz nome de exemplo ou
     for (const passos of Object.values(PASSOS) as any[]) for (const s of passos) for (const f of s.f) {
       const g = M.sugerir(p, f.c);
       for (const t of [...g.textos, ...g.partes]) {
-        assert.ok(!P.avisoCFM(t, { processo: true }) || /nunca de garantia/.test(t), `${f.c}: ${t}`);
+        assert.ok(!P.avisoCFM(t, { processo: true }) || /nunca de garantia|não cura todo mundo/.test(t), `${f.c}: ${t}`);
         assert.ok(!/undefined|NaN|null|\{|Laura/.test(t), `${f.c}: ${t}`);
       }
     }
@@ -95,6 +95,7 @@ test("aceitar todas as sugestões monta um plano completo e coerente", () => {
     else if (f.tipo === "parceiros") q = P.troca(q, "parceiros", M.parceirosSug(q).map((x: any) => ({ ...x, valor: "150" })));
     else { const g = M.sugerir(q, f.c); const v = g.textos[0] ?? g.partes[0]; if (v && !P.tem(P.pega(q, f.c))) q = P.troca(q, f.c, v); }
   }
+  q = P.troca(q, "ciclo.sec", "Bia");
   q = P.troca(q, "paciente.patologias", "Hérnia e dor pós-cirúrgica"); // só o médico sabe o diferencial dele: não há sugestão
   assert.deepEqual(M.diagnostico(q), []);
   assert.ok(!M.roteiroTexto(q).includes("[preencha"), M.roteiroTexto(q));
@@ -108,9 +109,9 @@ test("roteiro: campo vazio vira [preencha: ...] com o passo certo", () => {
   const faltas = M.roteiro(p).flatMap((m: any) => m.falas.flat()).filter((x: any) => x.falta && !x.conta);
   assert.ok(faltas.length > 8);
   for (const f of faltas) assert.ok(PASSOS[f.bloco].some((s: any) => s.id === f.passo), JSON.stringify(f));
-  assert.equal(M.roteiro(p).length, 8);
+  assert.equal(M.roteiro(p).length, 12);
   p.ciclo.fecha = "dupla"; p.ciclo.sec = "Bia";
-  assert.match(M.roteiroTexto(p), /INVESTIMENTO, COM BIA/);
+  assert.match(M.roteiroTexto(p), /aqui é a Bia, da equipe do/);
 });
 
 test("diagnóstico e comentários apontam para passos que existem", () => {
@@ -164,10 +165,12 @@ test("o sistema não compara o preço do plano com o gasto do paciente, em lugar
     const m = fs.readFileSync(path.join(raiz, f), "utf8").match(proibido);
     assert.equal(m, null, `${f}: ${m?.[0]}`);
   }
-  // no investimento: valor, silêncio, e só depois as formas de pagamento
-  const inv = M.roteiro(P.planoExemplo())[6].falas;
-  const i = inv.findIndex((x: any) => x.acao?.startsWith("Silêncio"));
-  assert.ok(i > 0 && inv[i - 1].join("").includes("16.997") && !inv.slice(0, i).flat().join("").includes("12x") && inv[i + 1].join("").includes("12x"));
+  // passo 11: faixa, silêncio, e só depois a forma de pagamento; o valor final fica para o 12
+  const inv = M.roteiro(P.planoExemplo())[10].falas;
+  assert.match(inv[0].join(""), /14\.997 a R\$ 28\.997/);
+  assert.match(inv[1].acao, /^Silêncio/);
+  assert.ok(!inv.flat().join("").includes("16.997"));
+  assert.match(M.roteiro(P.planoExemplo())[11].falas[0].join(""), /16\.997/);
 });
 
 test("balança: valor percebido aponta o que falta; economia corta custo e mantém o valor", async () => {
@@ -187,4 +190,22 @@ test("balança: valor percebido aponta o que falta; economia corta custo e mant�
   const m = P.planoDeModelo("coluna");
   assert.ok(B.valorPercebido(m).pontos <= 1, "modelo sem confirmar não conta");
   assert.equal(B.valorPercebido({ ...m, confirmar: [] }).pontos, 14);
+});
+
+test("explicação: personagem, analogias por mundo e metodologia, sem buraco no plano completo", async () => {
+  // @ts-ignore
+  const X = await import("../../src/continuum/engine/explicacao.js");
+  const p = P.planoExemplo();
+  assert.equal(X.mundoSugerido(p), "futebol");
+  assert.equal(X.personagem(p).falta.length, 0);
+  assert.ok(X.metodologia(p).every((x: any) => x.ok));
+  for (const m of X.MUNDOS) {
+    for (const [k] of X.CHECKLIST) if (!["destino", "sentido"].includes(k)) assert.ok(m[k], `${m.id}.${k}`);
+    const t = X.explicacaoTexto(p, m.id);
+    assert.ok(!/undefined|\[preencha|null/.test(t), t);
+    for (const [k] of X.CHECKLIST) if (m[k]) assert.equal(P.avisoCFM(m[k]), null);
+  }
+  const v = P.planoVazio();
+  for (const x of [...X.explicacaoFalada(v).flatMap((y: any) => y.f), ...X.metodologia(v)]) if (x.passo) assert.ok(PASSOS[x.bloco].some((s: any) => s.id === x.passo), x.passo);
+  for (const [, passo] of X.personagem(v).falta) assert.ok(PASSOS.paciente.some((s: any) => s.id === passo));
 });

@@ -90,6 +90,15 @@ export function mountContinuum<E extends object>(app: Hono<{ Bindings: E }>, svc
     return c.json(r, r.conflito ? 409 : 200);
   });
   app.delete(`${PATH}/planos/:id`, async (c) => { await svc(c).excluir(await dono(c), c.req.param("id")); return c.json({ ok: true }); });
+  app.post(`${PATH}/planos/:id/convite`, async (c) => { const u = await dono(c); return c.json(await svc(c).convidar(u, c.req.param("id"), (await corpo(c)).email)); });
+  app.get(`${PATH}/convites/:token`, async (c) => c.json(await svc(c).verConvite(c.req.param("token"), ip(c))));
+  app.post(`${PATH}/convites/:token`, async (c) => {
+    csrfGuard(c);
+    const logada = await svc(c).porSessao(getCookie(c, CONTINUUM_COOKIE));
+    const r = await svc(c).aceitarConvite(c.req.param("token"), await corpo(c), logada, ip(c));
+    if (r.token) gravaCookie(c, r.token);
+    return c.json({ conta: r.conta, plano: r.plano });
+  });
   app.get(`${PATH}/planos/:id/versoes`, async (c) => c.json(await svc(c).versoes(await dono(c), c.req.param("id"))));
   app.post(`${PATH}/planos/:id/versoes`, async (c) => { const u = await dono(c); return c.json(await svc(c).salvarVersao(u, c.req.param("id"), (await corpo(c)).label)); });
   app.get(`${PATH}/planos/:id/versoes/:n`, async (c) => c.json(await svc(c).abrirVersao(await dono(c), c.req.param("id"), Number(c.req.param("n")))));

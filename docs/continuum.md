@@ -25,3 +25,8 @@ Regras que não podem quebrar:
 - Gravação com `rev`: se o plano mudou em outro lugar, o servidor devolve 409 e a tela pergunta qual versão manter.
 
 Fechar o cadastro: variável `CONTINUUM_SIGNUP` = `"false"` em `api/wrangler.jsonc`.
+
+Onboarding (facilitador):
+- O papel `facilitador` só é dado no banco (`continuum_user.role`). Só ele envia convites.
+- Convite: link de uso único, 14 dias, preso ao e-mail. Ao aceitar, o plano passa para o médico (`user_id`) e o facilitador fica como `mentor_id`, com acesso para ver e editar. O médico é avisado disso.
+- O roteiro segue os 12 passos do Framework de Vendas. O plano e a metodologia são o passo 9; a explicação e as analogias ficam em `engine/explicacao.js`.

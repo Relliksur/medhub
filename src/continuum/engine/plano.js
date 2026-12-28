@@ -64,19 +64,21 @@ export function planoVazio(config = {}, meta = {}) {
     promessa: { como: '', resultado: '', prazo: '', nome: '', frase: '', secretaria: '' },
     jornada: { meses: '4', consultas: '', intervalo: '', fases: '', micro: '', preop: '' },
     pilha: { itens: [{ obs: '', ent: '' }], garantia: '', bonus: '' },
-    conexao: { perguntas: '', ponte: '', analogias: '', caminhos: '' },
+    conexao: { perguntas: '', ponte: '', expectativa: '', analogias: '', caminhos: '' },
     entregas: { procedimentos: '' },
     entre: { canal: '', quando: '', quem: '', regra: '' },
     metricas: { scores: '', alertas: '', acao: '' },
     parceiros: [{ quem: '', sessoes: '', valor: '' }],
     parcPag: '',
     invest: { pagamento: '', contrato: '', primeiros: '' },
-    ciclo: { fecha: 'medico', sec: '', quem: '', renovacao: '', indicacao: '' },
+    ciclo: { fecha: 'dupla', sec: '', quem: '', renovacao: '', indicacao: '' },
     calc: {
       consulta: c.consulta, minCheck: '3', hora: c.hora, insumos: '0', extras: '0', imp: c.imp, mult: '1.5', alvoPct: '15',
       parcelas: c.parcelas, taxa: c.taxa, desc: c.desc, meta: '30000', conv: '30',
     },
     rx: {}, // respostas do Raio-X: índice -> 0 | 1 | 2
+    treino: {}, // roleplay: item da explicação -> true
+    mundo: '', // mundo do paciente usado nas analogias
     ret: {}, // checklist de retenção: "grupo-item" -> true
     semanas: {}, // painel: "2027-W02" -> { eleg, ofertas, ... }
     confirmar: [], // campos que vieram de um modelo e ainda não foram validados
@@ -106,7 +108,7 @@ export function normalizar(entrada, config, meta) {
     }
   }
   if (Array.isArray(e.paciente?.nicho)) p.paciente.nicho = [0, 1, 2, 3].map((i) => e.paciente.nicho[i] === true);
-  p.ciclo.fecha = p.ciclo.fecha === 'dupla' ? 'dupla' : 'medico';
+  p.ciclo.fecha = p.ciclo.fecha === 'medico' ? 'medico' : 'dupla';
   if (ehObjeto(e.pilha)) {
     for (const f of ['garantia', 'bonus']) p.pilha[f] = texto(e.pilha[f]) ?? '';
     if (Array.isArray(e.pilha.itens)) p.pilha.itens = e.pilha.itens.slice(0, MAX_LINHAS).filter(ehObjeto).map((x) => ({ obs: texto(x.obs) ?? '', ent: texto(x.ent) ?? '' }));
@@ -117,6 +119,8 @@ export function normalizar(entrada, config, meta) {
   p.objetivo = ['construir', 'reestruturar', 'melhorar'].includes(e.objetivo) ? e.objetivo : 'construir';
   if (ehObjeto(e.rx)) PERGUNTAS.forEach((_, i) => { if ([0, 1, 2].includes(e.rx[i])) p.rx[i] = e.rx[i]; });
   if (ehObjeto(e.ret)) RETENCAO.forEach((g, gi) => g[1].forEach((_, ti) => { if (e.ret[`${gi}-${ti}`] === true) p.ret[`${gi}-${ti}`] = true; }));
+  if (ehObjeto(e.treino)) for (const k of Object.keys(e.treino).slice(0, 12)) if (/^[a-z]{2,12}$/.test(k) && e.treino[k] === true) p.treino[k] = true;
+  if (typeof e.mundo === 'string' && /^[a-z]{2,12}$/.test(e.mundo)) p.mundo = e.mundo;
   if (ehObjeto(e.semanas)) {
     for (const s of Object.keys(e.semanas).filter((x) => /^\d{4}-W\d{2}$/.test(x)).sort().slice(-60)) {
       if (!ehObjeto(e.semanas[s])) continue;
@@ -179,7 +183,7 @@ export const CAMPOS_TEXTO = [
   'problema.queixa', 'problema.score', 'problema.tempo', 'problema.deixou', 'problema.impacto', 'problema.tentou', 'problema.porque',
   'promessa.como', 'promessa.resultado', 'promessa.prazo', 'promessa.nome', 'promessa.frase', 'promessa.secretaria',
   'jornada.meses', 'jornada.consultas', 'jornada.intervalo', 'jornada.fases', 'jornada.micro', 'jornada.preop',
-  'pilha.garantia', 'pilha.bonus', 'conexao.perguntas', 'conexao.ponte', 'conexao.analogias', 'conexao.caminhos', 'entregas.procedimentos',
+  'pilha.garantia', 'pilha.bonus', 'conexao.perguntas', 'conexao.ponte', 'conexao.expectativa', 'conexao.analogias', 'conexao.caminhos', 'entregas.procedimentos',
   'entre.canal', 'entre.quando', 'entre.quem', 'entre.regra', 'metricas.scores', 'metricas.alertas', 'metricas.acao', 'parcPag',
   'invest.pagamento', 'invest.contrato', 'invest.primeiros', 'ciclo.sec', 'ciclo.quem', 'ciclo.renovacao', 'ciclo.indicacao',
   'calc.insumos', 'calc.extras',

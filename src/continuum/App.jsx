@@ -9,6 +9,7 @@ import Novo from './telas/Novo';
 import Conversa from './telas/Conversa';
 import Pronto, { Exemplo } from './telas/Pronto';
 import Conta from './telas/Conta';
+import Convite from './telas/Convite';
 import ComoFunciona from './telas/ComoFunciona';
 
 const lerRota = () => (window.location.hash.replace(/^#\/?/, '') || '').split('/').map(decodeURIComponent);
@@ -36,11 +37,12 @@ export default function App() {
   let corpo;
   if (falha) corpo = <main className="centro"><h1>Sem conexão</h1><p className="fraco">Não consegui abrir a sua conta agora.</p><button className="bt cheio" onClick={carregar}>Tentar de novo</button></main>;
   else if (conta === undefined) corpo = <main className="centro" aria-busy="true"><p className="fraco">Abrindo…</p></main>;
+  else if (tela === 'convite') corpo = <Convite token={id} conta={conta} aoEntrar={setConta} />;
   else if (tela === 'nova-senha') corpo = <Acesso modo="nova-senha" token={id} aoEntrar={setConta} />;
   else if (!conta) corpo = <Acesso modo={ABERTAS.includes(tela) ? tela : 'entrar'} voltarPara={ABERTAS.includes(tela) ? '' : rota.join('/')} aoEntrar={setConta} />;
   else if (tela === 'novo') corpo = <Novo conta={conta} />;
   else if (tela === 'plano' && id && aba === 'conversa') corpo = <Conversa key={id} id={id} />;
-  else if (tela === 'plano' && id) corpo = <Pronto key={id} id={id} aba={aba} />;
+  else if (tela === 'plano' && id) corpo = <Pronto key={id} id={id} aba={aba} conta={conta} />;
   else if (tela === 'exemplo') corpo = <Exemplo aba={id} />;
   else if (tela === 'como-funciona') corpo = <ComoFunciona />;
   else if (tela === 'conta') corpo = <Conta conta={conta} aoMudar={setConta} />;

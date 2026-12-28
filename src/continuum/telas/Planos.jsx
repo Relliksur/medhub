@@ -34,13 +34,13 @@ export default function Planos({ conta }) {
               <li key={p.id}>
                 <a className="plano-c" href={`#/plano/${p.id}${p.done < 7 ? '/conversa' : ''}`}>
                   <Arcos prontos={p.done} />
-                  <span><b>{p.name || 'Plano sem nome'}</b><small>{p.done === 7 ? 'Plano completo' : `${p.done} de 7 blocos`}{p.price > 0 ? ` · ${brl(p.price)}` : ''}</small><small>Mexido em {dia(p.updated_at)}</small></span>
+                  <span><b>{p.name || 'Plano sem nome'}</b><small>{p.done === 7 ? 'Plano completo' : `${p.done} de 7 blocos`}{p.price > 0 ? ` · ${brl(p.price)}` : ''}</small><small>{!p.mine ? `De ${p.dono}` : p.convite ? `Convite enviado para ${p.convite}` : `Mexido em ${dia(p.updated_at)}`}</small></span>
                 </a>
                 <div className="plano-a">
                   <button className="bt mini" onClick={() => ir(`plano/${p.id}${p.done < 7 ? '/conversa' : ''}`)}>{p.done < 7 ? 'Continuar' : 'Abrir'}</button>
                   <button className="bt mini fino" onClick={duplicar(p.id)}>Duplicar</button>
                   <button className="bt mini fino" onClick={arquivo(p.id)}>Baixar</button>
-                  <BotaoConfirma className="mini fino" rotulo="Excluir" confirma="Excluir mesmo?" aoConfirmar={faz(() => api('DELETE', `/planos/${p.id}`), 'Plano excluído')} />
+                  <BotaoConfirma className="mini fino" rotulo={p.mine ? 'Excluir' : 'Sair do plano'} confirma={p.mine ? 'Excluir mesmo?' : 'Sair mesmo?'} aoConfirmar={faz(() => api('DELETE', `/planos/${p.id}`), p.mine ? 'Plano excluído' : 'Você saiu do plano')} />
                 </div>
               </li>
             ))}

@@ -3,13 +3,15 @@ import { api } from '../api';
 import { MODELOS } from '../engine/modelos';
 import { avisar, MenuGeral, Topo, ir } from '../partes/base';
 
-export default function Novo() {
+export default function Novo({ conta }) {
+  const guia = conta.role === 'facilitador';
+  const [med, setMed] = useState({ medico: '', esp: '' });
   const [criando, setCriando] = useState(false);
   const arq = useRef(null);
   const criar = async (corpo) => {
     if (criando) return;
     setCriando(true);
-    try { const p = await api('POST', '/planos', corpo); ir(`plano/${p.id}/conversa`); } catch (e) { avisar(e.message); setCriando(false); }
+    try { const p = await api('POST', '/planos', { ...corpo, ...(guia ? med : {}) }); ir(`plano/${p.id}/conversa`); } catch (e) { avisar(e.message); setCriando(false); }
   };
   const abrir = async (e) => {
     const f = e.target.files[0]; e.target.value = '';
@@ -26,6 +28,7 @@ export default function Novo() {
       <Topo><MenuGeral /></Topo>
       <main className="pagina estreita">
         <h1>Por onde você quer começar?</h1>
+        {guia && <div className="para-quem"><div className="campo"><label htmlFor="nm">Plano de qual médico?</label><input id="nm" autoFocus maxLength={120} autoComplete="off" placeholder="Dr. João Lima" value={med.medico} onChange={(e) => setMed({ ...med, medico: e.target.value })} /></div><div className="campo"><label htmlFor="es">Especialidade e cidade</label><input id="es" maxLength={120} autoComplete="off" placeholder="Ortopedia, Campinas" value={med.esp} onChange={(e) => setMed({ ...med, esp: e.target.value })} /></div></div>}
         <button type="button" className="do-zero" disabled={criando} onClick={() => criar({})}><b>Do zero</b><span>Você descreve o seu paciente e eu sugiro o resto a partir disso.</span></button>
         <h2>Ou a partir de um modelo</h2>
         <p className="fraco">O plano já vem rascunhado. Cada campo fica marcado para você confirmar ou trocar. Os valores são ilustrativos.</p>

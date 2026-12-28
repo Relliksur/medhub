@@ -10,16 +10,18 @@ import { indiceDoPasso, PASSOS } from '../engine/passos';
 import { Arcos, copiar, dia, Medidor, Topo, ir } from '../partes/base';
 import { Balanca, Campo, Custos, Dinheiro, Economia, Numero } from '../partes/Campos';
 import { Canvas, Jornada } from '../partes/Canvas';
+import Explicacao from './Explicacao';
+import { Passar } from './Convite';
 import { Conflito, Estado, Falhou, passoPendente } from './Conversa';
 
-const ABAS = [['', 'Plano'], ['numeros', 'Números'], ['raio-x', 'Raio-X'], ['roteiro', 'Roteiro'], ['acompanhar', 'Acompanhar']];
+const ABAS = [['', 'Plano'], ['explicacao', 'Explicação'], ['numeros', 'Números'], ['raio-x', 'Raio-X'], ['roteiro', 'Roteiro'], ['acompanhar', 'Acompanhar']];
 
-export default function Pronto({ id, aba = '' }) {
+export default function Pronto({ id, aba = '', conta }) {
   const h = usePlano(id);
   if (h.erro) return <Falhou erro={h.erro} />;
   if (!h.plano) return <><Topo /><main className="centro" aria-busy="true"><p className="fraco">Abrindo o plano…</p></main></>;
   const irAo = (bk, passo) => { h.definir((x) => ({ ...x, atual: bk, passo: { ...x.passo, [bk]: passo ? indiceDoPasso(bk, passo) : passoPendente(x, bk) } })); ir(`plano/${id}/conversa`); };
-  return <><Tela id={id} base={`plano/${id}`} aba={aba} p={h.plano} mudar={h.mudar} definir={h.definir} gravar={h.gravar} estado={h.estado} irAo={irAo} /><Conflito conflito={h.conflito} resolver={h.resolver} /></>;
+  return <><Tela id={id} base={`plano/${id}`} aba={aba} p={h.plano} mudar={h.mudar} definir={h.definir} gravar={h.gravar} estado={h.estado} irAo={irAo} info={h.info} setInfo={h.setInfo} guia={conta?.role === 'facilitador'} /><Conflito conflito={h.conflito} resolver={h.resolver} /></>;
 }
 // Plano de exemplo: dá para mexer nos controles, mas nada é gravado.
 export function Exemplo({ aba = '' }) {
@@ -28,7 +30,9 @@ export function Exemplo({ aba = '' }) {
   return <Tela base="exemplo" aba={aba} p={p} mudar={mudar} definir={setP} irAo={() => ir('novo')} exemplo />;
 }
 
-function Tela({ id, base, aba, p, mudar, definir, gravar, estado, irAo, exemplo }) {
+function Tela({ id, base, aba, p, mudar, definir, gravar, estado, irAo, exemplo, info, setInfo, guia }) {
+  const [passando, setPassando] = useState(false);
+  const podePassar = guia && info?.mine;
   const atual = ABAS.some(([k]) => k === aba) ? aba : '';
   const [folha, setFolha] = useState(null); // o que está indo para a impressão
   const abas = useRef(null);
@@ -40,8 +44,8 @@ function Tela({ id, base, aba, p, mudar, definir, gravar, estado, irAo, exemplo 
     const t = setTimeout(() => window.print(), 120);
     return () => { clearTimeout(t); window.removeEventListener('afterprint', fim); };
   }, [folha]);
-  const x = { id, p, mudar, definir, gravar, irAo, exemplo, imprimir: setFolha };
-  const T = { '': Desenho, numeros: Numeros, 'raio-x': RaioX, roteiro: Roteiro, acompanhar: Acompanhar }[atual];
+  const x = { info, podePassar, passar: () => setPassando(true), id, p, mudar, definir, gravar, irAo, exemplo, imprimir: setFolha };
+  const T = { '': Desenho, explicacao: Explicacao, numeros: Numeros, 'raio-x': RaioX, roteiro: Roteiro, acompanhar: Acompanhar }[atual];
   return (
     <>
       <Topo meio={<><b>{exemplo ? 'Plano de exemplo' : p.promessa.nome.trim() || 'Plano novo'}</b>{!exemplo && <Estado estado={estado} />}</>}>
@@ -50,12 +54,13 @@ function Tela({ id, base, aba, p, mudar, definir, gravar, estado, irAo, exemplo 
       </Topo>
       <nav className="abas" aria-label="Partes do plano" ref={abas}>{ABAS.map(([k, t]) => <a key={k} href={`#/${base}${k ? `/${k}` : ''}`} aria-current={k === atual ? 'page' : undefined}>{t}</a>)}</nav>
       <main className="pagina larga"><T {...x} /></main>
+      {podePassar && <Passar id={id} p={p} mudar={mudar} gravar={gravar} info={info} aberta={passando} aoFechar={() => setPassando(false)} aoEnviar={(e) => setInfo((y) => ({ ...y, convite: e }))} />}
       {folha && createPortal(<Folha tipo={folha} p={p} />, document.body)}
     </>
   );
 }
 
-function Desenho({ p, definir, irAo, imprimir, exemplo }) {
+function Desenho({ p, definir, irAo, imprimir, exemplo, info, podePassar, passar }) {
   const c = calcular(p);
   const d = diagnostico(p);
   const e = explicar(p);
@@ -70,8 +75,12 @@ function Desenho({ p, definir, irAo, imprimir, exemplo }) {
         </div>
         <Arcos prontos={BLOCOS.map((b) => !!p.done[b.k])} animar />
       </section>
+      {info?.mine && info.mentor && <p className="fraco">{info.mentor} montou este plano com você e continua com acesso, para ajudar.</p>}
+      {info && !info.mine && <p className="fraco">Este plano é de {info.dono}. O que você mudar aparece para {info.dono}.</p>}
+      {podePassar && info.convite && <p className="nota">Convite enviado para {info.convite}. Quando for aceito, o plano passa para a conta do médico.</p>}
       <div className="acoes">
-        <button className="bt cheio" onClick={() => imprimir('completo')}>Baixar em PDF</button>
+        {podePassar && <button className="bt cheio" onClick={passar}>{info.convite ? 'Reenviar o convite' : 'Passar para o médico'}</button>}
+        <button className={`bt ${podePassar ? '' : 'cheio'}`} onClick={() => imprimir('completo')}>Baixar em PDF</button>
         <button className="bt" onClick={() => imprimir('paciente')}>Folha do paciente</button>
         <a className="bt" href={`https://wa.me/?text=${encodeURIComponent(textoWhatsApp(p))}`} target="_blank" rel="noreferrer">Enviar no WhatsApp</a>
         <button className="bt fino" onClick={() => copiar(textoWhatsApp(p), 'Resumo copiado')}>Copiar resumo</button>

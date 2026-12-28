@@ -18,6 +18,7 @@ export function usePlano(id) {
   const [erro, setErro] = useState(null);
   const [estado, setEstado] = useState('salvo'); // salvo | salvando | offline | conflito
   const [conflito, setConflito] = useState(null);
+  const [info, setInfo] = useState(null); // de quem é, quem ajuda, convite em aberto
   const r = useRef({ data: null, rev: 0, sujo: false, gravando: null, timer: 0, parado: false });
 
   const gravar = useCallback(async () => {
@@ -66,6 +67,7 @@ export function usePlano(id) {
     Promise.resolve(pendentes.get(id)).then(() => api('GET', `/planos/${id}`)).then((x) => {
       if (!vivo) return;
       s.data = x.data; s.rev = x.rev;
+      setInfo({ mine: x.mine, dono: x.dono, mentor: x.mentor, convite: x.convite });
       const rasc = le(id);
       if (rasc?.data) {
         const data = normalizar(rasc.data);
@@ -97,7 +99,7 @@ export function usePlano(id) {
     if (manterMeu) gravar();
   }, [conflito, id, gravar]);
 
-  return { plano, erro, estado, conflito, mudar, definir, gravar, resolver };
+  return { info, setInfo, plano, erro, estado, conflito, mudar, definir, gravar, resolver };
 }
 
 // Saiu da tela com mudança pendente: grava em segundo plano.
