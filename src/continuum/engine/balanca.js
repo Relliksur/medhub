@@ -5,6 +5,7 @@ import { brl, calcular, num, pega, tem, troca } from './plano.js';
 import { PASSOS } from './passos.js';
 
 const tamanho = (p, c, n) => String(pega(p, c) ?? '').trim().length >= n;
+export const causasDe = (p) => p.promessa.causas.split(/[,;\n]/).map((x) => x.trim().replace(/^\d+[.)]\s*/, '')).filter(Boolean).slice(0, 12);
 const linhasDe = (s) => String(s ?? '').split('\n').filter((x) => x.trim()).length;
 
 // ---------- valor percebido: o que precisa estar claro ----------
@@ -16,6 +17,7 @@ const FORCAS = [
   ['paciente', 'vida', 'O que ele deixou de fazer', 'É aqui que está o maior valor: o que esse problema tirou da vida dele?', (p) => tem(p.problema.deixou)],
   ['paciente', 'desejo', 'O que ele quer de volta', 'Escreva o que ele quer voltar a viver.', (p) => tem(p.paciente.desejo)],
   ['paciente', 'tentou', 'Por que o que ele tentou não resolveu', 'O plano só faz sentido se ficar claro por que desta vez é diferente.', (p) => tem(p.problema.tentou) && tem(p.problema.porque)],
+  ['plano', 'causas', 'As causas que o seu método trata', 'Liste as causas que você trata. É o que mostra que o seu método é diferente e por que precisa de mais de um profissional.', (p) => causasDe(p).length >= 3],
   ['plano', 'resolve', 'Como o plano resolve o problema', 'Explique em palavras simples o que o seu plano faz de diferente.', (p) => tamanho(p, 'promessa.como', 30)],
   ['plano', 'meta', 'Meta com número e prazo', 'Troque a palavra genérica por um número e um prazo.', (p) => /\d/.test(p.promessa.resultado)],
   ['plano', 'vitoria', 'Primeira vitória', 'Defina a melhora que ele sente entre a semana 2 e a 4.', (p) => tem(p.jornada.micro)],
@@ -49,7 +51,7 @@ export function economias(p) {
     if (s >= 6) { const n = Math.max(1, Math.round(s / 4)); l.push({ id: `sessoes-${i}`, bloco: 'parceiros', passo: 'parceiros', texto: `${x.quem.trim()}: troque ${n} das ${s} sessões por encontro em grupo ou exercícios em vídeo.`, economia: n * v, aplicar: (y) => troca(y, 'parceiros', y.parceiros.map((z, j) => (j === i ? { ...z, sessoes: String(s - n) } : z))) }); }
   });
   if (c.vParceiros) l.push({ id: 'parceria', bloco: 'parceiros', passo: 'parceiros', texto: 'Negocie um valor de parceria: cada 10% a menos por sessão já aparece aqui. Você entrega o paciente pronto, o parceiro não gasta para captar.', economia: c.vParceiros * 0.1 });
-  if (num(p.calc.insumos) > c.piso * 0.15) l.push({ id: 'insumos', bloco: 'custos', passo: 'insumos', texto: 'Procedimento e insumo que nem todo paciente precisa ficam fora do plano base e entram só no caso complexo.', economia: num(p.calc.insumos) });
+  if (num(p.calc.insumos) > c.piso * 0.15) l.push({ id: 'insumos', bloco: 'custos', passo: 'insumos', texto: 'Procedimento e insumo que nem todo paciente precisa ficam fora do plano base e entram só no caso mais complexo.', economia: num(p.calc.insumos) });
   if (num(p.calc.extras) > c.piso * 0.03) l.push({ id: 'extras', bloco: 'custos', passo: 'insumos', texto: 'Kit e brinde só ficam se ajudarem o paciente a chegar à meta.', economia: num(p.calc.extras) });
   return l.filter((x) => x.economia >= 1).sort((a, b) => b.economia - a.economia);
 }

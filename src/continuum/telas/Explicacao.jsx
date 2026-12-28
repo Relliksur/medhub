@@ -1,11 +1,11 @@
 // Treinar a explicação do plano: o roleplay do onboarding.
 import React, { useState } from 'react';
 import { Check } from 'lucide-react';
-import { analogiasDo, CHECKLIST, explicacaoFalada, explicacaoTexto, metodologia, MUNDOS, mundoSugerido, personagem, PERGUNTAS_PACIENTE } from '../engine/explicacao';
+import { analogiasDo, CHECKLIST, explicacaoFalada, explicacaoTexto, metodologia, MUNDOS, mundoSugerido, personagem, PERGUNTAS_ANALOGIA, PERGUNTAS_PACIENTE, quebras } from '../engine/explicacao';
 import { bloco, tem } from '../engine/plano';
 import { copiar, avisar } from '../partes/base';
 
-const comMundo = CHECKLIST.filter(([k]) => !['destino', 'sentido'].includes(k));
+const comMundo = CHECKLIST.filter(([k]) => !['destino', 'sentido', 'simples', 'diferente'].includes(k));
 
 export default function Explicacao({ p, mudar, irAo, exemplo }) {
   const mundo = p.mundo || mundoSugerido(p);
@@ -33,7 +33,8 @@ export default function Explicacao({ p, mudar, irAo, exemplo }) {
       </section>
 
       <section><h2>3. Analogias do mundo do paciente</h2>
-        <p className="fraco">Do que esse paciente gosta, ou com o que ele trabalha? Se ele corre, use corrida.</p>
+        <details className="banco" open={!tem(p.conexao.analogias)}><summary>Perguntas para o médico achar a analogia dele</summary><ul className="perguntas">{PERGUNTAS_ANALOGIA.map((q) => <li key={q}>{q}</li>)}</ul></details>
+        <p className="fraco">Ou parta de uma pronta. Do que esse paciente gosta, ou com o que ele trabalha? Se ele corre, use corrida.</p>
         <div className="partes" role="group" aria-label="Mundo do paciente">{MUNDOS.map((x) => <button key={x.id} type="button" className={`parte ${x.id === mundo ? 'on' : ''}`} aria-pressed={x.id === mundo} onClick={() => mudar('mundo', x.id)}>{x.id === mundo && <Check size={14} />}{x.t}</button>)}</div>
         <ul className="analogias">{comMundo.filter(([k]) => falta.length === CHECKLIST.length || !p.treino[k]).map(([k, t]) => (
           <li key={k}><h3>{t}</h3>
@@ -48,7 +49,11 @@ export default function Explicacao({ p, mudar, irAo, exemplo }) {
         {tem(p.promessa.nome) && <p>O teste do nome: “Eu estou fazendo {/^(o|a) /i.test(p.promessa.nome.trim()) ? '' : 'o '}{p.promessa.nome.trim()}.” O paciente diria isso para um amigo?</p>}
       </section>
 
-      <section><h2>5. A explicação pronta para falar</h2>
+      <section><h2>5. As objeções que a explicação responde antes</h2>
+        <ul className="metodo">{quebras(p).map((x) => <li key={x.o} className={x.ok ? 'ok' : ''}><i>{x.ok && <Check size={14} />}</i><span><b>{x.o}</b> {x.r}</span>{!x.ok && !exemplo && <button className="lk" onClick={() => irAo(x.bloco, x.passo)}>Preencher</button>}</li>)}</ul>
+      </section>
+
+      <section><h2>6. A explicação pronta para falar</h2>
         <p className="fraco">Montada com o seu plano e o mundo de {m.t.toLowerCase()}. Leia em voz alta e troque o que não soa como você.</p>
         <div className="acoes"><button className="bt" onClick={() => copiar(explicacaoTexto(p, mundo), 'Explicação copiada')}>Copiar a explicação</button></div>
         <ol className="falada">{explicacaoFalada(p, mundo).map((x) => <li key={x.t}><h3>{x.t}</h3><p className="diga">{x.f.map((y, i) => (typeof y === 'string' ? <React.Fragment key={i}>{y}</React.Fragment> : <Falta key={i} x={y} />))}</p></li>)}</ol>

@@ -368,6 +368,9 @@ button.cel:hover { border-color: var(--cobre); }
 .ensaio .diga { font-size: clamp(1.2rem, 1rem + .8vw, 1.6rem); line-height: 1.5; padding: 1.1rem 1.4rem; margin-bottom: .9rem; }
 
 /* explicação e convite */
+.faixa-fala { margin: 1rem 0 0; }
+.do-plano { background: var(--lavado); border-radius: 18px; padding: 1.2rem 1.2rem 1rem; margin: 0 -1.2rem; }
+.etiqueta { font-weight: 700; color: var(--cobre-t); margin: 0; }
 .para-quem { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1.4rem; }
 .duas-col { grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); }
 .placar { margin-top: 1rem; } .placar b { font: 600 1.4rem/1 Fraunces, serif; color: var(--roxo); margin-right: .4rem; }

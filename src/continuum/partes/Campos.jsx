@@ -1,7 +1,7 @@
 // Campos da conversa: texto com sugestões do motor, números com unidade, controles e listas.
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Check, Plus, Sparkles, X } from 'lucide-react';
-import { avisoCFM, avisoNome, brl, brl2, calcular, dec1, NICHO, num, pega, tem } from '../engine/plano';
+import { avisoCFM, avisoNome, avisoTecnico, brl, brl2, calcular, dec1, NICHO, num, pega, tem } from '../engine/plano';
 import { economias, enxugar, valorPercebido } from '../engine/balanca';
 import { avisar } from './base';
 import { ANALOGIAS, frase, obstaculosSug, parceirosSug, sugerir } from '../engine/motor';
@@ -66,7 +66,7 @@ export function Campo({ p, f, mudar, definir }) {
   const v = pega(p, f.c) ?? '';
   const m = (x) => mudar(f.c, x);
   const aConfirmar = p.confirmar.includes(f.c);
-  const aviso = (f.c in CFM ? avisoCFM(v, CFM[f.c]) : null) ?? (f.c === 'promessa.nome' ? avisoNome(v) : null);
+  const aviso = (f.c in CFM ? avisoCFM(v, CFM[f.c]) : null) ?? (f.c === 'promessa.nome' ? avisoNome(v) : null) ?? (f.simples ? avisoTecnico(v) : null);
   const desc = aviso ? `${id}-a` : f.ajuda ? `${id}-j` : undefined;
   if (f.tipo === 'range') {
     const n = num(v);
@@ -156,6 +156,7 @@ export function Dinheiro({ p }) {
   return (
     <div className="dinheiro">
       <div className="faixa"><span><small>Caso simples</small>{brl(c.X)}</span><strong><small>Valor-alvo</small>{brl(c.alvo)}</strong><span><small>Caso complexo</small>{brl(c.X2)}</span></div>
+      <p className="faixa-fala">Na consulta você fala: <b>de {brl(c.alvo)} a {brl(c.X2)}</b></p>
       <dl><div><dt>{c.n}x no cartão</dt><dd>{brl2(c.parcela)}</dd></div><div><dt>À vista</dt><dd>{brl(c.aVista)}</dd></div><div><dt>Sobra para você</dt><dd>{brl(c.sobra)}</dd></div></dl>
     </div>
   );

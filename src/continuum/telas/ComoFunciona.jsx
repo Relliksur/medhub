@@ -16,7 +16,7 @@ export default function ComoFunciona() {
         <p>Um paciente que está há 5 anos sem jogar bola não compra uma consulta: compra voltar para o campo. Por isso os blocos 1, 2 e 3 são os mais importantes. Você define bem o paciente, o problema dele, como o seu plano resolve, e faz a conexão. Na hora do investimento, fala o valor e espera.</p>
         <p>Os blocos de entrega, parceiros e custos fazem o contrário: mostram o que dá para tirar sem mexer no resultado. Valor percebido no máximo, custo no mínimo.</p>
         <h2>O preço sai da conta, não do chute</h2>
-        <p>Somamos o seu tempo, os parceiros, os insumos e os impostos. O plano ganha uma faixa: o valor do caso simples e o dobro dele para o caso complexo. Na consulta você fala primeiro o valor-alvo, um pouco acima do caso simples. Para baixar o valor, tire um item do plano, nunca dê desconto no mesmo plano.</p>
+        <p>Somamos o seu tempo, os parceiros, os insumos e os impostos. O plano ganha uma faixa, do caso mais simples ao mais complexo. Na consulta você fala a faixa: começa perto de onde imagina que o plano dele vai ficar e termina perto dos seus planos mais caros. Para baixar o valor, tire um item do plano, nunca dê desconto no mesmo plano.</p>
         <h2>De onde vêm as sugestões</h2>
         <p>O Continuum lê o que você já respondeu e propõe o próximo texto, com base no método e num repertório por especialidade. São pontos de partida: a decisão clínica é sempre sua. Ele também avisa quando uma frase promete cura ou resultado garantido, o que a Resolução CFM 2.336/2023 não permite.</p>
         <h2>O que você leva no fim</h2>

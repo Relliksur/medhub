@@ -61,7 +61,7 @@ export function planoVazio(config = {}, meta = {}) {
     meta: { medico: meta.medico || '', esp: meta.esp || '' },
     paciente: { perfil: '', patologias: '', desejo: '', objetivo2: '', onde: '', agendaSemana: '', nicho: [false, false, false, false] },
     problema: { queixa: '', score: '', tempo: '', deixou: '', impacto: '', tentou: '', porque: '' },
-    promessa: { como: '', resultado: '', prazo: '', nome: '', frase: '', secretaria: '' },
+    promessa: { como: '', causas: '', diferente: '', resultado: '', prazo: '', nome: '', frase: '', secretaria: '' },
     jornada: { meses: '4', consultas: '', intervalo: '', fases: '', micro: '', preop: '' },
     pilha: { itens: [{ obs: '', ent: '' }], garantia: '', bonus: '' },
     conexao: { perguntas: '', ponte: '', expectativa: '', analogias: '', caminhos: '' },
@@ -73,7 +73,7 @@ export function planoVazio(config = {}, meta = {}) {
     invest: { pagamento: '', contrato: '', primeiros: '' },
     ciclo: { fecha: 'dupla', sec: '', quem: '', renovacao: '', indicacao: '' },
     calc: {
-      consulta: c.consulta, minCheck: '3', hora: c.hora, insumos: '0', extras: '0', imp: c.imp, mult: '1.5', alvoPct: '15',
+      consulta: c.consulta, minCheck: '3', hora: c.hora, insumos: '0', extras: '0', imp: c.imp, mult: '1.5', alvoPct: '15', maxMult: '2',
       parcelas: c.parcelas, taxa: c.taxa, desc: c.desc, meta: '30000', conv: '30',
     },
     rx: {}, // respostas do Raio-X: índice -> 0 | 1 | 2
@@ -108,7 +108,7 @@ export function normalizar(entrada, config, meta) {
     }
   }
   if (Array.isArray(e.paciente?.nicho)) p.paciente.nicho = [0, 1, 2, 3].map((i) => e.paciente.nicho[i] === true);
-  p.ciclo.fecha = p.ciclo.fecha === 'medico' ? 'medico' : 'dupla';
+  p.ciclo.fecha = ['medico', 'volta'].includes(p.ciclo.fecha) ? p.ciclo.fecha : 'dupla';
   if (ehObjeto(e.pilha)) {
     for (const f of ['garantia', 'bonus']) p.pilha[f] = texto(e.pilha[f]) ?? '';
     if (Array.isArray(e.pilha.itens)) p.pilha.itens = e.pilha.itens.slice(0, MAX_LINHAS).filter(ehObjeto).map((x) => ({ obs: texto(x.obs) ?? '', ent: texto(x.ent) ?? '' }));
@@ -181,7 +181,7 @@ export const planoExemplo = () => completar(normalizar({ ...structuredClone(EXEM
 export const CAMPOS_TEXTO = [
   'paciente.perfil', 'paciente.patologias', 'paciente.desejo', 'paciente.objetivo2', 'paciente.onde', 'paciente.agendaSemana',
   'problema.queixa', 'problema.score', 'problema.tempo', 'problema.deixou', 'problema.impacto', 'problema.tentou', 'problema.porque',
-  'promessa.como', 'promessa.resultado', 'promessa.prazo', 'promessa.nome', 'promessa.frase', 'promessa.secretaria',
+  'promessa.como', 'promessa.causas', 'promessa.diferente', 'promessa.resultado', 'promessa.prazo', 'promessa.nome', 'promessa.frase', 'promessa.secretaria',
   'jornada.meses', 'jornada.consultas', 'jornada.intervalo', 'jornada.fases', 'jornada.micro', 'jornada.preop',
   'pilha.garantia', 'pilha.bonus', 'conexao.perguntas', 'conexao.ponte', 'conexao.expectativa', 'conexao.analogias', 'conexao.caminhos', 'entregas.procedimentos',
   'entre.canal', 'entre.quando', 'entre.quem', 'entre.regra', 'metricas.scores', 'metricas.alertas', 'metricas.acao', 'parcPag',
@@ -216,8 +216,9 @@ export function calcular(p) {
   const bruto = (piso * (num(c.mult) || 1)) / (1 - imp);
   const alvoPct = Math.min(Math.max(num(c.alvoPct), 0), 100) / 100;
   const X = r997(bruto);
-  const X2 = r997(bruto * 2);
   const alvo = r997(bruto * (1 + alvoPct));
+  // caso mais complexo: quantas vezes o simples (o médico define; o padrão do método é o dobro)
+  const X2 = Math.max(alvo, r997(bruto * Math.max(1, num(c.maxMult) || 2)));
   const impostos = alvo * imp;
   const sobra = alvo - terceiros - impostos;
   const margem = alvo - piso - impostos;
@@ -304,6 +305,13 @@ export function avisoCFM(txt, { processo = false } = {}) {
   if (processo) s = s.replace(/\bgarantia\b(?! (de|do|da|dos) (cura|resultado|melhora))/g, '');
   const m = s.match(/\b(cura|curas|curar|curad[oa]s?|garant\w*|definitiv\w*)\b|\b100 ?%/);
   return m ? { palavra: m[0], texto: 'Pela Resolução CFM 2.336/2023, prefira "meta" ou "objetivo" e não prometa cura nem resultado garantido.' } : null;
+}
+// O erro mais comum na explicação: falar difícil. Aponta o termo para o médico trocar por palavra de casa.
+const TECNICO = /\b(nocicep\w*|sensibilizacao central|neuromodula\w*|radiofrequencia|analgesia|etiolog\w*|fisiopatolog\w*|biomecanic\w*|degenerativ\w*|sinovial|citocina\w*|foramin\w*|discopatia|cervicalgia|lombalgia|artropatia|tendinopatia|patolog\w*|miofascial|multimodal|multidisciplinar|terapeutic\w*|farmacolog\w*|adjuvante\w*|homeostas\w*|insulinic\w*|vasomotor\w*|profilax\w*|refratari\w*|comorbidade\w*|prognostico|viscossuplement\w*|hiperalges\w*)\b/;
+export function avisoTecnico(txt) {
+  const m = semAcento(txt).match(TECNICO);
+  const palavra = m && String(txt).normalize('NFC').substr(m.index, m[0].length); // com o acento que a pessoa escreveu
+  return m ? { palavra, texto: `“${palavra}” é palavra de médico. Como você diria isso para um amigo?` } : null;
 }
 export const avisoNome = (nome) => (/pacote|consultas/.test(semAcento(nome)) ? { texto: 'O nome diz o resultado, não a quantidade de consultas.' } : null);
 

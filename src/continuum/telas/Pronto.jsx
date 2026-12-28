@@ -201,9 +201,9 @@ function Roteiro({ p, irAo, exemplo }) {
   return (
     <>
       <h1>Roteiro da consulta</h1>
-      <p className="fraco">Escrito a partir do seu plano. Ensaie em voz alta antes de usar e troque as palavras que não são suas.</p>
+      <p className="fraco">A consulta em 12 passos. O plano e a metodologia que você desenhou são o passo 9; os outros preparam o paciente para ouvir e para decidir. Ensaie em voz alta e troque as palavras que não são suas.</p>
       <div className="acoes"><button className="bt cheio" onClick={() => { setN(0); window.scrollTo(0, 0); }}>Ensaiar</button><button className="bt" onClick={() => copiar(roteiroTexto(p), 'Roteiro copiado')}>Copiar roteiro</button></div>
-      <ol className="momentos">{ms.map((m, i) => <li key={i}><h2>{m.t}</h2><p className="fraco">{m.porque}</p>{m.falas.map((f, j) => <Fala key={j} f={f} irAo={irAo} exemplo={exemplo} />)}</li>)}</ol>
+      <ol className="momentos">{ms.map((m, i) => <li key={i} className={i === 8 ? 'do-plano' : ''}><h2>{m.t}</h2>{i === 8 && <p className="etiqueta">O seu plano entra aqui</p>}<p className="fraco">{m.porque}</p>{m.falas.map((f, j) => <Fala key={j} f={f} irAo={irAo} exemplo={exemplo} />)}</li>)}</ol>
       <section><h2>Se ele hesitar</h2><p className="fraco">Antes de responder, confirme se é a objeção real: “Tirando isso, você quer começar?”</p>
         <dl className="objecoes">{objecoes(p).map(([o, r]) => <div key={o}><dt>{o}</dt><dd>“{r}”</dd></div>)}</dl></section>
     </>
@@ -267,7 +267,7 @@ function Folha({ tipo, p }) {
       <section><header><b>{p.promessa.nome || 'Plano de acompanhamento'}</b><span>{[p.meta.medico, p.meta.esp].filter(tem).join(', ')}</span></header><Canvas p={p} /></section>
       <section><h1>A jornada</h1><Jornada p={p} />
         {c.cons > 0 && <><h1>Os números</h1><table><tbody>
-          <tr><th>Faixa</th><td>{brl(c.X)} a {brl(c.X2)}</td><th>Valor-alvo</th><td>{brl(c.alvo)}</td></tr>
+          <tr><th>Faixa que você fala</th><td>{brl(c.alvo)} a {brl(c.X2)}</td><th>Valor-alvo</th><td>{brl(c.alvo)}</td></tr>
           <tr><th>No cartão</th><td>{c.n}x de {brl2(c.parcela)}</td><th>À vista</th><td>{brl(c.aVista)}</td></tr>
           <tr><th>Seu tempo</th><td>{brl(c.tempo)}</td><th>Parceiros e insumos</th><td>{brl(c.terceiros)}</td></tr>
           <tr><th>Impostos</th><td>{brl(c.impostos)}</td><th>Sobra para você</th><td>{brl(c.sobra)}</td></tr></tbody></table></>}</section>

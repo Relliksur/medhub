@@ -2,13 +2,16 @@
 // mundo do paciente. É o que se treina no roleplay do onboarding.
 import { calcular, dec1, pega, tem } from './plano.js';
 import { frase, haTempo, lerFases, minus } from './motor.js';
+import { causasDe } from './balanca.js';
 
 // O que uma boa explicação precisa ter. A chave liga o item às analogias.
 export const CHECKLIST = [
+  ['simples', 'Falou simples, sem termo técnico'],
+  ['diferente', 'Mostrou por que é diferente do que ele já tentou'],
   ['porque', 'Explicou por que o problema acontece, numa linguagem que o paciente entende'],
   ['destino', 'Deu um destino com prazo: meta, não cura'],
   ['fases', 'Deu nome à metodologia e mostrou as fases do caminho'],
-  ['conjunto', 'Mostrou por que uma coisa só não resolve'],
+  ['conjunto', 'Mostrou as causas, e por que tratar uma só não resolve'],
   ['recaida', 'Avisou que pode ter dia ruim, e que isso faz parte'],
   ['melhora', 'Disse quando a primeira melhora deve aparecer'],
   ['papel', 'Deixou claro o papel do paciente'],
@@ -17,6 +20,8 @@ export const CHECKLIST = [
 
 // Analogias pelo mundo do paciente: { id, nome, item: texto }.
 export const MUNDOS = [
+  { id: 'alarme', t: 'Alarme da casa', porque: 'A dor crônica é como o alarme de uma casa que ficou sensível demais. De tanto tocar, ele dispara quando chove, dispara quando bate um vento. Por isso dói o tempo inteiro, mesmo sem ladrão nenhum.', conjunto: 'Tirar a pilha do alarme dá silêncio por uma noite. A gente vai ver a fiação, os sensores e as janelas, porque são várias coisas fazendo ele disparar.', fases: 'Primeiro a gente desliga o alarme, para o sistema descansar. Depois arruma o que faz ele disparar. E então liga de novo, regulado.', recaida: 'Um dia ele pode apitar com o vento. Não quer dizer que quebrou: a gente ajusta o sensor.', melhora: 'A primeira noite de silêncio vem antes de a casa inteira estar pronta.', papel: 'Eu regulo o alarme, mas quem fecha as janelas todo dia é você.' },
+  { id: 'barco', t: 'Viagem de barco', porque: 'Você está há anos no mar sem rumo: gasta combustível, se cansa e não chega.', conjunto: 'Só içar a vela não leva ninguém ao porto. Precisa de vela, leme, mapa e tripulação trabalhando juntos.', fases: 'A gente sai de um ponto e vai para outro: prepara o barco, sai do porto, atravessa e chega onde você quer.', recaida: 'No meio do caminho tem tempestade, venta para lá, venta para cá, e o barco desvia um pouco. O importante é que a gente continua indo para o mesmo destino.', melhora: 'A primeira terra à vista aparece cedo, e é ela que mostra que estamos na rota.', papel: 'Eu traço a rota e fico no barco com você, mas quem rema todo dia é você.' },
   { id: 'futebol', t: 'Futebol', porque: 'Seu corpo está como um time que joga com um a menos: os outros correm por ele, e uma hora todo mundo cansa. A dor é o time pedindo substituição.', conjunto: 'Trocar só o atacante não resolve se a defesa está aberta. A gente vai arrumar o time inteiro.', fases: 'É como voltar de lesão: primeiro o departamento médico, depois a academia, depois o treino com bola, e só então o jogo.', recaida: 'Perder uma partida não tira ninguém do campeonato. A gente ajusta e segue.', melhora: 'O primeiro gol é voltar a treinar sem dor. O campeonato vem depois.', papel: 'Eu sou o técnico e monto o plano de jogo. Quem entra em campo todo dia é você.' },
   { id: 'corrida', t: 'Corrida', porque: 'É como correr com o tênis gasto: cada passo parece normal, mas o impacto vai para onde não devia, até o corpo reclamar.', conjunto: 'Tênis novo sem treino não faz ninguém completar a prova. Precisa do tênis, do treino, do sono e da comida.', fases: 'Ninguém corre 42 km na primeira semana. Primeiro você caminha, depois trota, depois corre, e só então faz a prova.', recaida: 'Tem dia de treino ruim. Quem completa a prova é quem volta no treino seguinte.', melhora: 'Os primeiros 5 km já mudam a sua semana. É essa a nossa primeira meta.', papel: 'Eu faço a planilha e corro do seu lado, mas as pernas são suas.' },
   { id: 'carro', t: 'Carro e oficina', porque: 'É como o carro desalinhado: você troca o pneu e ele gasta de novo, porque o problema está no alinhamento.', conjunto: 'É como o amortecedor do carro: não adianta só trocar o pneu. A gente vai acertar a suspensão inteira.', fases: 'Primeiro o diagnóstico na oficina, depois o conserto, depois o alinhamento, e por fim a revisão para não quebrar de novo.', recaida: 'Pegar um buraco não estraga a revisão. A gente confere e volta para a estrada.', melhora: 'A primeira coisa que você vai notar é o carro parar de puxar para o lado.', papel: 'Eu cuido da oficina, mas quem dirige todo dia é você.' },
@@ -32,7 +37,7 @@ export const analogiasDo = (mundo, item) => { const m = MUNDOS.find((x) => x.id 
 export function mundoSugerido(p) {
   const t = `${p.problema.deixou} ${p.paciente.desejo} ${p.paciente.perfil}`.toLowerCase();
   const r = [['futebol', /bola|futebol|campo|jogar/], ['corrida', /corr|marat|trein|caminh/], ['viagem', /viaj|dirig|estrada/], ['jardim', /jardim|roça|horta|fazenda|neto/], ['cozinha', /cozinh|comer/], ['trabalho', /trabalh|empres/]].find(([, re]) => re.test(t));
-  return r?.[0] ?? 'casa';
+  return r?.[0] ?? (/\bdor(es)?\b|dói/i.test(p.problema.queixa) ? 'alarme' : 'barco');
 }
 
 // O paciente do roleplay, falado em primeira pessoa. Fictício, montado com o bloco 1.
@@ -45,6 +50,19 @@ export function personagem(p) {
   v('problema.tentou', (s) => `Eu já tentei ${minus(s)}, e não resolveu.`, 'o que já tentou', 'tentou');
   v('paciente.desejo', (s) => `O que eu queria mesmo era ${minus(s)}.`, 'o que ele quer de volta', 'desejo');
   return { falas: f, falta };
+}
+// Perguntas para o médico achar a analogia dele, em vez de decorar uma pronta.
+export const PERGUNTAS_ANALOGIA = ['Como você explicaria isso para uma criança de 10 anos?', 'Quando um paciente disse “agora eu entendi”, o que você tinha acabado de falar?', 'O que, na casa ou no trabalho do seu paciente, estraga aos poucos se ninguém cuida?', 'O que na vida dele só funciona por etapas?', 'O que acontece se ele tratar só um pedaço do problema?'];
+// A explicação serve para responder à objeção antes de ela aparecer.
+export function quebras(p) {
+  const fases = lerFases(p).length;
+  return [
+    ['“Já tentei de tudo”', 'Por que é diferente do que ele já tentou', tem(p.promessa.diferente), 'plano', 'causas'],
+    ['“É muito profissional, é muita coisa”', 'As causas que andam juntas: cada um cuida de uma', causasDe(p).length >= 3, 'plano', 'causas'],
+    ['“É muito tempo”', 'As fases, e a primeira melhora logo no começo', fases >= 3 && tem(p.jornada.micro), 'plano', 'vitoria'],
+    ['“E se não funcionar?”', 'O que você faz se ele seguir o combinado e não melhorar', tem(p.pilha.garantia), 'plano', 'garantia'],
+    ['“Vou fazer pelo convênio”', 'Ele mesmo disse que não resolveu, no passo 4', tem(p.problema.porque), 'paciente', 'tentou'],
+  ].map(([o, r, ok, bloco, passo]) => ({ o, r, ok, bloco, passo }));
 }
 export const PERGUNTAS_PACIENTE = ['Isso tem cura?', 'Por que não faz só um procedimento e pronto?', 'E se voltar?', 'Quanto tempo até eu melhorar?', 'Por que eu preciso voltar tantas vezes?', 'O que eu já fiz não era a mesma coisa?', 'O que eu vou ter que fazer?'];
 
@@ -60,7 +78,8 @@ export function explicacaoFalada(p, mundo) {
     { item: 'porque', t: 'Por que acontece', f: [m.porque] },
     { item: 'fases', t: 'A metodologia', f: ['Por isso aqui eu trabalho com uma metodologia, ', nome ? `${/^(o|a) /i.test(nome) ? '' : 'o '}${nome}` : F('nome da metodologia', 'nome'), '. ', tem(p.promessa.como) ? `${frase(p.promessa.como)}.` : F('como o plano resolve', 'resolve')] },
     { item: 'fases', t: 'As fases', f: fases.length ? [`São ${fases.length} fases em ${dec1(c.meses)} ${c.meses > 1 ? 'meses' : 'mês'}: ${fases.map((x, i) => `${i === fases.length - 1 && i ? 'e por fim' : ord[Math.min(i, 2)]}, ${minus(x.nome)}${x.objetivo ? `: ${minus(x.objetivo)}` : ''}`).join('; ')}. `, m.fases] : [F('as fases', 'jornada'), ' ', m.fases] },
-    { item: 'conjunto', t: 'Por que não é uma coisa só', f: [m.conjunto] },
+    { item: 'conjunto', t: 'Por que não é uma coisa só', f: [causasDe(p).length ? `São ${causasDe(p).length} causas andando juntas: ${causasDe(p).map(minus).join(', ')}. ` : F('as causas que o método trata', 'causas'), m.conjunto] },
+    { item: 'diferente', t: 'Por que desta vez é diferente', f: [tem(p.promessa.diferente) ? `${frase(p.promessa.diferente)}.` : F('por que é diferente do que ele já tentou', 'causas')] },
     { item: 'destino', t: 'Aonde a gente vai', f: [tem(p.promessa.resultado) ? `A nossa meta é ${minus(p.promessa.resultado.replace(/^meta:\s*/i, ''))}. ` : F('a meta', 'meta'), 'Eu não prometo cura, prometo me dedicar para a gente chegar lá.'] },
     { item: 'melhora', t: 'A primeira melhora', f: [tem(p.jornada.micro) ? `${frase(p.jornada.micro)}. ` : F('a primeira vitória', 'vitoria'), m.melhora] },
     { item: 'recaida', t: 'Se tiver dia ruim', f: [m.recaida] },
@@ -77,6 +96,8 @@ export function metodologia(p) {
     ['Tem um nome que diz o resultado', tem(p.promessa.nome) && !/acompanhamento|pacote|consultas|plano/i.test(p.promessa.nome), 'plano', 'nome'],
     ['Tem 3 ou 4 fases, com nomes que o paciente entende', fases.length >= 3 && fases.length <= 4, 'plano', 'jornada'],
     ['Cada fase tem um objetivo', fases.length > 0 && fases.every((x) => x.objetivo), 'plano', 'jornada'],
+    ['Tem um mecanismo próprio: as causas que ele trata', causasDe(p).length >= 3, 'plano', 'causas'],
+    ['Diz por que é diferente do que o paciente já tentou', tem(p.promessa.diferente), 'plano', 'causas'],
     ['Explica como resolve, em palavras simples', tem(p.promessa.como), 'plano', 'resolve'],
     ['Tem a primeira vitória', tem(p.jornada.micro), 'plano', 'vitoria'],
     ['Tem uma analogia', tem(p.conexao.analogias), 'conexao', 'analogias'],
