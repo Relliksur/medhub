@@ -25,7 +25,7 @@ export const PERGUNTAS = [
 ['entregas','A equipe conhece os sinais de desengajamento e o que fazer.','P','Defina os sinais e a ação em até 48h.'],
 ['parceiros','Os parceiros estão definidos, com valor por sessão e pagamento no fim do mês, contra nota.','','Feche quem, valor por sessão e forma de pagamento.'],
 ['custos','O custo por caso está calculado, com impostos e a margem que sobra.','','Nunca diga um preço que você não calculou.'],
-['receita','Existe uma faixa, do caso mais simples ao mais complexo, com valor-alvo calculado, sem desconto.','R','Para baixar o valor, tire um item do plano; nunca dê desconto no mesmo plano.'],
+['receita','Existe uma faixa, do caso mais simples ao mais complexo, com valor-alvo calculado, sem desconto.','R','Calcule a faixa e o valor-alvo. Nunca dê desconto no plano.'],
 ['receita','O parcelado já inclui a taxa da maquininha.','','Embuta a taxa no parcelado.'],
 ['receita','Existe contrato com regras de desistência.','P','Contrato com desistência e interrupção, revisado por advogado.'],
 ['conexao','Você mesmo apresenta o plano, na consulta, com roteiro.','','Use o roteiro e ensaie antes.'],
