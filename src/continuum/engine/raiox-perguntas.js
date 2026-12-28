@@ -1,7 +1,7 @@
 // As 31 perguntas do Raio-X (especificação, seção 10.2; a 4 e a 6 trocadas a pedido do dono do método): [bloco, pergunta, fator, correção].
 // Fatores: R resultado dos sonhos · P probabilidade percebida · T tempo até o resultado · E esforço.
 export const PERGUNTAS = [
-['paciente','O paciente é descrito por perfil e condição (até 3 patologias em que você é diferencial).','R','Afunile o bloco 1: as 3 patologias em que você é melhor, faixa etária, momento de vida e o que ele já tentou.'],
+['paciente','O plano trata uma patologia só, e está claro quem é o paciente que tem isso.','R','Escolha uma patologia e responda quem é o paciente, a idade e o que ele já tentou.'],
 ['paciente','Esse paciente tem dor forte e já paga particular por saúde.','R','Escolha um público que sente o problema todo dia e já cuida da saúde no particular.'],
 ['paciente','A queixa principal recebe nota de 0 a 10 na primeira consulta.','P','Registre a nota na primeira consulta: é o ponto de partida da melhora.'],
 ['paciente','Você sabe o que esse paciente deixou de fazer por causa do problema.','R','Pergunte o que ele parou de viver e do que sente falta: é aí que está o valor do plano.'],

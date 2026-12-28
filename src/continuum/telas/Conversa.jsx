@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { usePlano } from '../usePlano';
 import { bloco, BLOCOS, blocoComecou, blocosProntos, pega, tem, troca } from '../engine/plano';
 import { comentar } from '../engine/motor';
-import { PASSOS } from '../engine/passos';
+import { PASSOS, texto } from '../engine/passos';
 import { Arcos, Janela, Topo, ir } from '../partes/base';
 import { Balanca, Campo } from '../partes/Campos';
 import { Canvas, Jornada } from '../partes/Canvas';
@@ -104,9 +104,10 @@ export default function Conversa({ id }) {
         <main className="fala">
           <div className="fala-in" key={`${k}-${i}`}>
             <div aria-live="polite">{fala && <p className={`balao ${fala.tom}`}>{fala.texto}</p>}</div>
-            <p className="onde">Bloco {b.n} de 7, {b.t}{b.n <= 3 ? ': aumenta o valor' : b.n >= 5 ? ': reduz o custo' : ''}<span>Passo {i + 1} de {PASSOS[k].length}</span></p>
-            <h1 ref={titulo} tabIndex={-1}>{passo.t}</h1>
-            <p className="diz">{passo.diz}</p>
+            <p className="onde">Bloco {b.n} de 7, {b.t}{passo.parte ? `: ${passo.parte.toLowerCase()}` : ''}<span>Pergunta {i + 1} de {PASSOS[k].length}</span></p>
+            <h1 ref={titulo} tabIndex={-1}>{texto(passo.t, p)}</h1>
+            <p className="diz">{texto(passo.diz, p)}</p>
+            <div className="andamento" aria-hidden="true"><i style={{ width: `${((i + 1) / PASSOS[k].length) * 100}%` }} /></div>
             <form className="campos" onSubmit={(e) => { e.preventDefault(); seguinte(); }} onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); seguinte(); } }}>
               {numerosPrimeiro ? <>{grade}{campos(outros)}</> : <>{campos(outros)}{grade}</>}
               {passo.nota && <p className="nota">{passo.nota}</p>}
@@ -129,7 +130,7 @@ export default function Conversa({ id }) {
         {festa && (
           <div className="festa">
             <Arcos prontos={BLOCOS.map((x) => !!p.done[x.k])} animar />
-            <p>{festa.prox ? `${prontos} de 7. Agora: ${festa.prox.t}. ${festa.prox.q}` : 'Os 7 blocos estão prontos. Veja o desenho, os números, o roteiro da consulta e o que eu ajustaria antes de oferecer.'}</p>
+            <p>{festa.prox ? `${prontos} de 7. Agora: ${festa.prox.t}. ${festa.prox.q}` : 'Os 7 blocos estão prontos. Agora você tem o documento do plano, o roteiro da consulta e o checklist do que falta resolver para começar.'}</p>
             <button className="bt cheio" autoFocus onClick={depoisDaFesta}>{festa.prox ? `Ir para ${festa.prox.t}` : 'Ver meu plano'}</button>
           </div>
         )}

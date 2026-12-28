@@ -18,7 +18,7 @@ for (const tema of Object.keys(HIPOTESES)) for (const jeito of Object.keys(JEITO
 console.log(`${rs.length} planos preenchidos. Com problema: ${rs.filter((r) => r.erros.length).length}`);
 const erros = {}; for (const r of rs) for (const e of r.erros) (erros[e.replace(/\d+/g, '#').slice(0, 110)] ??= `${r.tema}/${r.jeito}: ${e}`); console.log(Object.values(erros).slice(0, 10).join('\n'));
 
-console.log('\n== Jeito de preencher'); console.table(Object.fromEntries(Object.keys(JEITOS).map((j) => { const l = rs.filter((r) => r.jeito === j); return [j, { 'valor (de 16)': med(l.map((r) => r.valor)), raio_x: med(l.map((r) => r.nota)), lacunas_roteiro: med(l.map((r) => r.buracos)) }]; })));
+console.log('\n== Jeito de preencher'); console.table(Object.fromEntries(Object.keys(JEITOS).map((j) => { const l = rs.filter((r) => r.jeito === j); return [j, { 'valor (de 18)': med(l.map((r) => r.valor)), raio_x: med(l.map((r) => r.nota)), lacunas_roteiro: med(l.map((r) => r.buracos)) }]; })));
 
 // aplica todas as economias que o sistema oferece, mantendo o valor do plano
 const cortar = (p) => { let q = p; for (let i = 0; i < 6; i++) { const e = economias(q).find((x) => x.aplicar); if (!e) break; q = enxugar(q, e).p; if (/^sessoes/.test(e.id)) break; } return q; };

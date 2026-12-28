@@ -2,8 +2,9 @@
 // o que sai. Serve para testar o método e o motor, não para o médico. Mesmas funções do sistema.
 // Os números de entrada são hipóteses (modelos ilustrativos + variação), não dados de mercado.
 import { avisoCFM, avisoNome, avisoTrato, blocoComecou, BLOCOS, calcular, normalizar, num, pega, planoDeModelo, planoVazio, raioX, troca } from './plano.js';
-import { comentar, diagnostico, explicar, frase, linhaDoTempo, obstaculosSug, parceirosSug, procsSug, renovacaoFala, roteiro, roteiroTexto, sugerir, sugerirRaioX, textoWhatsApp } from './motor.js';
+import { comentar, diagnostico, frase, habitosSug, linhaDoTempo, obstaculosSug, parceirosSug, procsSug, renovacaoFala, roteiro, roteiroTexto, sugerir, sugerirRaioX, textoWhatsApp } from './motor.js';
 import { economias, enxugar, valorPercebido } from './balanca.js';
+import { checklist, documentoTexto } from './documento.js';
 import { explicacaoTexto } from './explicacao.js';
 import { MODELOS } from './modelos.js';
 import { PASSOS } from './passos.js';
@@ -46,10 +47,10 @@ export function preencher({ tema, consulta, jeito, s, mult }) {
   const comentarios = [];
   const numeros = {
     'problema.score': n(6 + s.r() * 3), 'problema.tempo': `${1 + Math.floor(s.r() * 9)} anos`, 'paciente.agendaSemana': n(2 + s.r() * 8),
-    'jornada.meses': String(h.meses), 'jornada.consultas': n(h.meses + 1), 'calc.extras': n(s.r() * 200),
+    'jornada.meses': String(h.meses), 'trat.mesesMax': String(h.meses + 2), 'paciente.idadeDe': n(25 + s.r() * 20), 'paciente.idadeAte': n(50 + s.r() * 25), 'jornada.consultas': n(h.meses + 1), 'calc.extras': n(s.r() * 200),
   };
   // o que o motor precisa para existir plano: o apressado pula detalhes, não isto
-  const essencial = ['paciente.perfil', 'jornada.meses', 'jornada.consultas', 'procs'];
+  const essencial = ['pat.nome', 'paciente.quem', 'jornada.meses', 'jornada.consultas', 'procs'];
   for (const b of BLOCOS) {
     for (const passo of PASSOS[b.k]) {
       for (const f of passo.f) {
@@ -57,15 +58,21 @@ export function preencher({ tema, consulta, jeito, s, mult }) {
         if (!essencial.includes(f.c) && s.r() < j.pula) continue;
         if (f.tipo === 'nicho') p = troca(p, 'paciente.nicho', [0, 1, 2, 3].map(() => s.r() > j.pula));
         else if (f.tipo === 'pilha') p = troca(p, 'pilha.itens', obstaculosSug(p).slice(0, 2 + Math.floor(s.r() * 3)));
-        else if (f.tipo === 'parceiros') p = troca(p, 'parceiros', f.nomes ? parceirosSug(p) : p.parceiros.map((x) => (x.quem ? { ...x, valor: n(s.varia(SESSAO[x.quem.toLowerCase()] ?? 180, 0.2)) } : x)));
-        else if (f.tipo === 'procs') { if (!h.insumos) continue; p = troca(p, 'procs', f.nomes ? procsSug(p).slice(0, 1 + Math.floor(s.r() * 2)) : p.procs.map((x, i, l) => ({ ...x, qtd: String(i + 1), valor: n(s.varia(h.insumos, 0.3) / l.length / (i + 1)) }))); }
+        else if (f.tipo === 'retrato') continue;
+        else if (f.tipo === 'cuidado') {
+          const ev = () => s.um(['alta', 'moderada', 'baixa', '']);
+          const l = { habitos: habitosSug, parceiros: parceirosSug, procs: procsSug }[f.c](p).slice(0, f.c === 'procs' ? (h.insumos ? 1 + Math.floor(s.r() * 2) : 0) : 3);
+          if (l.length) p = troca(p, f.c, l.map((x, i) => ({ ...x, evid: ev(), ...(f.c === 'habitos' ? {} : { caso: i && s.r() < 0.4 ? 'complexo' : '', cada: 'A cada 30 dias' }) })));
+        } else if (f.tipo === 'parceiros') p = troca(p, 'parceiros', p.parceiros.map((x) => (x.quem ? { ...x, valor: n(s.varia(SESSAO[x.quem.toLowerCase()] ?? 180, 0.2)) } : x)));
+        else if (f.tipo === 'procs') { if (!h.insumos) continue; p = troca(p, 'procs', p.procs.map((x, i, l) => (!x.nome ? x : { ...x, qtd: String(i + 1), valor: n(s.varia(h.insumos, 0.3) / l.length / (i + 1)) }))); }
         else if (f.tipo === 'sel') p = troca(p, f.c, s.r() < 0.5 ? 'dupla' : 'medico');
         else if (f.c in numeros) p = troca(p, f.c, numeros[f.c]);
         else if (f.c === 'paciente.patologias') p = troca(p, f.c, 'Casos que já passaram por outros médicos.');
         else if (f.c === 'ciclo.sec') p = troca(p, f.c, 'Bia');
         else if (['ta', 't'].includes(f.tipo)) {
           const g = sugerir(p, f.c);
-          if (g.partes.length) p = troca(p, f.c, g.partes.slice(0, 1 + Math.floor(s.r() * 3)).map((x, i) => (i ? x[0].toLowerCase() + x.slice(1) : x)).join(', '));
+          if (g.partes.length && f.uma) p = troca(p, f.c, s.um(g.partes));
+          else if (g.partes.length) p = troca(p, f.c, g.partes.slice(0, 1 + Math.floor(s.r() * 3)).map((x, i) => (i ? x[0].toLowerCase() + x.slice(1) : x)).join(', '));
           else if (g.textos.length) p = troca(p, f.c, s.um(g.textos));
         }
       }
@@ -87,11 +94,11 @@ export function conferir(p, comentarios = []) {
   if (c.piso > 0 && !(c.X <= c.alvo && c.alvo <= c.X2)) erros.push(`alvo fora da faixa (${c.X}/${c.alvo}/${c.X2})`);
   const partes = c.tempo + c.terceiros + c.impostos + c.margem;
   if (Math.abs(partes - c.alvo) > 0.01) erros.push('as partes não somam o valor-alvo');
-  const textos = [roteiroTexto(p), textoWhatsApp(p), ...explicar(p).map((x) => x.d), ...diagnostico(p).map((x) => x.texto), ...comentarios.map((x) => x[2])];
+  const textos = [roteiroTexto(p), textoWhatsApp(p), documentoTexto(p), ...checklist(p).grupos.flatMap((g) => g.itens.map((x) => `${x.t}. ${x.d}`)), ...diagnostico(p).map((x) => x.texto), ...comentarios.map((x) => x[2])];
   for (const t of textos) { const m = t.match(/undefined|NaN|null|\[object|\.\.(?!\.)|,\s*,| {3,}|: \./); if (m) erros.push(`texto estranho "${m[0]}": …${t.slice(Math.max(0, m.index - 40), m.index + 30)}…`); }
   for (const k of ['promessa.frase', 'promessa.nome', 'entre.conte', 'entre.intercorrencia']) if (avisoCFM(pega(p, k)) || (k === 'promessa.frase' && avisoTrato(pega(p, k))) || (k === 'promessa.nome' && avisoNome(pega(p, k)))) erros.push(`sugestão fora da regra em ${k}`);
   // o que o paciente ouve ou lê: um trato, sem semana marcada, sem "de 7 para 3", sem garantia e sem kit
-  const paciente = [roteiroTexto(p), textoWhatsApp(p), ...explicar(p).slice(0, -1).map((x) => x.d), explicacaoTexto(p), ...renovacaoFala(p), ...linhaDoTempo(p).marcos.map((x) => x.d)].join(' ').split(frase(p.paciente.perfil) || '\n').join(''); // o perfil pode dizer “há 6 semanas”
+  const paciente = [roteiroTexto(p), textoWhatsApp(p), explicacaoTexto(p), ...renovacaoFala(p), ...linhaDoTempo(p).marcos.map((x) => x.d)].join(' ').split(frase(p.paciente.perfil) || '\n').join(''); // o perfil pode dizer “há 6 semanas”
   const robo = paciente.match(/\bsemanas? \d|\d+ semanas|\b(de|do) \d+ para \d|\bgarantia\b|\bkit\b|\bbônus\b/i);
   if (robo) erros.push(`fala de robô "${robo[0]}": …${paciente.slice(Math.max(0, robo.index - 40), robo.index + 30)}…`);
   if (/gast(a|o) (hoje|por mês|com o problema)|seguir como está|troca de gasto|custo de não tratar/i.test(textos.join(' '))) erros.push('compara o valor do plano com gasto do paciente');

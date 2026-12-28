@@ -6,7 +6,7 @@ Endereço: `/continuum/`. O médico cria a própria conta e só vê os próprios
 | Parte | Onde |
 |---|---|
 | Motor (contas, Raio-X, sugestões, roteiro, linha do tempo, regras CFM) | `src/continuum/engine/`: funções puras, usadas pelo site e pelo servidor |
-| Conteúdo dos passos, temas e modelos | `engine/passos.js`, `engine/temas.js`, `engine/modelos.js`, `engine/raiox-perguntas.js` |
+| Conteúdo dos passos, temas e modelos | `engine/passos.js`, `engine/repertorio.js`, `engine/temas.js`, `engine/modelos.js`, `engine/raiox-perguntas.js` |
 | Telas | `src/continuum/` (CSS próprio, sem Tailwind; entrada `continuum/index.html`) |
 | Servidor | `api/src/continuum/` (rotas `/api/continuum/*`) |
 | Tabelas | `api/migrations/0011_continuum.sql` (`continuum_*`) |
@@ -39,4 +39,11 @@ Regras do método (decisões do dono, valem mais que a especificação original)
 - Nunca comparar o preço do plano com o gasto do paciente.
 - Campos antigos (`promessa.resultado`, `promessa.prazo`, `jornada.intervalo`, `pilha.garantia`, `pilha.bonus`) continuam guardados, mas não aparecem.
 
-Custos: a equipe (`parceiros`: quem, sessões, valor) e os procedimentos (`procs`: nome, quantidade, insumo) entram pelo nome nos blocos Parceiros e Entregas, e ganham quantidade e valor no bloco Custos ou na tela Números. O antigo `calc.insumos` vira a primeira linha de `procs` ao abrir o plano.
+Blocos e perguntas:
+- Os 7 blocos do Canvas não saem: Patologia e paciente, Plano, Conexão, Entregas, Parceiros, Custos, Receita. A ordem de preencher e as perguntas podem mudar (`BLOCOS` em `plano.js`, `PASSOS` em `passos.js`).
+- Uma pergunta curta por tela, começando pela patologia (`pat.nome`). As opções de toque por tema ficam em `engine/repertorio.js`. O id de cada passo é único: é por ele que `comentar` acha o comentário.
+- O retrato do paciente (`perfilDe`) sai das respostas; `paciente.perfil` só existe se a pessoa quiser escrever do jeito dela.
+- Tratamento: `habitos`, `parceiros` e `procs`, com nível de evidência (`evid`, sempre dado pelo médico), periodicidade, resultado esperado e `caso: 'complexo'` para o que não entra no caso simples.
+- Custos: a mesma lista ganha valor nos blocos Parceiros e Custos ou na tela Números. O que é só do caso complexo fica fora do custo do simples e entra em `pisoC`; se o topo da faixa não cobre, o sistema avisa.
+- Entregáveis: `engine/documento.js` monta o documento e o checklist; o roteiro vem do `motor.js`. O PDF junta os três.
+- Planos da versão anterior (`rxv` menor que 4): nada some; só o primeiro bloco volta a ficar em aberto, porque pede a patologia. O antigo `calc.insumos` vira a primeira linha de `procs`.

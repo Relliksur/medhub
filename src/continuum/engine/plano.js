@@ -1,17 +1,19 @@
 // Motor do Canvas Continuum: formato do plano, contas e Raio-X.
 // Funções puras, sem navegador e sem banco: o site e o servidor usam exatamente o mesmo código.
 // Regras e fórmulas: especificação do Canvas Continuum, seções 8 a 15.
-import { COMPLEMENTO, EXEMPLO_DADOS, MODELOS, PROCS } from './modelos.js';
+import { COMPLEMENTO, EXEMPLO_DADOS, HABITOS, MODELOS, PROCS } from './modelos.js';
 import { PERGUNTAS } from './raiox-perguntas.js';
 
+// Os 7 blocos do Canvas Continuum. Decisão do dono: a ordem de preencher pode mudar, nenhum bloco sai.
+// Receita vem por último porque depende do que os custos somam.
 export const BLOCOS = [
-  { k: 'paciente', n: 1, t: 'Paciente', q: 'Quem é o paciente que você trata melhor que os outros, o que esse problema tirou da vida dele e o que ele quer de volta?' },
-  { k: 'plano', n: 2, t: 'Plano', q: 'Qual é o trato com o paciente, e como o seu método leva ele até lá?' },
+  { k: 'paciente', n: 1, t: 'Patologia e paciente', q: 'Qual patologia você trata, e quem é a pessoa: o que já viveu, o que dói e o que quer de volta?' },
+  { k: 'plano', n: 2, t: 'Plano', q: 'O que a ciência mostra que ajuda, o que entra no plano e qual é o trato com o paciente?' },
   { k: 'conexao', n: 3, t: 'Conexão', q: 'Como você conecta o paciente ao plano na consulta?' },
-  { k: 'receita', n: 4, t: 'Receita', q: 'Qual é a faixa de investimento, o valor-alvo e as condições de pagamento?' },
-  { k: 'entregas', n: 5, t: 'Entregas', q: 'O que você faz durante o plano, e o que acontece se der uma crise?' },
-  { k: 'parceiros', n: 6, t: 'Parceiros', q: 'Quem entrega com você, quanto custa cada sessão e como você paga?' },
-  { k: 'custos', n: 7, t: 'Custos', q: 'Quanto custa entregar o plano, com impostos, e qual margem sobra?' },
+  { k: 'entregas', n: 4, t: 'Entregas', q: 'O que você entrega, como cuida entre as consultas e o que acontece se der uma crise?' },
+  { k: 'parceiros', n: 5, t: 'Parceiros', q: 'Quem entrega com você, quanto custa cada sessão e como você paga?' },
+  { k: 'custos', n: 6, t: 'Custos', q: 'Quanto custa entregar o plano: seu tempo, procedimentos e impostos?' },
+  { k: 'receita', n: 7, t: 'Receita', q: 'Qual é a faixa de investimento, quanto sobra para você e como o paciente paga?' },
 ];
 export const bloco = (k) => BLOCOS.find((b) => b.k === k);
 
@@ -51,16 +53,27 @@ export function troca(o, caminho, valor) {
 }
 export const tem = (v) => v != null && String(v).trim() !== '';
 
+// Uma linha em branco de cada lista do tratamento.
+export const VAZIO = {
+  habitos: { nome: '', evid: '', como: '', espera: '' },
+  parceiros: { quem: '', sessoes: '', valor: '', evid: '', caso: '', cada: '', espera: '' },
+  procs: { nome: '', qtd: '', valor: '', evid: '', caso: '', cada: '', espera: '' },
+};
+export const EVIDENCIA = { alta: 'Alta', moderada: 'Moderada', baixa: 'Baixa' };
+
 // ---------- formato do plano (seção 15.2) ----------
 export function planoVazio(config = {}, meta = {}) {
   const c = { ...CONFIG_PADRAO, ...config };
   return {
-    rxv: 3, // versão das perguntas do Raio-X
+    rxv: 4, // versão das perguntas do Raio-X
     modelo: '',
     objetivo: 'construir',
     meta: { medico: meta.medico || '', esp: meta.esp || '' },
-    paciente: { perfil: '', patologias: '', desejo: '', objetivo2: '', onde: '', agendaSemana: '', nicho: [false, false, false, false] },
-    problema: { queixa: '', score: '', tempo: '', deixou: '', impacto: '', tentou: '', porque: '' },
+    pat: { nome: '' }, // a patologia que o plano trata
+    paciente: { quem: '', idadeDe: '', idadeAte: '', perfil: '', patologias: '', desejo: '', objetivo2: '', onde: '', agendaSemana: '', nicho: [false, false, false, false] },
+    problema: { queixa: '', score: '', tempo: '', deixou: '', impacto: '', dor: '', tentou: '', convenio: '', porque: '' },
+    trat: { simples: '', complexo: '', mesesMax: '', retorno: '', responde: '' },
+    habitos: [{ ...VAZIO.habitos }], // o que ajuda no dia a dia
     // frase = o trato com o paciente. resultado, prazo, garantia e bonus são de planos antigos: ficam guardados, não aparecem
     promessa: { como: '', causas: '', diferente: '', resultado: '', prazo: '', nome: '', frase: '', secretaria: '' },
     jornada: { meses: '4', consultas: '', intervalo: '', fases: '', micro: '', preop: '' },
@@ -69,8 +82,9 @@ export function planoVazio(config = {}, meta = {}) {
     entregas: { procedimentos: '' },
     entre: { canal: '', quando: '', quem: '', regra: '', conte: '', intercorrencia: '' },
     metricas: { scores: '', alertas: '', acao: '' },
-    parceiros: [{ quem: '', sessoes: '', valor: '' }],
-    procs: [{ nome: '', qtd: '', valor: '' }], // procedimentos: quantos e quanto custa o insumo de cada um
+    // evid: nível de evidência, dado pelo médico. caso: '' entra em todo plano; 'complexo' só no caso complexo
+    parceiros: [{ ...VAZIO.parceiros }],
+    procs: [{ ...VAZIO.procs }], // procedimentos: quantos e quanto custa o insumo de cada um
     parcPag: '',
     invest: { pagamento: '', contrato: '', primeiros: '' },
     ciclo: { fecha: 'dupla', sec: '', quem: '', renovacao: '', indicacao: '' },
@@ -79,6 +93,8 @@ export function planoVazio(config = {}, meta = {}) {
       parcelas: c.parcelas, taxa: c.taxa, desc: c.desc, meta: '30000', conv: '30',
     },
     rx: {}, // respostas do Raio-X: índice -> 0 | 1 | 2
+    tarefas: {}, // checklist de execução: tarefa -> true
+    minhasTarefas: [], // tarefas que a pessoa escreveu: { t, ok }
     treino: {}, // roleplay: item da explicação -> true
     mundo: '', // mundo do paciente usado nas analogias
     ret: {}, // checklist de retenção: "grupo-item" -> true
@@ -101,7 +117,7 @@ const ehObjeto = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 export function normalizar(entrada, config, meta) {
   const e = ehObjeto(entrada) ? entrada : {};
   const p = planoVazio(config, meta);
-  for (const k of ['meta', 'paciente', 'problema', 'promessa', 'jornada', 'conexao', 'entregas', 'entre', 'metricas', 'invest', 'ciclo', 'calc']) {
+  for (const k of ['meta', 'pat', 'paciente', 'problema', 'trat', 'promessa', 'jornada', 'conexao', 'entregas', 'entre', 'metricas', 'invest', 'ciclo', 'calc']) {
     if (!ehObjeto(e[k])) continue;
     for (const f of Object.keys(p[k])) {
       if (f === 'nicho') continue;
@@ -115,16 +131,21 @@ export function normalizar(entrada, config, meta) {
     for (const f of ['garantia', 'bonus']) p.pilha[f] = texto(e.pilha[f]) ?? '';
     if (Array.isArray(e.pilha.itens)) p.pilha.itens = e.pilha.itens.slice(0, MAX_LINHAS).filter(ehObjeto).map((x) => ({ obs: texto(x.obs) ?? '', ent: texto(x.ent) ?? '' }));
   }
-  if (Array.isArray(e.parceiros)) p.parceiros = e.parceiros.slice(0, MAX_LINHAS).filter(ehObjeto).map((x) => ({ quem: texto(x.quem) ?? '', sessoes: texto(x.sessoes) ?? '', valor: texto(x.valor) ?? '' }));
-  if (Array.isArray(e.procs)) p.procs = e.procs.slice(0, MAX_LINHAS).filter(ehObjeto).map((x) => ({ nome: texto(x.nome) ?? '', qtd: texto(x.qtd) ?? '', valor: texto(x.valor) ?? '' }));
+  for (const k of Object.keys(VAZIO)) {
+    if (!Array.isArray(e[k])) continue;
+    p[k] = e[k].slice(0, MAX_LINHAS).filter(ehObjeto).map((x) => Object.fromEntries(Object.keys(VAZIO[k]).map((f) => [f,
+      f === 'evid' ? (EVIDENCIA[x.evid] ? x.evid : '') : f === 'caso' ? (x.caso === 'complexo' ? 'complexo' : '') : texto(x[f]) ?? ''])));
+  }
   // planos antigos tinham um valor só para insumos e procedimentos: vira a primeira linha da lista
-  if (num(p.calc.insumos) > 0 && !p.procs.some((x) => tem(x.nome) || tem(x.valor))) p.procs = [{ nome: 'Insumos e procedimentos', qtd: '1', valor: p.calc.insumos }];
+  if (num(p.calc.insumos) > 0 && !p.procs.some((x) => tem(x.nome) || tem(x.valor))) p.procs = [{ ...VAZIO.procs, nome: 'Insumos e procedimentos', qtd: '1', valor: p.calc.insumos }];
   p.calc.insumos = '0';
   p.parcPag = texto(e.parcPag) ?? '';
   p.modelo = MODELOS.some((m) => m.id === (e.modelo ?? e.model)) ? (e.modelo ?? e.model) : '';
   p.objetivo = ['construir', 'reestruturar', 'melhorar'].includes(e.objetivo) ? e.objetivo : 'construir';
   if (ehObjeto(e.rx)) PERGUNTAS.forEach((_, i) => { if ([0, 1, 2].includes(e.rx[i])) p.rx[i] = e.rx[i]; });
   if (ehObjeto(e.ret)) RETENCAO.forEach((g, gi) => g[1].forEach((_, ti) => { if (e.ret[`${gi}-${ti}`] === true) p.ret[`${gi}-${ti}`] = true; }));
+  if (ehObjeto(e.tarefas)) for (const k of Object.keys(e.tarefas).slice(0, 200)) if (/^[a-z0-9-]{2,80}$/.test(k) && e.tarefas[k] === true) p.tarefas[k] = true;
+  if (Array.isArray(e.minhasTarefas)) p.minhasTarefas = e.minhasTarefas.slice(0, 60).filter((x) => ehObjeto(x) && tem(texto(x.t))).map((x) => ({ t: texto(x.t).slice(0, 300), ok: x.ok === true }));
   if (ehObjeto(e.treino)) for (const k of Object.keys(e.treino).slice(0, 12)) if (/^[a-z]{2,12}$/.test(k) && e.treino[k] === true) p.treino[k] = true;
   if (typeof e.mundo === 'string' && /^[a-z]{2,12}$/.test(e.mundo)) p.mundo = e.mundo;
   if (ehObjeto(e.semanas)) {
@@ -143,14 +164,18 @@ export function normalizar(entrada, config, meta) {
 
   // arquivos antigos do protótipo
   if (e.rxv === 2) for (const i of [6, 7, 17]) delete p.rx[i]; // perguntas trocadas: a resposta antiga não vale
-  const antigo = !!entrada && ![2, 3].includes(e.rxv);
+  const antigo = !!entrada && ![2, 3, 4].includes(e.rxv);
   if (antigo) {
     p.rx = {};
-    if (!p.parceiros[0]?.quem && num(e.calc?.parcQtd) > 0) p.parceiros = [{ quem: 'Parceiros', sessoes: texto(e.calc.parcQtd) ?? '', valor: texto(e.calc.parcVal) ?? '' }];
+    if (!p.parceiros[0]?.quem && num(e.calc?.parcQtd) > 0) p.parceiros = [{ ...VAZIO.parceiros, quem: 'Parceiros', sessoes: texto(e.calc.parcQtd) ?? '', valor: texto(e.calc.parcVal) ?? '' }];
   }
   if (!p.pilha.itens.length) p.pilha.itens = [{ obs: '', ent: '' }];
-  if (!p.parceiros.length) p.parceiros = [{ quem: '', sessoes: '', valor: '' }];
-  if (!p.procs.length) p.procs = [{ nome: '', qtd: '', valor: '' }];
+  for (const k of Object.keys(VAZIO)) if (!p[k].length) p[k] = [{ ...VAZIO[k] }];
+  if (ehObjeto(e.done) && e.rxv !== 4) {
+    // perguntas novas: o que estava pronto continua pronto, menos o primeiro bloco, que agora pede a patologia
+    p.passo = {}; p.atual = 'paciente';
+    if (!tem(p.pat.nome)) delete p.done.paciente;
+  }
   if (!ehObjeto(e.done)) {
     for (const b of BLOCOS) { if (!blocoComecou(p, b.k)) break; p.done[b.k] = true; }
   }
@@ -167,30 +192,42 @@ export function planoDeModelo(id, config, meta) {
   for (const k of ['paciente', 'problema', 'promessa', 'jornada', 'conexao', 'entregas', 'entre', 'metricas', 'invest', 'ciclo']) if (s[k]) p[k] = { ...p[k], ...structuredClone(s[k]) };
   completar(p, id);
   if (s.pilha) p.pilha = structuredClone(s.pilha);
-  if (s.parceiros) p.parceiros = structuredClone(s.parceiros);
+  if (s.parceiros) p.parceiros = s.parceiros.map((x) => ({ ...VAZIO.parceiros, ...x }));
   if (s.parcPag) p.parcPag = s.parcPag;
   // Do modelo só vêm os custos do caso. Consulta, hora, imposto e taxa são os da própria pessoa.
-  if (PROCS[id]) p.procs = structuredClone(PROCS[id]);
+  if (PROCS[id]) p.procs = PROCS[id].map((x) => ({ ...VAZIO.procs, ...x }));
   for (const f of ['extras', 'mult', 'alvoPct']) if (s.calc?.[f] != null) p.calc[f] = s.calc[f];
   if (!m.set) p.ciclo.sec = ''; // nome de exemplo: não pode ir parar no roteiro de ninguém
   p.parceiros = p.parceiros.map((x) => ({ ...x, quem: x.quem.replace(/\s*\([^)]*\)$/, '') }));
   p.modelo = id;
   p.confirmar = CAMPOS_TEXTO.filter((c) => tem(pega(p, c)) && pega(p, c) !== pega(planoVazio(config, meta), c));
   if (p.parceiros.some((x) => tem(x.quem))) p.confirmar.push('parceiros');
-  if (p.procs.some((x) => tem(x.nome))) p.confirmar.push('procs');
+  for (const k of ['habitos', 'procs']) if (p[k].some((x) => tem(x.nome))) p.confirmar.push(k);
   if (p.pilha.itens.some((x) => tem(x.ent))) p.confirmar.push('pilha.itens');
   return p;
 }
 // Campos que o protótipo não tinha: a vida do paciente, como o plano resolve e a conexão.
 function completar(p, id) {
   for (const [c, v] of Object.entries(COMPLEMENTO[id] ?? {})) { const [a, b] = c.split('.'); p[a][b] = v; }
+  p.habitos = (HABITOS[id] ?? ['']).map((nome) => ({ ...VAZIO.habitos, nome }));
+  p.paciente.perfil = ''; // o retrato sai das respostas
   return p;
 }
-export const planoExemplo = () => completar(normalizar({ ...structuredClone(EXEMPLO_DADOS), procs: PROCS.coluna, rxv: 3, modelo: 'coluna' }), 'coluna');
+// O exemplo mostra o tratamento completo, com a evidência já marcada por um médico fictício.
+export function planoExemplo() {
+  const p = completar(normalizar({ ...structuredClone(EXEMPLO_DADOS), procs: PROCS.coluna, rxv: 4, modelo: 'coluna' }), 'coluna');
+  p.done = Object.fromEntries(BLOCOS.map((b) => [b.k, true]));
+  const marca = (l, x) => l.map((y, i) => ({ ...y, ...x[i] }));
+  p.habitos = marca(p.habitos, [{ evid: 'alta', como: 'Força 2 vezes por semana, com orientação', espera: 'Menos dor e mais firmeza' }, { evid: 'moderada', como: 'Hora certa para dormir, sem tela na cama', espera: 'Acordar descansado' }]);
+  p.parceiros = marca(p.parceiros, [{ evid: 'alta', cada: 'A cada 15 dias', espera: 'Força e confiança para se mexer' }, { evid: 'moderada', cada: 'A cada 2 meses', espera: 'Menos peso na coluna' }]);
+  p.procs = marca(p.procs, [{ evid: 'moderada', espera: 'Alívio para conseguir treinar' }, { evid: 'moderada', cada: 'Se a dor voltar', espera: 'Alívio mais longo' }]);
+  return p;
+}
 
 export const CAMPOS_TEXTO = [
-  'paciente.perfil', 'paciente.patologias', 'paciente.desejo', 'paciente.objetivo2', 'paciente.onde', 'paciente.agendaSemana',
-  'problema.queixa', 'problema.score', 'problema.tempo', 'problema.deixou', 'problema.impacto', 'problema.tentou', 'problema.porque',
+  'pat.nome', 'paciente.quem', 'paciente.idadeDe', 'paciente.idadeAte', 'paciente.perfil', 'paciente.patologias', 'paciente.desejo', 'paciente.objetivo2', 'paciente.onde', 'paciente.agendaSemana',
+  'problema.queixa', 'problema.score', 'problema.tempo', 'problema.deixou', 'problema.impacto', 'problema.dor', 'problema.tentou', 'problema.convenio', 'problema.porque',
+  'trat.simples', 'trat.complexo', 'trat.mesesMax', 'trat.retorno', 'trat.responde',
   'promessa.como', 'promessa.causas', 'promessa.diferente', 'promessa.nome', 'promessa.frase', 'promessa.secretaria',
   'jornada.meses', 'jornada.consultas', 'jornada.fases', 'jornada.micro', 'jornada.preop',
   'conexao.perguntas', 'conexao.ponte', 'conexao.expectativa', 'conexao.analogias', 'conexao.caminhos', 'entregas.procedimentos',
@@ -201,11 +238,25 @@ export const CAMPOS_TEXTO = [
 
 export function blocoComecou(p, k) {
   const v = {
-    paciente: p.paciente.perfil, plano: p.promessa.frase || p.promessa.nome || p.promessa.resultado, conexao: p.conexao.caminhos || p.ciclo.quem,
-    receita: p.invest.pagamento, entregas: p.procs[0]?.nome || p.entregas.procedimentos || p.entre.canal, parceiros: p.parceiros[0]?.quem,
-    custos: num(p.calc.consulta) && p.jornada.consultas ? 'ok' : '',
+    paciente: p.pat.nome || p.paciente.quem || p.paciente.perfil,
+    plano: p.promessa.frase || p.promessa.nome || p.promessa.resultado || p.promessa.causas || p.habitos[0]?.nome,
+    conexao: p.conexao.caminhos || p.ciclo.quem, entregas: p.entre.canal || p.entre.intercorrencia || p.entregas.procedimentos,
+    parceiros: p.parceiros[0]?.quem, custos: num(p.calc.consulta) && num(p.jornada.consultas) ? 'ok' : '', receita: p.invest.pagamento,
   }[k];
   return tem(v);
+}
+
+// ---------- o retrato do paciente ----------
+const limpa = (s) => String(s ?? '').trim().replace(/[.;,\s]+$/, '');
+const baixa = (s) => { const v = limpa(s); return v && !/^[A-ZÀ-Ú]{2}/.test(v) ? v[0].toLowerCase() + v.slice(1) : v; };
+export const idade = (p) => { const [a, b] = [num(p.paciente.idadeDe), num(p.paciente.idadeAte)]; return a && b ? `de ${Math.min(a, b)} a ${Math.max(a, b)} anos` : a || b ? `por volta de ${a || b} anos` : ''; };
+// Quem é o paciente, numa frase. O que a pessoa escreveu do jeito dela vale mais que o montado.
+export function perfilDe(p) {
+  if (tem(p.paciente.perfil)) return limpa(p.paciente.perfil);
+  const partes = [limpa(p.paciente.quem), idade(p), p.pat.nome.trim() && `com ${baixa(p.pat.nome)}`].filter(Boolean);
+  if (!limpa(p.paciente.quem) && !idade(p)) return '';
+  const f = partes.join(', ');
+  return f[0].toUpperCase() + f.slice(1);
 }
 export const blocosProntos = (p) => BLOCOS.filter((b) => p.done?.[b.k]).length;
 
@@ -217,8 +268,12 @@ export function calcular(p) {
   const semanas = Math.round(meses * 4.33);
   const vConsultas = cons * num(c.consulta);
   const vCheckins = ((semanas * num(c.minCheck)) / 60) * num(c.hora);
-  const vParceiros = (p.parceiros || []).reduce((s, x) => s + num(x.sessoes) * num(x.valor), 0);
-  const vProcs = (p.procs || []).reduce((s, x) => s + num(x.qtd) * num(x.valor), 0);
+  // o que é só do caso complexo não entra no custo do caso simples
+  const soma = (l, q, complexo) => (l || []).reduce((s, x) => s + ((x.caso === 'complexo') === complexo ? num(x[q]) * num(x.valor) : 0), 0);
+  const vParceiros = soma(p.parceiros, 'sessoes', false);
+  const vProcs = soma(p.procs, 'qtd', false);
+  const vParceirosC = soma(p.parceiros, 'sessoes', true);
+  const vProcsC = soma(p.procs, 'qtd', true);
   const vInsumos = vProcs + num(c.insumos) + num(c.extras);
   const terceiros = vParceiros + vInsumos;
   const tempo = vConsultas + vCheckins;
@@ -230,6 +285,10 @@ export function calcular(p) {
   const alvo = r997(bruto * (1 + alvoPct));
   // caso mais complexo: quantas vezes o simples (o médico define; o padrão do método é o dobro)
   const X2 = Math.max(alvo, r997(bruto * Math.max(1, num(c.maxMult) || 2)));
+  // caso complexo: mais tempo de acompanhamento e o que só entra nele. Serve para conferir a faixa.
+  const mesesC = Math.max(meses, num(p.trat?.mesesMax));
+  const pisoC = terceiros + vParceirosC + vProcsC + (tempo * mesesC) / meses;
+  const cobreC = X2 * (1 - imp) >= pisoC;
   const impostos = alvo * imp;
   const sobra = alvo - terceiros - impostos;
   const margem = alvo - piso - impostos;
@@ -244,7 +303,7 @@ export function calcular(p) {
   const conv = num(c.conv) / 100;
   const ofertasMes = conv > 0 ? Math.ceil(novosMes / conv) : 0;
   return {
-    meses, cons, semanas, vConsultas, vCheckins, vParceiros, vProcs, vInsumos, terceiros, tempo, piso, X, X2, alvo, impostos, sobra, margem,
+    meses, cons, semanas, vConsultas, vCheckins, vParceiros, vProcs, vParceirosC, vProcsC, vInsumos, mesesC, pisoC, cobreC, terceiros, tempo, piso, X, X2, alvo, impostos, sobra, margem,
     n, parcTotal, parcela, aVista, mensal, ativos, novosMes, ofertasMes,
     eqConsultas: num(c.consulta) > 0 ? alvo / num(c.consulta) : 0,
   };

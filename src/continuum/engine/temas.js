@@ -62,7 +62,7 @@ export const TEMAS = [
     micro: 'A primeira semana sem crise forte.',
     obst: [['Vive de analgésico', 'Plano de retirada acompanhado semana a semana'], ['Não sabe o que dispara a crise', 'Diário de dor de 1 minuto no check-in'], ['Crise fora do horário', 'Plano de crise por escrito'], ['Desiste do preventivo cedo', 'Aviso do prazo certo e reavaliação marcada']],
     procs: ['Toxina botulínica', 'Bloqueio de nervos'], parceiros: [['Fisioterapeuta', 1.5]], escores: 'Dias de dor por mês, MIDAS ou HIT-6', proc: 'diário de dor; bloqueios ou toxina, se indicados' },
-  { id: 'coluna', t: 'Dor na coluna', kw: /coluna|lomba|cervical|hernia|ciatic|dorsal/, ...DOR,
+  { id: 'coluna', t: 'Dor na coluna', kw: /coluna|costas|pescoco|lomba|cervical|hernia|ciatic|dorsal/, ...DOR,
     causas: ['Parte mecânica', 'Força', 'Sono', 'Metabolismo', 'Alimentação', 'Estresse e emoções', 'Genética', 'Postura no trabalho'],
     deixou: ['Jogar bola', 'Treinar', 'Pegar o filho no colo', 'Dirigir por muito tempo', 'Dormir a noite inteira'],
     como: 'Primeiro encontramos de onde vem a dor e tiramos o que mais incomoda. Depois fortalecemos a coluna para ela aguentar a sua rotina, com alguém acompanhando toda semana.',
@@ -74,7 +74,7 @@ export const TEMAS = [
     micro: 'Dormir a noite inteira sem acordar de dor.',
     obst: [['Medo do procedimento', 'Consulta explicativa com vídeo do passo a passo'], ['Não sabe que exercício pode fazer', 'Sessões com fisioterapeuta parceiro e protocolo em vídeo'], ['Esquece remédio e exercício', 'Check-in semanal e lembrete da secretária'], ['Crise de dor fora do horário', 'Canal de intercorrência com regra clara de uso']],
     procs: ['Infiltração guiada', 'Bloqueio', 'Radiofrequência'], parceiros: [['Fisioterapeuta', 2], ['Nutricionista', 0.5]], escores: 'Dor 0 a 10, sono 0 a 10 e Oswestry', proc: 'procedimento guiado, se indicado; reavaliação de dor e função' },
-  { id: 'emag', t: 'Emagrecimento', kw: /emagrec|obesidad|perder peso|sobrepeso|massa magra|glp|nutrolog/, medida: 'peso',
+  { id: 'emag', t: 'Emagrecimento', kw: /emagrec|ganho de peso|obesidad|perder peso|sobrepeso|massa magra|glp|nutrolog/, medida: 'peso',
     causas: ['Alimentação', 'Metabolismo', 'Hormônios', 'Sono', 'Falta de músculo', 'Ansiedade'],
     deixou: ['Usar as roupas que gosta', 'Aparecer nas fotos', 'Brincar com os filhos sem cansar', 'Ir à praia'],
     como: 'Reduzimos o peso protegendo o músculo e já incluímos a manutenção, porque é nela que a maioria volta a engordar.',
@@ -142,7 +142,7 @@ export const GERAL = { id: 'geral', t: 'Geral', medida: 'sintoma principal',
 const limpo = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 // Descobre o tema pelo modelo escolhido ou pelo que a pessoa já escreveu (o que ela escreveu manda).
 export function temaDe(p) {
-  for (const parte of [p.paciente.perfil, `${p.paciente.patologias} ${p.problema.queixa}`]) {
+  for (const parte of [p.pat?.nome, `${p.paciente.quem ?? ''} ${p.paciente.perfil}`, `${p.paciente.patologias} ${p.problema.queixa}`]) {
     const txt = limpo(parte);
     const achou = TEMAS.map((t) => [t, txt.match(new RegExp(t.kw.source, 'g'))?.length ?? 0]).filter((x) => x[1]).sort((a, b) => b[1] - a[1] || (b[0].id === p.modelo) - (a[0].id === p.modelo))[0];
     if (achou) return achou[0];

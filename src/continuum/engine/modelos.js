@@ -2,13 +2,13 @@
 // example() e MODELS), sem os campos de gasto do paciente, que o método não usa. Valores ilustrativos: quem usa um modelo confirma campo a campo.
 export const EXEMPLO_DADOS = {
 meta:{medico:'Exemplo: médico intervencionista da dor',esp:'Dor e coluna, Ribeirão Preto'},
-paciente:{perfil:'Adultos de 40 a 65 anos com lombalgia ou cervicalgia há mais de 3 meses, ativos no trabalho, que já fizeram fisioterapia e usam analgésico quase todo dia.',patologias:'Lombalgia crônica, cervicalgia, dor pós-hérnia sem indicação cirúrgica. Diferencial: procedimento guiado que poucos colegas fazem na região.',desejo:'Voltar a jogar bola com os amigos, dormir a noite inteira sem dor.',objetivo2:'Perder peso para aliviar a coluna.',onde:'',nicho:[true,true,true,true]},
+paciente:{perfil:'Adultos de 40 a 65 anos com lombalgia ou cervicalgia há mais de 3 meses, ativos no trabalho, que já fizeram fisioterapia e usam analgésico quase todo dia.',patologias:'Procedimento guiado que poucos colegas fazem na região, com acompanhamento toda semana.',agendaSemana:'5',desejo:'Voltar a jogar bola com os amigos, dormir a noite inteira sem dor.',objetivo2:'Perder peso para aliviar a coluna.',onde:'',nicho:[true,true,true,true]},
 problema:{queixa:'Dor lombar que piora ao ficar sentado e acorda à noite.',score:'7',impacto:'Falta ao trabalho, parou a academia, dorme mal, irritado com a família.',tentou:'Fisioterapia por 2 meses, anti-inflamatório, 3 idas ao pronto-socorro.'},
 promessa:{nome:'Programa Coluna em Movimento',secretaria:'O doutor tem uma metodologia chamada Coluna em Movimento, que busca trazer você de volta à rotina sem dor da forma menos invasiva possível.'},
 jornada:{meses:'4',consultas:'5',fases:'Diagnóstico: achar de onde vem a dor\nAlívio: tirar o que mais incomoda, com procedimento se for preciso\nReforço: preparar a coluna para a sua rotina\nAutonomia: voltar ao que você deixou de fazer',micro:'Dormir a noite inteira sem acordar de dor.',preop:''},
 pilha:{itens:[{obs:'Medo de procedimento',ent:'Consulta explicativa com vídeo do passo a passo'},{obs:'Não sabe que exercício pode fazer',ent:'Sessões com fisioterapeuta parceira + protocolo em vídeo'},{obs:'Esquece remédio e exercício',ent:'Check-in semanal e lembrete da secretária'},{obs:'Crise de dor fora do horário',ent:'Canal de intercorrência com regra clara de uso'}],garantia:'',bonus:''},
 conexao:{analogias:'"É como um personal trainer para a sua coluna: eu não te vejo só quando dói, eu acompanho a semana inteira."',caminhos:'Caminho 1: seguir com consultas avulsas, retorno em 3 meses e sem ninguém acompanhando entre elas.\nCaminho 2: o programa, com acesso direto a mim, fisioterapia e nutrição conversando entre si e acompanhamento até você ficar bem.'},
-entregas:{procedimentos:'As consultas que o paciente precisar para ficar bem; 1 procedimento guiado, se indicado; reavaliação de dor e função.'},
+entregas:{procedimentos:'Exames quando forem precisos; reavaliação de dor e função.'},
 entre:{canal:'WhatsApp da clínica',quando:'Toda sexta, até 10h',quem:'Secretária recebe e consolida; o médico responde só os alertas',regra:'Check-in com nota de dor, sono e atividade. Não é consulta: orientações importantes vão para o prontuário.'},
 metricas:{scores:'Dor 0 a 10, sono 0 a 10 e Oswestry: no começo, no meio e no fim do plano',alertas:'Não respondeu o check-in, desmarcou consulta, nota de dor subiu 2 pontos',acao:'Secretária liga em até 48h; médico revisa o caso no mesmo dia'},
 parceiros:[{quem:'Fisioterapeuta (Ana)',sessoes:'8',valor:'150'},{quem:'Nutricionista (Bruno)',sessoes:'2',valor:'250'}],
@@ -42,11 +42,25 @@ export const COMPLEMENTO = {
   fibro: comp('passar uma tarde com as suas amigas e voltar para casa sem dor', '7 anos', 'Sair com as amigas, trabalhar um dia inteiro e brincar com os filhos', 'Trataram a dor, mas não o sono, o humor e o medo de se mexer, que alimentam a dor.', 'Cuidamos do sono, da dor e do movimento juntos, na dose certa para o seu corpo, com um combinado para os dias de crise.', 'Você me contou que há 7 anos planeja a vida pela dor. O plano existe para você voltar a planejar pelo que quer viver.'),
   cefaleia: comp('for a uma festa e ficar até o fim, sem medo da crise', '10 anos', 'Marcar compromissos sem medo, ir a festas e trabalhar sem interrupção', 'Tratavam cada crise, mas ninguém cuidou do que faz as crises voltarem.', 'Mapeamos o que dispara as suas crises, tratamos o excesso de analgésico e fazemos a prevenção, com um combinado para quando a crise vier.', 'Você me contou que há 10 anos vive com medo da próxima crise. A gente vai trabalhar para ela deixar de mandar na sua agenda.'),
 };
+// Bloco 1 a 3 no método atual: patologia, paciente por perguntas curtas e tratamento.
+const RETRATO = {
+  coluna: ['Dor lombar crônica', 'Homens e mulheres ativos no trabalho, muitos trabalham sentados', 40, 65, 'Medo de travar a qualquer hora, culpa por não brincar com os filhos'],
+  joelho: ['Lesão no joelho', 'Esportistas de fim de semana: corrida, beach tennis e futebol', 25, 50, 'Medo de nunca mais jogar, perdeu a turma do esporte'],
+  protese: ['Artrose avançada do quadril ou do joelho', 'Aposentados e avós que ainda querem viajar', 60, 80, 'Medo de operar, medo de depender dos filhos'],
+  emag: ['Obesidade', 'Mulheres, muitas com uma lesão atrapalhando o treino', 40, 60, 'Não poder usar a roupa que gosta, evitar foto com a família'],
+  fibro: ['Fibromialgia', 'Mulheres que já passaram por vários médicos', 30, 60, 'Ninguém acredita na dor dela, culpa por não dar conta da família'],
+  cefaleia: ['Enxaqueca crônica', 'Mulheres e homens que vivem de analgésico', 25, 50, 'Medo da próxima crise, culpa por cancelar compromissos'],
+};
+export const HABITOS = { coluna: ['Exercício físico', 'Sono'], joelho: ['Fortalecimento', 'Volta ao treino em etapas'], protese: ['Fortalecimento', 'Alimentação'], emag: ['Treino de força', 'Alimentação'], fibro: ['Exercício leve e progressivo', 'Sono'], cefaleia: ['Sono regular', 'Diário de dor'] };
 const MESES = { joelho: 3, protese: 6, emag: 6 };
 for (const k of Object.keys(COMPLEMENTO)) {
   const dor = k !== 'emag' && k !== 'cefaleia';
   Object.assign(COMPLEMENTO[k], DIF, {
     'promessa.causas': CAUSAS[k],
+    'pat.nome': RETRATO[k][0], 'paciente.quem': RETRATO[k][1], 'paciente.idadeDe': String(RETRATO[k][2]), 'paciente.idadeAte': String(RETRATO[k][3]), 'problema.dor': RETRATO[k][4],
+    'problema.convenio': 'Consulta de 10 minutos, cada um trata uma parte, ninguém acompanha entre as consultas',
+    'trat.simples': 'Problema recente, sem outras doenças, segue bem as orientações', 'trat.complexo': 'Já passou por vários médicos, tem outras doenças junto, vai exigir mais atenção',
+    'trat.mesesMax': String((MESES[k] ?? 4) + 2), 'trat.retorno': 'A cada 30 dias',
     'entre.conte': `Nesses ${MESES[k] ?? 4} meses, você pode contar comigo para o que precisar. ${dor ? 'Se a dor aumentar' : k === 'emag' ? 'Se bater o desânimo' : 'Se as crises aumentarem'}, me manda mensagem. Se melhorar, me conta também. Se precisar voltar antes ou mudar o tratamento, a gente faz. O objetivo é você ficar bem.`,
     'entre.intercorrencia': `Se ${k === 'emag' ? 'você passar mal' : 'der uma crise'} fora do horário, manda mensagem no WhatsApp do consultório. Se for forte ou diferente do que você já sentiu, vai direto ao pronto-socorro e me avisa. No dia seguinte a equipe fala com você e, se precisar, a gente antecipa o seu retorno.`,
   });
@@ -55,6 +69,6 @@ for (const k of Object.keys(COMPLEMENTO)) {
 // Procedimentos de cada modelo: quantidade e insumo por vez. Ilustrativos, para o médico confirmar.
 const proc = (nome, qtd, valor) => ({ nome, qtd: String(qtd), valor: String(valor) });
 export const PROCS = {
-  coluna: [proc('Infiltração guiada', 1, 500)], joelho: [proc('Infiltração', 1, 450)],
+  coluna: [proc('Infiltração guiada', 1, 500), { ...proc('Radiofrequência', 1, 1800), caso: 'complexo' }], joelho: [proc('Infiltração', 1, 450)],
   emag: [proc('Aplicação de medicação', 6, 500)], fibro: [proc('Bloqueio', 2, 150)], cefaleia: [proc('Toxina ou bloqueio de nervos', 2, 600)],
 };

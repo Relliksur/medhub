@@ -3,18 +3,19 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { api } from '../api';
 import { usePlano } from '../usePlano';
-import { bloco, BLOCOS, blocosProntos, brl, brl2, calcular, FATORES, INDICADORES, num, NUMEROS_PAINEL, planoExemplo, raioX, RETENCAO, semanaISO, taxas, tem, troca } from '../engine/plano';
-import { diagnostico, explicar, falaCompleta, frase, objecoes, renovacaoFala, roteiro, roteiroTexto, sugerirRaioX, textoWhatsApp } from '../engine/motor';
+import { bloco, BLOCOS, blocosProntos, brl, calcular, FATORES, INDICADORES, num, NUMEROS_PAINEL, planoExemplo, raioX, RETENCAO, semanaISO, taxas, tem, troca } from '../engine/plano';
+import { diagnostico, falaCompleta, frase, objecoes, renovacaoFala, roteiro, roteiroTexto, sugerirRaioX, textoWhatsApp } from '../engine/motor';
 import { PERGUNTAS } from '../engine/raiox-perguntas';
 import { indiceDoPasso, PASSOS } from '../engine/passos';
 import { Arcos, copiar, dia, Medidor, Topo, ir } from '../partes/base';
 import { Balanca, Campo, Custos, Dinheiro, Economia, ListaValores, Numero } from '../partes/Campos';
 import { Canvas, Jornada } from '../partes/Canvas';
 import Explicacao from './Explicacao';
+import { Checklist, Documento, Secoes, Tarefas } from './Entregaveis';
 import { Passar } from './Convite';
 import { Conflito, Estado, Falhou, passoPendente } from './Conversa';
 
-const ABAS = [['', 'Plano'], ['explicacao', 'Explicação'], ['numeros', 'Números'], ['raio-x', 'Raio-X'], ['roteiro', 'Roteiro'], ['acompanhar', 'Acompanhar']];
+const ABAS = [['', 'Plano'], ['documento', 'Documento'], ['roteiro', 'Roteiro'], ['checklist', 'Checklist'], ['numeros', 'Números'], ['explicacao', 'Explicação'], ['raio-x', 'Raio-X'], ['acompanhar', 'Acompanhar']];
 
 export default function Pronto({ id, aba = '', conta }) {
   const h = usePlano(id);
@@ -44,8 +45,8 @@ function Tela({ id, base, aba, p, mudar, definir, gravar, estado, irAo, exemplo,
     const t = setTimeout(() => window.print(), 120);
     return () => { clearTimeout(t); window.removeEventListener('afterprint', fim); };
   }, [folha]);
-  const x = { info, podePassar, passar: () => setPassando(true), id, p, mudar, definir, gravar, irAo, exemplo, imprimir: setFolha };
-  const T = { '': Desenho, explicacao: Explicacao, numeros: Numeros, 'raio-x': RaioX, roteiro: Roteiro, acompanhar: Acompanhar }[atual];
+  const x = { base, info, podePassar, passar: () => setPassando(true), id, p, mudar, definir, gravar, irAo, exemplo, imprimir: setFolha };
+  const T = { '': Desenho, documento: Documento, checklist: Checklist, explicacao: Explicacao, numeros: Numeros, 'raio-x': RaioX, roteiro: Roteiro, acompanhar: Acompanhar }[atual];
   return (
     <>
       <Topo meio={<><b>{exemplo ? 'Plano de exemplo' : p.promessa.nome.trim() || 'Plano novo'}</b>{!exemplo && <Estado estado={estado} />}</>}>
@@ -60,10 +61,14 @@ function Tela({ id, base, aba, p, mudar, definir, gravar, estado, irAo, exemplo,
   );
 }
 
-function Desenho({ p, definir, irAo, imprimir, exemplo, info, podePassar, passar }) {
+const ENTREGAVEIS = [
+  ['documento', 'O documento do plano', 'Etapa por etapa: a patologia, o paciente, o tratamento com a evidência, o caso simples e o complexo.'],
+  ['roteiro', 'O roteiro da consulta', 'Os 12 passos, com as suas palavras, e o que responder se ele hesitar.'],
+  ['checklist', 'O checklist para começar', 'Parceiro, local, fornecedor, contrato: tudo o que precisa estar resolvido.'],
+];
+function Desenho({ base, p, definir, irAo, imprimir, exemplo, info, podePassar, passar }) {
   const c = calcular(p);
   const d = diagnostico(p);
-  const e = explicar(p);
   const falta = BLOCOS.filter((b) => !p.done[b.k]);
   return (
     <>
@@ -88,10 +93,10 @@ function Desenho({ p, definir, irAo, imprimir, exemplo, info, podePassar, passar
       {!exemplo && falta.length > 0 && <p className="nota">Ainda {falta.length > 1 ? 'faltam os blocos' : 'falta o bloco'} {falta.map((b) => b.t).join(', ')}. <button className="lk" onClick={() => irAo(falta[0].k)}>Continuar de onde parei</button></p>}
       <Balanca p={p} />
       <section><h2>A jornada do paciente</h2><Jornada p={p} /></section>
-      <section><h2>O desenho do plano</h2><p className="fraco">Leia da direita para a esquerda: do paciente até a entrega.{exemplo ? '' : ' Toque num bloco para editar.'}</p><Canvas p={p} aoClicar={exemplo ? undefined : (k) => irAo(k)} /></section>
+      <section><h2>O desenho do plano</h2><p className="fraco">Os 7 blocos num quadro só. A ordem é a dos números.{exemplo ? '' : ' Toque num bloco para editar.'}</p><Canvas p={p} aoClicar={exemplo ? undefined : (k) => irAo(k)} /></section>
       <section className="duas">
-        <div><h2>Como este plano funciona</h2>
-          <dl className="explica">{e.map((x) => <div key={x.t}><dt>{x.t}</dt><dd>{x.d || <span className="falta">Ainda em branco. {!exemplo && <button className="lk" onClick={() => irAo(x.bloco)}>Preencher</button>}</span>}</dd></div>)}</dl>
+        <div><h2>O que você leva daqui</h2>
+          <ul className="entregaveis">{ENTREGAVEIS.map(([k, t, d]) => <li key={k}><a href={`#/${base}/${k}`}><b>{t}</b><span>{d}</span></a></li>)}</ul>
         </div>
         <div><h2>O que eu ajustaria antes de oferecer</h2>
           {d.length ? <ol className="ajustes">{d.map((x, i) => <li key={i}><p>{x.texto}</p>{!exemplo && <button className="lk" onClick={() => irAo(x.bloco, x.passo)}>Ir para {bloco(x.bloco).t}</button>}</li>)}</ol>
@@ -252,7 +257,6 @@ function Acompanhar({ p, mudar, irAo, exemplo }) {
 
 // ---------- impressão ----------
 function Folha({ tipo, p }) {
-  const c = calcular(p);
   if (tipo === 'paciente') {
     const itens = p.pilha.itens.filter((i) => tem(i.ent));
     return (
@@ -269,19 +273,13 @@ function Folha({ tipo, p }) {
     );
   }
   return (
-    <div className="folha"><style>{'@page{size:A4 landscape;margin:10mm}'}</style>
-      <section><header><b>{p.promessa.nome || 'Plano de acompanhamento'}</b><span>{[p.meta.medico, p.meta.esp].filter(tem).join(', ')}</span></header><Canvas p={p} /></section>
-      <section><h1>A jornada</h1><Jornada p={p} />
-        {c.cons > 0 && <><h1>Os números</h1><table><tbody>
-          <tr><th>Faixa que você fala</th><td>{brl(c.alvo)} a {brl(c.X2)}</td><th>Valor-alvo</th><td>{brl(c.alvo)}</td></tr>
-          <tr><th>No cartão</th><td>{c.n}x de {brl2(c.parcela)}</td><th>À vista</th><td>{brl(c.aVista)}</td></tr>
-          <tr><th>Seu tempo</th><td>{brl(c.tempo)}</td><th>Equipe</th><td>{brl(c.vParceiros)}</td></tr>
-          <tr><th>Procedimentos e materiais</th><td>{brl(c.vInsumos)}</td><th>Custo do caso</th><td>{brl(c.piso)}</td></tr>
-          <tr><th>Impostos</th><td>{brl(c.impostos)}</td><th>Sobra para você</th><td>{brl(c.sobra)}</td></tr></tbody></table></>}</section>
-      <section><h1>Como este plano funciona</h1><dl className="explica">{explicar(p).filter((x) => x.d).map((x) => <div key={x.t}><dt>{x.t}</dt><dd>{x.d}</dd></div>)}</dl></section>
+    <div className="folha retrato doc"><style>{'@page{size:A4 portrait;margin:14mm}'}</style>
+      <section><header><b>{p.promessa.nome || 'Plano de acompanhamento'}</b><span>{[p.meta.medico, p.meta.esp].filter(tem).join(', ')}</span></header>
+        {tem(p.promessa.frase) && <p className="grande">“{falaCompleta(p.promessa.frase)}”</p>}
+        <Secoes p={p} /></section>
       <section className="fluxo"><h1>Roteiro da consulta</h1><ol className="momentos">{roteiro(p).map((m, i) => <li key={i}><h2>{m.t}</h2><p className="fraco">{m.porque}</p>{m.falas.map((f, j) => <Fala key={j} f={f} exemplo />)}</li>)}</ol>
-        <h1>Se ele hesitar</h1><dl className="objecoes">{objecoes(p).map(([o, r]) => <div key={o}><dt>{o}</dt><dd>“{r}”</dd></div>)}</dl>
-        <h1>Para o paciente ficar e renovar</h1><div className="tres-col">{RETENCAO.map(([g, l], gi) => <div key={g}><h3>{g}</h3><ul className="quadros">{l.map((x, ti) => <li key={x} className={p.ret[`${gi}-${ti}`] ? 'on' : ''}>{x}</li>)}</ul></div>)}</div></section>
+        <h1>Se ele hesitar</h1><dl className="objecoes">{objecoes(p).map(([o, r]) => <div key={o}><dt>{o}</dt><dd>“{r}”</dd></div>)}</dl></section>
+      <section><h1>Checklist para começar</h1><Tarefas p={p} /></section>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 // A explicação do plano (passo 9 do framework de vendas): metodologia, fases e analogia tirada do
 // mundo do paciente. É o que se treina no roleplay do onboarding.
-import { pega, tem } from './plano.js';
+import { pega, perfilDe, tem } from './plano.js';
 import { caminhoFalado, falaCompleta, frase, haTempo, lerFases, minus, semSemana } from './motor.js';
 import { causasDe } from './balanca.js';
 
@@ -36,7 +36,7 @@ export const analogiasDo = (mundo, item) => { const m = MUNDOS.find((x) => x.id 
 
 // O mundo do paciente a partir do que ele deixou de fazer e quer de volta.
 export function mundoSugerido(p) {
-  const t = `${p.problema.deixou} ${p.paciente.desejo} ${p.paciente.perfil}`.toLowerCase();
+  const t = `${p.problema.deixou} ${p.paciente.desejo} ${perfilDe(p)}`.toLowerCase();
   const r = [['futebol', /bola|futebol|campo|jogar/], ['corrida', /corr|marat|trein|caminh/], ['viagem', /viaj|dirig|estrada/], ['jardim', /jardim|roça|horta|fazenda|neto/], ['cozinha', /cozinh|comer/], ['trabalho', /trabalh|empres/]].find(([, re]) => re.test(t));
   return r?.[0] ?? (/\bdor(es)?\b|dói/i.test(p.problema.queixa) ? 'alarme' : 'barco');
 }
@@ -58,13 +58,13 @@ export const PERGUNTAS_ANALOGIA = ['Como você explicaria isso para uma criança
 export function quebras(p) {
   const fases = lerFases(p).length;
   return [
-    ['“Já tentei de tudo”', 'Por que é diferente do que ele já tentou', tem(p.promessa.diferente), 'plano', 'causas'],
+    ['“Já tentei de tudo”', 'Por que é diferente do que ele já tentou', tem(p.promessa.diferente), 'plano', 'resolve'],
     ['“É muito profissional, é muita coisa”', 'As causas que andam juntas: cada um cuida de uma', causasDe(p).length >= 3, 'plano', 'causas'],
     ['“É muito tempo”', 'As fases, e a primeira melhora logo no começo', fases >= 3 && tem(p.jornada.micro), 'plano', 'vitoria'],
     ['“E se não funcionar?”', 'Você não promete resultado: diz que ele pode contar com você e que vão ajustando juntos', tem(p.entre.conte), 'plano', 'conte'],
     ['“Quantas consultas tem?”', 'Quantas ele precisar para ficar bem', tem(p.entre.conte), 'plano', 'conte'],
     ['“E se me der uma crise de madrugada?”', 'O combinado para fora do horário', tem(p.entre.intercorrencia), 'entregas', 'intercorrencia'],
-    ['“Vou fazer pelo convênio”', 'Ele mesmo disse que não resolveu, no passo 4', tem(p.problema.porque), 'paciente', 'tentou'],
+    ['“Vou fazer pelo convênio”', 'O que costuma faltar lá, e ele já viveu', tem(p.problema.convenio), 'paciente', 'convenio'],
   ].map(([o, r, ok, bloco, passo]) => ({ o, r, ok, bloco, passo }));
 }
 export const PERGUNTAS_PACIENTE = ['Isso tem cura?', 'Por que não faz só um procedimento e pronto?', 'E se voltar?', 'Quanto tempo até eu melhorar?', 'Quantas consultas tem?', 'E se me der uma crise de madrugada?', 'Por que eu preciso voltar tantas vezes?', 'O que eu já fiz não era a mesma coisa?', 'O que eu vou ter que fazer?'];
@@ -80,8 +80,8 @@ export function explicacaoFalada(p, mundo) {
     { item: 'porque', t: 'Por que acontece', f: [m.porque] },
     { item: 'fases', t: 'A metodologia', f: ['Por isso aqui eu trabalho com uma metodologia, ', nome ? `${/^(o|a) /i.test(nome) ? '' : 'o '}${nome}` : F('nome da metodologia', 'nome'), '. ', tem(p.promessa.como) ? `${frase(p.promessa.como)}.` : F('como o plano resolve', 'resolve')] },
     { item: 'fases', t: 'O caminho', f: fases.length ? [`${caminhoFalado(p)} `, m.fases] : [F('as fases', 'jornada'), ' ', m.fases] },
-    { item: 'conjunto', t: 'Por que não é uma coisa só', f: [causasDe(p).length ? `São ${causasDe(p).length} causas andando juntas: ${causasDe(p).map(minus).join(', ')}. ` : F('as causas que o método trata', 'causas'), m.conjunto] },
-    { item: 'diferente', t: 'Por que desta vez é diferente', f: [tem(p.promessa.diferente) ? `${frase(p.promessa.diferente)}.` : F('por que é diferente do que ele já tentou', 'causas')] },
+    { item: 'conjunto', t: 'Por que não é uma coisa só', f: [causasDe(p).length ? `São ${causasDe(p).length} causas andando juntas: ${causasDe(p).map(minus).join(', ')}. ` : F('as causas que o método trata', 'causas', 'plano'), m.conjunto] },
+    { item: 'diferente', t: 'Por que desta vez é diferente', f: [tem(p.promessa.diferente) ? `${frase(p.promessa.diferente)}.` : F('por que é diferente do que ele já tentou', 'resolve')] },
     { item: 'destino', t: 'Aonde a gente quer chegar', f: ['Eu não prometo cura, prometo me dedicar. O que a gente vai buscar é ', quer ? `a sua vida de volta: ${quer}.` : F('o que ele quer de volta', 'desejo', 'paciente')] },
     { item: 'melhora', t: 'A primeira melhora', f: [tem(p.jornada.micro) ? `A primeira coisa que a gente vai buscar é esta: ${minus(semSemana(p.jornada.micro))}. ` : F('a primeira melhora', 'vitoria'), m.melhora] },
     { item: 'conte', t: 'Você pode contar comigo', f: [tem(p.entre.conte) ? falaCompleta(p.entre.conte) : F('como você diz que ele pode contar com você', 'conte')] },
@@ -101,7 +101,7 @@ export function metodologia(p) {
     ['Tem 3 ou 4 fases, com nomes que o paciente entende', fases.length >= 3 && fases.length <= 4, 'plano', 'jornada'],
     ['Cada fase tem um objetivo', fases.length > 0 && fases.every((x) => x.objetivo), 'plano', 'jornada'],
     ['Tem um mecanismo próprio: as causas que ele trata', causasDe(p).length >= 3, 'plano', 'causas'],
-    ['Diz por que é diferente do que o paciente já tentou', tem(p.promessa.diferente), 'plano', 'causas'],
+    ['Diz por que é diferente do que o paciente já tentou', tem(p.promessa.diferente), 'plano', 'resolve'],
     ['Explica como resolve, em palavras simples', tem(p.promessa.como), 'plano', 'resolve'],
     ['Diz qual é a primeira melhora', tem(p.jornada.micro), 'plano', 'vitoria'],
     ['Tem uma analogia', tem(p.conexao.analogias), 'conexao', 'analogias'],

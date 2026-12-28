@@ -9,6 +9,10 @@ import * as M from "../../src/continuum/engine/motor.js";
 import { PASSOS } from "../../src/continuum/engine/passos.js";
 // @ts-ignore
 import { TEMAS, temaDe } from "../../src/continuum/engine/temas.js";
+// @ts-ignore
+import { REPERTORIO } from "../../src/continuum/engine/repertorio.js";
+// @ts-ignore
+import * as D from "../../src/continuum/engine/documento.js";
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -28,11 +32,11 @@ test("números: vírgula, R$, milhar e decimal com ponto", () => {
 
 test("plano vazio e valores absurdos não quebram a conta", () => {
   const c = P.calcular(P.planoVazio());
-  for (const v of Object.values(c)) assert.ok(v === null || Number.isFinite(v));
+  for (const v of Object.values(c)) assert.ok(v === null || typeof v === "boolean" || Number.isFinite(v));
   const p = P.planoVazio();
   Object.assign(p.calc, { imp: "500", taxa: "100", parcelas: "0", desc: "900", mult: "0" });
   p.jornada.meses = "0"; p.jornada.consultas = "3";
-  for (const v of Object.values(P.calcular(p))) assert.ok(v === null || Number.isFinite(v));
+  for (const v of Object.values(P.calcular(p))) assert.ok(v === null || typeof v === "boolean" || Number.isFinite(v));
 });
 
 test("importa arquivo do protótipo sem perder campo, e descarta o que não conhece", () => {
@@ -40,10 +44,11 @@ test("importa arquivo do protótipo sem perder campo, e descarta o que não conh
   const n = P.normalizar(antigo);
   assert.equal(n.extra, undefined);
   assert.deepEqual(n.promessa, antigo.promessa);
+  assert.deepEqual([n.habitos, n.trat, n.pat], [antigo.habitos, antigo.trat, antigo.pat]);
   assert.deepEqual(n.rx, antigo.rx);
   assert.equal(P.blocosProntos(n), 7);
   const v1 = P.normalizar({ calc: { parcQtd: "8", parcVal: "150" }, rx: { 0: 2 }, paciente: { perfil: "x" }, promessa: { frase: "y" } });
-  assert.deepEqual(v1.parceiros, [{ quem: "Parceiros", sessoes: "8", valor: "150" }]);
+  assert.deepEqual(v1.parceiros, [{ ...P.VAZIO.parceiros, quem: "Parceiros", sessoes: "8", valor: "150" }]);
   assert.deepEqual(v1.rx, {});
   assert.deepEqual(Object.keys(v1.done), ["paciente", "plano"]);
   for (const lixo of [null, [], "x", 5, { paciente: null, parceiros: "a", rx: [9], pilha: { itens: [null, 3] }, done: 1 }]) assert.equal(P.normalizar(lixo).parceiros.length, 1);
@@ -70,7 +75,7 @@ test("CFM: aponta cura e garantia, sem acusar palavras parecidas", () => {
 test("sugestões: nenhuma, em nenhum tema, promete cura, traz nome de exemplo ou deixa buraco", () => {
   for (const tema of [null, ...TEMAS]) {
     const p = P.planoVazio({}, { medico: "Dra. Ana", esp: "" });
-    if (tema) { p.paciente.perfil = tema.perfil[0]; assert.equal(temaDe(p).id, tema.id, `perfil do tema ${tema.id}`); }
+    if (tema) { p.paciente.perfil = tema.perfil[0]; assert.equal(temaDe(p).id, tema.id, `perfil do tema ${tema.id}`); p.pat.nome = REPERTORIO[tema.id].pats[0]; }
     p.problema.score = "8"; p.paciente.desejo = "Dormir bem"; p.promessa.nome = "Programa X";
     for (const passos of Object.values(PASSOS) as any[]) for (const s of passos) for (const f of s.f) {
       const g = M.sugerir(p, f.c);
@@ -86,15 +91,16 @@ test("sugestões: nenhuma, em nenhum tema, promete cura, traz nome de exemplo ou
 
 test("aceitar todas as sugestões monta um plano completo e coerente", () => {
   const p = P.planoVazio({ consulta: "600", hora: "600" }, { medico: "Dra. Ana", esp: "Dor" });
-  p.paciente.perfil = TEMAS.find((t: any) => t.id === "coluna").perfil[0];
+  Object.assign(p.paciente, { idadeDe: "40", idadeAte: "65" }); p.trat.mesesMax = "6"; p.calc.extras = "100";
+  p.pat.nome = "Hérnia de disco";
   Object.assign(p.problema, { score: "7", tempo: "5 anos" });
   p.paciente.nicho = [true, true, true, true];
   let q = p;
   for (const passos of Object.values(PASSOS) as any[]) for (const s of passos) for (const f of s.f) {
     if (f.tipo === "pilha") q = P.troca(q, "pilha.itens", M.obstaculosSug(q));
-    else if (f.tipo === "parceiros") q = P.troca(q, "parceiros", f.nomes ? M.parceirosSug(q) : q.parceiros.map((x: any) => ({ ...x, valor: "150" })));
-    else if (f.tipo === "procs") q = P.troca(q, "procs", f.nomes ? M.procsSug(q) : q.procs.map((x: any) => ({ ...x, valor: "200" })));
-    else { const g = M.sugerir(q, f.c); const v = g.textos[0] ?? (f.c === "promessa.causas" ? g.partes.join(", ") : g.partes[0]); if (v && !P.tem(P.pega(q, f.c))) q = P.troca(q, f.c, v); }
+    else if (f.tipo === "cuidado") q = P.troca(q, f.c, ({ habitos: M.habitosSug, parceiros: M.parceirosSug, procs: M.procsSug } as any)[f.c](q).map((x: any) => ({ ...x, evid: "alta" })));
+    else if (f.tipo === "parceiros" || f.tipo === "procs") q = P.troca(q, f.tipo, q[f.tipo].map((x: any) => ({ ...x, valor: "150" })));
+    else { const g = M.sugerir(q, f.c); const v = g.textos[0] ?? (f.uma ? g.partes[0] : g.partes.slice(0, 4).join(", ")); if (v && !P.tem(P.pega(q, f.c))) q = P.troca(q, f.c, v); }
   }
   q = P.troca(q, "ciclo.sec", "Bia");
   q = P.troca(q, "paciente.patologias", "Hérnia e dor pós-cirúrgica"); // só o médico sabe o diferencial dele: não há sugestão
@@ -148,7 +154,7 @@ test("planos antigos: semanas saem da jornada, garantia fica guardada mas não a
   assert.equal(p.pilha.garantia, "Consulta extra");
   assert.deepEqual([p.rx[6], p.rx[7], p.rx[17], p.rx[8]], [undefined, undefined, undefined, 2]);
   assert.ok(!/16 semanas|7 para 3|garantia|\bkit\b/i.test(M.roteiroTexto(p) + M.textoWhatsApp(p) + X.explicacaoTexto(p)));
-  assert.equal(P.normalizar(p).rxv, 3);
+  assert.equal(P.normalizar(p).rxv, 4);
 });
 
 test("números: equipe e procedimentos somam linha por linha, e o valor único dos planos antigos vira a primeira linha", () => {
@@ -159,13 +165,76 @@ test("números: equipe e procedimentos somam linha por linha, e o valor único d
   const c = P.calcular(p);
   assert.deepEqual([c.vParceiros, c.vProcs, c.vInsumos, c.piso], [1700, 4200, 4300, 3500 + 1700 + 4300]);
   assert.ok(M.diagnostico(p).some((x: any) => x.passo === "insumos" && /Sem preço/.test(x.texto)));
-  assert.deepEqual(P.normalizar(p).procs, p.procs);
+  assert.deepEqual(P.normalizar(p).procs, p.procs.map((x: any) => ({ ...P.VAZIO.procs, ...x })));
   const antigo = { ...P.planoVazio(), procs: undefined, calc: { insumos: "900", extras: "50" } };
   const n = P.normalizar(antigo);
-  assert.deepEqual(n.procs, [{ nome: "Insumos e procedimentos", qtd: "1", valor: "900" }]);
+  assert.deepEqual(n.procs, [{ ...P.VAZIO.procs, nome: "Insumos e procedimentos", qtd: "1", valor: "900" }]);
   assert.equal(P.calcular(n).vInsumos, 950);
   assert.equal(P.calcular(P.normalizar(n)).vInsumos, 950);
-  assert.deepEqual(P.normalizar({ ...n, procs: [] }).procs, [{ nome: "", qtd: "", valor: "" }]); // tirou da lista: não volta
+  assert.deepEqual(P.normalizar({ ...n, procs: [] }).procs, [P.VAZIO.procs]); // tirou da lista: não volta
+});
+
+test("os 7 blocos do Canvas continuam os mesmos, e a primeira pergunta é a patologia", () => {
+  assert.deepEqual(P.BLOCOS.map((b: any) => b.k), ["paciente", "plano", "conexao", "entregas", "parceiros", "custos", "receita"]);
+  assert.deepEqual(Object.keys(PASSOS), P.BLOCOS.map((b: any) => b.k));
+  assert.deepEqual(PASSOS.paciente.slice(0, 4).map((s: any) => s.id), ["patologia", "diferencial", "agenda", "quem"]);
+  const ids = (Object.values(PASSOS) as any[]).flatMap((l) => l.map((s: any) => s.id));
+  assert.equal(new Set(ids).size, ids.length); // o comentário de cada resposta é achado pelo id
+  for (const l of Object.values(PASSOS) as any[]) assert.ok(l.length < 20);
+  for (const [id, r] of Object.entries(REPERTORIO) as any) for (const nome of r.pats) { const p = P.planoVazio(); p.pat.nome = nome; const t = temaDe(p).id; assert.ok(t === id || (id === "protese" && t === "joelho") || (id === "joelho" && t === "protese"), `${nome}: ${t}, esperado ${id}`); }
+});
+
+test("retrato do paciente sai das respostas, e o que a pessoa escreve vale mais", () => {
+  const p = P.planoVazio();
+  assert.equal(P.perfilDe(p), "");
+  p.pat.nome = "Obesidade"; p.paciente.quem = "Mulheres, mães"; p.paciente.idadeDe = "60"; p.paciente.idadeAte = "40";
+  assert.equal(P.perfilDe(p), "Mulheres, mães, de 40 a 60 anos, com obesidade");
+  p.paciente.perfil = "Do meu jeito.";
+  assert.equal(P.perfilDe(p), "Do meu jeito");
+});
+
+test("caso complexo: o que é só dele não entra no custo do simples, e a faixa que não cobre avisa", () => {
+  const p = P.planoExemplo();
+  const c = P.calcular(p);
+  assert.equal(r2(c.piso), 8616.67);
+  assert.equal(r2(c.pisoC), 13550); // 6 meses em vez de 4, mais a radiofrequência
+  assert.ok(c.cobreC);
+  p.procs[1].valor = "20000";
+  assert.equal(P.calcular(p).alvo, c.alvo);
+  assert.ok(!P.calcular(p).cobreC);
+  assert.ok(M.diagnostico(p).some((x: any) => x.passo === "faixa"));
+});
+
+test("documento e checklist: tudo o que foi respondido aparece, e o que falta é apontado", () => {
+  const p = P.planoExemplo();
+  const doc = D.documento(p);
+  assert.deepEqual(doc.map((s: any) => s.id), ["patologia", "paciente", "tratamento", "plano", "entregas", "numeros"]);
+  assert.deepEqual(doc.flatMap((s: any) => s.falta), []);
+  const txt = D.documentoTexto(p);
+  for (const c of ["pat.nome", "problema.dor", "problema.convenio", "trat.simples", "trat.complexo", "promessa.nome", "entre.intercorrencia", "metricas.scores"]) assert.ok(txt.includes(String(P.pega(p, c)).replace(/[.]$/, "")), c);
+  for (const x of [...p.habitos, ...p.procs]) assert.ok(txt.includes(x.nome) && txt.includes(x.espera), x.nome);
+  assert.ok(!/undefined|NaN|null/.test(txt));
+  const vazio = D.documento(P.planoVazio());
+  for (const s of vazio) assert.ok(s.falta.length > 0 && P.bloco(s.bloco), s.id);
+  const k = D.checklist(p);
+  const ids = k.grupos.flatMap((g: any) => g.itens.map((x: any) => x.id));
+  assert.equal(new Set(ids).size, ids.length);
+  assert.ok(ids.includes("eq-fisioterapeuta-ana") && ids.includes("pr-infiltracao-guiada-insumo"));
+  const q = P.normalizar({ ...p, tarefas: { "eq-fisioterapeuta-ana": true, "<x>": true }, minhasTarefas: [{ t: "Visitar o hospital", ok: true }, { t: " " }] });
+  assert.deepEqual([D.checklist(q).feitos, D.checklist(q).total], [2, k.total + 1]);
+  assert.match(D.checklistTexto(q), /\[x\] Visitar o hospital/);
+});
+
+test("plano da versão anterior: nada some, e só o primeiro bloco pede a patologia", () => {
+  const velho: any = P.planoExemplo();
+  velho.rxv = 3; velho.atual = "receita"; velho.passo = { plano: 5 };
+  delete velho.pat; delete velho.trat; delete velho.habitos; velho.paciente = { ...velho.paciente, perfil: "Adultos com dor na coluna" };
+  velho.parceiros = [{ quem: "Fisio", sessoes: "8", valor: "150" }];
+  const n = P.normalizar(velho);
+  assert.deepEqual([n.atual, n.passo, P.blocosProntos(n), n.done.paciente], ["paciente", {}, 6, undefined]);
+  assert.equal(P.perfilDe(n), "Adultos com dor na coluna");
+  assert.deepEqual(n.parceiros, [{ ...P.VAZIO.parceiros, quem: "Fisio", sessoes: "8", valor: "150" }]);
+  assert.deepEqual(n.rx, velho.rx);
 });
 
 test("painel: taxas, traço sem denominador e ajuste pela menor razão", () => {
@@ -212,7 +281,7 @@ test("balança: valor percebido aponta o que falta; economia corta custo e mant�
   const B = await import("../../src/continuum/engine/balanca.js");
   assert.equal(B.valorPercebido(P.planoVazio()).pontos, 0);
   const p = P.planoExemplo();
-  assert.equal(B.valorPercebido(p).pontos, 16);
+  assert.equal(B.valorPercebido(p).pontos, B.valorPercebido(p).total);
   for (const x of B.valorPercebido(P.planoVazio()).faltam) assert.ok(PASSOS[x.bloco].some((s: any) => s.id === x.passo), x.passo);
   for (const e of B.economias(p)) {
     assert.ok(PASSOS[e.bloco].some((s: any) => s.id === e.passo), e.passo);
@@ -223,7 +292,7 @@ test("balança: valor percebido aponta o que falta; economia corta custo e mant�
   assert.equal(B.economias(p)[0].id, "checkin");
   const m = P.planoDeModelo("coluna");
   assert.ok(B.valorPercebido(m).pontos <= 1, "modelo sem confirmar não conta");
-  assert.equal(B.valorPercebido({ ...m, confirmar: [] }).pontos, 16);
+  assert.equal(B.valorPercebido({ ...m, confirmar: [] }).pontos, B.valorPercebido(p).total);
 });
 
 test("explicação: personagem, analogias por mundo e metodologia, sem buraco no plano completo", async () => {
@@ -251,7 +320,7 @@ test("faixa livre, três jeitos de fechar e aviso de linguagem técnica", () => 
   p.calc.maxMult = "1";
   assert.equal(P.calcular(p).X2, P.calcular(p).alvo); // a faixa nunca termina antes de começar
   for (const [k, re] of [["dupla", /passo para a Laura/], ["volta", /já volto para você com o valor/], ["medico", /já te apresento o valor/]] as const) {
-    const q = P.normalizar({ ...p, rxv: 3, ciclo: { ...p.ciclo, fecha: k } });
+    const q = P.normalizar({ ...p, rxv: 4, ciclo: { ...p.ciclo, fecha: k } });
     assert.equal(q.ciclo.fecha, k);
     assert.match(M.roteiroTexto(q), re);
   }
