@@ -1,7 +1,7 @@
 // A "inteligência" do Continuum: a partir do que já foi respondido, propõe os próximos textos,
 // comenta cada resposta, monta a linha do tempo, o roteiro e o diagnóstico do plano.
 // Tudo por regra, sem serviço externo: não custa por uso e responde na hora.
-import { avisoCFM, avisoNome, avisoTecnico, BLOCOS, brl, brl2, calcular, dec1, INDICADORES, num, pega, raioX, RETENCAO, tem } from './plano.js';
+import { avisoCFM, avisoNome, avisoTecnico, avisoTrato, BLOCOS, brl, brl2, calcular, dec1, INDICADORES, num, pega, r997, raioX, RETENCAO, tem } from './plano.js';
 import { temaDe } from './temas.js';
 import { causasDe, economias, valorPercebido } from './balanca.js';
 
@@ -9,47 +9,61 @@ export const frase = (s) => String(s ?? '').trim().replace(/[.;,\s]+$/, '');
 // minúscula na primeira letra, sem estragar siglas ("IMC alto" continua igual)
 export const minus = (s) => { const v = frase(s); return v && !/^[A-ZÀ-Ú]{2}/.test(v) ? v[0].toLowerCase() + v.slice(1) : v; };
 const maius = (s) => { const v = String(s ?? '').trim(); return v ? v[0].toUpperCase() + v.slice(1) : v; };
-// "Na semana 3: dormir bem" vira "na semana 3, dormir bem" quando entra no meio de uma frase
-const semanaDentro = (s) => minus(s).replace(/^((?:na )?semana \d+[^:]{0,24}):\s*/i, '$1, ').replace(/^semana/, 'na semana');
+// Planos antigos traziam "Na semana 3: dormir bem". O plano não marca semana: fica só a melhora.
+export const semSemana = (s) => maius(frase(String(s ?? '').replace(/^\s*(na\s+)?semana\s+\d+[^:]{0,24}:\s*/i, '')));
 const lista = (a) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} e ${a.at(-1)}` : a[0] ?? '');
 const doutor = (p) => { const m = p.meta.medico.trim(); return !m ? '' : /^dr/i.test(m) ? m : `Dr(a). ${m}`; };
 
-const infinitivo = (s) => /^[a-zà-ú]+(ar|er|ir|or|ôr)\b/.test(s);
+const infinitivo = (s) => /^(se |me )?([a-zà-ú]*(ar|er|ir)|(re|com|pro)?p[oô]r)(?![a-zà-ú])/.test(s);
 export const haTempo = (p) => frase(p.problema.tempo).replace(/^(há|ha|faz)\s+/i, '');
 // "deixou de jogar bola" quando a resposta começa com verbo; senão, "sente falta de: ..."
 // "jogar bola, treinar" vira "jogar bola e treinar"; se a pessoa já escreveu o "e", fica como está
 const comE = (txt) => (/ e [^,]*$/.test(txt) ? txt : lista(txt.split(', ')));
 const deixouDe = (t) => { const txt = comE(t); return infinitivo(txt) ? `deixou de ${txt}` : `sente falta de: ${txt}`; };
 const voltarA = (txt) => (infinitivo(txt) ? `para você ${txt}` : `para você chegar em: ${txt}`);
-export const semanasDoPlano = (p) => num(p.promessa.prazo) || Math.round(Math.max(1, num(p.jornada.meses)) * 4);
-const metaNota = (p) => { const s = num(p.problema.score); return s >= 2 ? [s, Math.floor(s / 2)] : null; };
+const duracao = (p) => { const m = Math.max(1, num(p.jornada.meses)); return `${dec1(m)} ${m > 1 ? 'meses' : 'mês'}`; };
+const primeiroDesejo = (p) => minus(p.paciente.desejo).split(', ')[0];
 
-// Consultas espalhadas pelo plano: começo, semana 2, e o resto dividido até a semana final.
-export function semanasDasConsultas(p) {
-  const n = Math.round(num(p.jornada.consultas)) || Math.round(num(p.jornada.meses)) + 1;
-  const fim = semanasDoPlano(p);
-  if (n <= 1) return [0];
-  if (n === 2) return [0, fim];
-  const meio = Array.from({ length: n - 2 }, (_, i) => Math.round(2 + ((fim - 2) * i) / (n - 2)));
-  return [...new Set([0, ...meio, fim])].sort((a, b) => a - b);
+// ---------- o trato ----------
+// A promessa do plano é um trato sobre a vida do paciente, nunca número, prazo ou garantia.
+const SUBJ = { fazer: 'fizer', ir: 'for', ser: 'for', ter: 'tiver', estar: 'estiver', poder: 'puder', ver: 'vir', trazer: 'trouxer', dizer: 'disser', querer: 'quiser', vir: 'vier', saber: 'souber', manter: 'mantiver', pôr: 'puser' };
+// "ir à praia e fazer trilha" vira "for à praia e fizer trilha": como se fala depois de "quando você"
+export const quandoVoce = (t) => { const x = minus(t); return !x ? 'voltar a fazer o que mais gosta' : infinitivo(x) ? x.replace(/(^| e )([a-zà-ú]+)(?= |$)/g, (o, a, v) => (SUBJ[v] ? a + SUBJ[v] : o)) : `tiver ${x}`; };
+const eDor = (p) => temaDe(p).medida === 'dor' || /\bdor(es)?\b|dói/i.test(p.problema.queixa);
+// O trato pede uma cena que cabe numa foto: o neto no colo, o campo, a praia. Dormir bem não dá foto.
+const CENA = /net[oa]|filh|bola|jog|viaj|praia|corr|festa|amig|trein|dan[çc]|passe|pesc|brinc|roupa|famíli|espelho|caminh|pedal|nadar|escada|igreja|moto|cavalo|maquiagem/i;
+function tratoSug(p) {
+  const quer = p.paciente.desejo.split(/,\s*/).map(minus).filter(Boolean);
+  const perdeu = comE(minus(p.problema.deixou)).split(/,\s*| e /).map(minus).filter(infinitivo).map((x) => (/^voltar /.test(x) ? x : `voltar a ${x}`));
+  const cenas = [...new Set([...quer, ...perdeu].filter((x) => CENA.test(x)))];
+  const alvo = (cenas.length ? cenas : [quer[0] ?? '']).slice(0, 3);
+  return alvo.map((x) => {
+    const semDor = eDor(p) && !/\b(sem|dor)\b/.test(x) ? ' e estiver sem dor' : '';
+    return `Quando você ${quandoVoce(x)}${semDor}, vai ${!x || CENA.test(x) ? 'tirar uma foto e mandar para mim' : 'me mandar uma mensagem para contar'}. Combinado? Temos um trato?`;
+  });
 }
-const intervaloSug = (p) => `Semanas ${lista(semanasDasConsultas(p).map(String))}`;
+// "Primeiro a gente vai tirar o que mais incomoda. Depois, preparar o corpo...": as fases como se conta para alguém.
+export function caminhoFalado(p) {
+  const fases = lerFases(p);
+  const quer = primeiroDesejo(p);
+  const passos = fases.map((f, i) => {
+    const o = minus(f.objetivo);
+    const nome = minus(f.nome);
+    const acao = infinitivo(o) ? o : infinitivo(nome) ? `${nome}${o ? `: ${o}` : ''}` : '';
+    const ultima = i > 0 && i === fases.length - 1;
+    if (!acao) return `${i === 0 ? 'Primeiro' : ultima ? 'E então' : 'Depois'}, ${nome}${o ? `: ${o}` : ''}.`;
+    return `${i === 0 ? 'Primeiro a gente vai' : ultima ? 'E então,' : i % 2 ? 'Depois,' : 'Aí a gente vai'} ${acao}.`;
+  });
+  return `${passos.join(' ')}${quer && passos.length ? ` Tudo isso até você ${infinitivo(quer) ? quer : `ter ${quer}`}.` : ''}`;
+}
 
 // ---------- sugestões ----------
 // Devolve { textos: [frases prontas para o campo], partes: [pedaços que se somam] }.
 export function sugerir(p, caminho) {
   const t = temaDe(p);
-  const sem = semanasDoPlano(p);
-  const mn = metaNota(p);
-  // "Treinar, dormir bem, viajar": a meta leva só o primeiro; a promessa leva todos
-  const desejos = minus(p.paciente.desejo).split(', ');
-  const desejo = lista(desejos);
+  const dor = eDor(p);
+  const canal = frase(p.entre.canal) || 'WhatsApp do consultório';
   const nome = frase(p.promessa.nome) || 'o programa';
-  const cons = Math.round(num(p.jornada.consultas)) || Math.round(num(p.jornada.meses)) + 1;
-  const meio = Math.round(sem / 2);
-  const alvoNota = t.nota && mn ? `${t.medida} de ${mn[0]} para ${mn[1]} ou menos` : null;
-  const levar = alvoNota ? `levar ${t.medida === 'dor' ? 'sua dor' : `a nota de ${t.medida}`} do ${mn[0]} para ${mn[1]} ou menos` : t.prom ?? `reduzir ${t.medida === 'dor' ? 'a dor' : `o impacto de ${t.medida}`} no seu dia a dia`;
-  const comDesejo = desejo ? ` e te ajudar a ${/^[a-zà-ú]+[aei]r\b/.test(desejo) ? desejo : `chegar em: ${desejo}`}` : '';
   const S = {
     'paciente.perfil': { textos: t.perfil },
     'paciente.patologias': { textos: [] },
@@ -66,36 +80,30 @@ export function sugerir(p, caminho) {
     'conexao.perguntas': { textos: [PERGUNTAS_CONEXAO.join('\n')] },
     'conexao.ponte': { textos: [ponteSug(p)] },
     'paciente.objetivo2': { textos: t.id === 'emag' ? ['Treinar sem dor no joelho e na coluna.'] : ['Perder peso para aliviar o corpo.', 'Dormir melhor.', 'Reduzir os remédios com segurança.'] },
-    'promessa.resultado': { textos: [
-      ...(alvoNota ? [`Meta: ${alvoNota}${desejo ? ` e ${desejos[0]}` : ''} em ${sem} semanas.`, `Meta: ${alvoNota} em ${sem} semanas.`] : []),
-      ...(t.metas ?? []).map((m) => m.replace('{sem}', sem)),
-      ...(!alvoNota && !t.metas ? [`Meta: reduzir pela metade a nota de ${t.medida} em ${sem} semanas.`] : []),
-    ] },
     'promessa.nome': { textos: t.nomes },
-    'promessa.frase': { textos: [`Em ${sem} semanas, o nosso objetivo é ${levar}${comDesejo}, com acompanhamento toda semana.`] },
-    'promessa.secretaria': { textos: [`Aqui no consultório existe ${tem(p.promessa.nome) ? `uma metodologia chamada ${nome}:` : 'uma metodologia própria:'} um acompanhamento de ${dec1(Math.max(1, num(p.jornada.meses)))} ${num(p.jornada.meses) > 1 ? 'meses' : 'mês'}, com meta e prazo, em que a equipe fica junto com o paciente entre as consultas.`] },
+    'promessa.frase': { textos: tratoSug(p) },
+    'promessa.secretaria': { textos: [`Aqui no consultório existe ${tem(p.promessa.nome) ? `uma metodologia chamada ${nome}` : 'uma metodologia própria'}. São ${duracao(p)} com a equipe inteira perto de você, para o que você precisar, até você ficar bem.`] },
     'jornada.consultas': { textos: [String(Math.round(num(p.jornada.meses)) + 1)] },
-    'jornada.intervalo': { textos: [intervaloSug(p)] },
-    'jornada.fases': { textos: [fasesSug(t, sem), fasesSug({ fases: FASES_PACIENTE }, sem)] },
+    'jornada.fases': { textos: [fasesSug(FASES_PACIENTE), fasesSug(t.fases)] },
     'jornada.micro': { textos: [t.micro] },
     'jornada.preop': { textos: t.id === 'protese' ? ['Preparo com nutrição e condicionamento; pós com fisioterapia dedicada e nutrição para cicatrização.'] : [] },
-    'pilha.garantia': { textos: [`Se você fizer os check-ins e as sessões e não houver melhora na nota até a semana ${meio}, fazemos uma consulta extra de reavaliação sem custo.`] },
-    'pilha.bonus': { partes: ['Kit de boas-vindas', 'Guia impresso da jornada', 'Grupo de pacientes com temas do mês', 'Consulta com a família'] },
+    'entre.conte': { textos: [`Nesses ${duracao(p)}, você pode contar comigo para o que precisar. Se ${dor ? 'a dor aumentar' : 'piorar'}, me manda mensagem. Se melhorar, me conta também. Se precisar voltar antes${dor ? ', fazer um procedimento ou mais fisioterapia' : ' ou mudar o tratamento'}, a gente faz. O objetivo é você ficar bem.`] },
+    'entre.intercorrencia': { textos: [`Se ${dor ? 'der uma crise de dor' : 'você passar mal'} fora do horário, manda mensagem no ${canal}. Se for ${dor ? 'forte demais ou diferente do que você já sentiu' : 'forte ou diferente do que você já sentiu'}, vai direto ao pronto-socorro${t.id === 'mente' ? ', ou liga para o CVV, no 188, que atende dia e noite,' : ''} e me avisa. No dia seguinte a equipe fala com você e, se precisar, a gente antecipa o seu retorno.`] },
     'ciclo.quem': { textos: [`${p.ciclo.fecha === 'dupla' ? 'O médico apresenta e recomenda' : 'O próprio médico'}, na primeira consulta, depois do exame físico.`] },
     'conexao.caminhos': { textos: [`Caminho 1: uma consulta rápida, de 10 minutos, uma receita, tratamento com várias pessoas ao mesmo tempo e retorno só daqui a 4 meses.\nCaminho 2: ${dec1(Math.max(1, num(p.jornada.meses)))} ${num(p.jornada.meses) > 1 ? 'meses acompanhado' : 'mês acompanhado'} de perto por mim, com uma equipe que conversa sobre o seu caso${p.parceiros.some((x) => tem(x.quem)) ? ` (${lista(p.parceiros.filter((x) => tem(x.quem)).map((x) => minus(x.quem)))})` : ''} e acesso direto a mim.`] },
     'conexao.expectativa': { textos: [`A medicina não cura todo mundo, mas eu dediquei a minha carreira ${AREA[t.id] ?? `a cuidar de quem vive com ${t.id === 'geral' ? 'esse problema' : t.t.toLowerCase()}`} e vou fazer tudo o que estiver ao meu alcance para você melhorar.`] },
     'conexao.analogias': { textos: ANALOGIAS.map((a) => a[1]) },
-    'ciclo.renovacao': { textos: [`Fase de manutenção de 6 meses, proposta na consulta da semana ${semanasDasConsultas(p).at(-2) ?? meio}, com os resultados em mãos.`] },
-    'ciclo.indicacao': { textos: [`Na semana ${sem}: pedir depoimento, com consentimento por escrito, e a indicação de alguém que passa pelo mesmo problema.`] },
+    'ciclo.renovacao': { textos: ['Fase de manutenção de 6 meses, para cuidar do que você conquistou. Proponho antes de o plano terminar.'] },
+    'ciclo.indicacao': { textos: ['Quando chegar a foto do trato: agradecer, pedir o depoimento, com consentimento por escrito, e a indicação de alguém que passa pelo mesmo problema.'] },
     'invest.pagamento': { textos: [`${Math.max(1, num(p.calc.parcelas))}x no cartão ou à vista com ${dec1(num(p.calc.desc))}% de desconto.`] },
     'invest.contrato': { textos: ['Contrato com regras de desistência, interrupção e reembolso, revisado por advogado. Nota fiscal com o valor total.'] },
     'invest.primeiros': { textos: ['Valor cheio ou nada. Condição especial só com contrapartida: depoimento com consentimento por escrito e indicações.'] },
-    'entregas.procedimentos': { textos: [`${cons} consultas; ${t.proc}; reavaliações nas semanas 0, ${meio} e ${sem}.`] },
+    'entregas.procedimentos': { textos: [maius(`${t.proc}.`)] },
     'entre.canal': { textos: ['WhatsApp do consultório'] },
     'entre.quando': { textos: ['Toda sexta, até 10h', 'Toda segunda, até 10h'] },
     'entre.quem': { textos: ['A secretária recebe e organiza; o médico vê só os alertas.'] },
     'entre.regra': { textos: [`3 perguntas, menos de 5 minutos: nota de ${t.medida === 'peso' || t.medida === 'glicada' ? 'disposição' : t.medida}, sono e se seguiu o combinado. Não é consulta: o que for clínico vai para o prontuário.`] },
-    'metricas.scores': { textos: [`${t.escores}, nas semanas 0, ${meio} e ${sem}.`] },
+    'metricas.scores': { textos: [`${t.escores}: no começo, no meio e no fim do plano.`] },
     'metricas.alertas': { textos: ['Não respondeu o check-in, desmarcou consulta ou a nota piorou 2 pontos.'] },
     'metricas.acao': { textos: ['A secretária liga em até 48h; o médico revisa o caso no mesmo dia.'] },
     parcPag: { textos: ['Valor especial por sessão, pago no fim do mês contra nota, pelas sessões feitas.'] },
@@ -117,14 +125,12 @@ function ponteSug(p) {
 
 // as mesmas fases, com nomes que o paciente entende e repete em casa
 const FASES_PACIENTE = [['Entender', 'achar de onde vem o problema'], ['Acalmar', 'tirar o que mais incomoda'], ['Fortalecer', 'preparar o corpo para a sua rotina'], ['Voltar', 'retomar o que você deixou de fazer']];
-function fasesSug(t, sem) {
-  const n = t.fases.length;
-  // fases que cobrem o plano inteiro: a primeira é curta, as outras dividem o resto
-  const cortes = [0, Math.max(1, Math.round(sem / 8)), ...Array.from({ length: n - 2 }, (_, i) => Math.round(sem / 8 + ((sem * 7) / 8) * ((i + 1) / (n - 1)))), sem];
-  return t.fases.map(([nome, obj], i) => { const a = cortes[i] + 1; const b = Math.max(a, cortes[i + 1]); return `${nome} (${a === b ? `semana ${a}` : `semanas ${a} a ${b}`}): ${obj}`; }).join('\n');
-}
+const fasesSug = (fases) => fases.map(([nome, obj]) => `${nome}: ${obj}`).join('\n');
 export const obstaculosSug = (p) => temaDe(p).obst.filter(([o]) => !p.pilha.itens.some((i) => frase(i.obs).toLowerCase() === o.toLowerCase())).map(([obs, ent]) => ({ obs, ent }));
 export const parceirosSug = (p) => temaDe(p).parceiros.filter(([q]) => !p.parceiros.some((x) => frase(x.quem).toLowerCase() === q.toLowerCase())).map(([quem, mes]) => ({ quem, sessoes: String(Math.max(1, Math.round(mes * Math.max(1, num(p.jornada.meses))))), valor: '' }));
+
+export const procsSug = (p) => temaDe(p).procs.filter((n) => !p.procs.some((x) => frase(x.nome).toLowerCase() === n.toLowerCase())).map((nome) => ({ nome, qtd: '1', valor: '' }));
+const semPreco = (p) => ({ equipe: p.parceiros.filter((x) => tem(x.quem) && !(num(x.sessoes) * num(x.valor))).map((x) => frase(x.quem)), procs: p.procs.filter((x) => tem(x.nome) && !(num(x.qtd) * num(x.valor))).map((x) => frase(x.nome)) });
 
 // Banco de analogias (seção 8.9): [quando usar, texto]. Falam de caminho e de meta, nunca de garantia de chegada.
 export const ANALOGIAS = [
@@ -159,28 +165,29 @@ export function comentar(p, passo) {
     case 'perguntas': return tem(p.conexao.perguntas) ? ok('Faça uma de cada vez e espere a resposta. O que ele contar é o que dá valor ao plano.') : null;
     case 'ponte': return tem(p.conexao.ponte) ? ok('Na consulta, troque pelas palavras exatas que o paciente usou.') : at('Essa frase é o coração da conexão. Junte o que ele perdeu com o que o plano devolve.');
     case 'agenda': { const n = num(p.paciente.agendaSemana); return n > 0 ? ok(`São uns ${Math.round(n * 4.33)} pacientes por mês para quem você já pode oferecer o plano, sem depender de gente nova.`) : null; }
-    case 'meta': { const a = avisoCFM(p.promessa.resultado); if (a) return at(a.texto); if (prazoPassa(p)) return at('O prazo da meta passa da duração do plano. Ajuste um dos dois.'); return tem(p.promessa.resultado) ? (/\d/.test(p.promessa.resultado) ? ok('Meta com número e prazo: o paciente entende e você consegue provar.') : at('Faltou um número na meta. Troque a palavra genérica por uma escala: dor de 7 para 3, 8 kg, 5 dias de crise.')) : null; }
-    case 'nome': { const a = avisoNome(p.promessa.nome) ?? avisoCFM(p.promessa.frase); return a ? at(a.texto) : tem(p.promessa.nome) ? ok(`${frase(p.promessa.nome)}. A partir de agora é assim que o plano se chama em todo o roteiro.`) : null; }
-    case 'jornada': { const n = c.cons; if (!n) return at('Sem o número de consultas, o cálculo do valor fica incompleto.'); const cada = semanasDoPlano(p) / Math.max(1, n - 1); return ok(`${n} consultas em ${semanasDoPlano(p)} semanas: uma a cada ${dec1(cada)} semanas, em média. ${cada > 5 ? 'O intervalo é longo, então o check-in entre as consultas vai ter peso.' : 'Dá para sentir que tem alguém junto.'}`); }
-    case 'vitoria': return tem(p.jornada.micro) ? ok('É essa primeira vitória que segura o paciente no plano. Ela entra na linha do tempo.') : at('Sem uma melhora cedo, muita gente desiste no primeiro mês.');
+    case 'meta': { const a = avisoCFM(p.promessa.frase) ?? avisoTrato(p.promessa.frase); return a ? at(a.texto) : tem(p.promessa.frase) ? ok('É disso que ele vai lembrar no caminho de casa. Fale olhando nos olhos e feche com um aperto de mão.') : at('Sem o trato, sobra só um tratamento. Diga o que ele vai estar vivendo quando mandar a foto para você.'); }
+    case 'nome': { const a = avisoNome(p.promessa.nome); return a ? at(a.texto) : tem(p.promessa.nome) ? ok(`${frase(p.promessa.nome)}. A partir de agora é assim que o plano se chama em todo o roteiro.`) : null; }
+    case 'jornada': { const n = c.cons; return n ? ok(`Contei ${n} consultas no seu custo. Esse número é só seu. Para o paciente, são quantas ele precisar para ficar bem. Se você já percebe que ele vai exigir muito, preveja mais e trate como caso complexo.`) : at('Falta quantas consultas você imagina. O paciente não vê esse número, mas o seu custo depende dele.'); }
+    case 'conte': return tem(p.entre.conte) ? ok('É isso que ele compra: saber que não está sozinho. Quando perguntar quantas consultas tem, responda: “quantas você precisar para ficar bem”. Só confira se tudo o que você oferece aqui entrou no seu custo.') : at('Falta dizer que ele pode contar com você. Sem isso, o plano vira uma lista de consultas.');
+    case 'vitoria': return tem(p.jornada.micro) ? ok('É essa primeira melhora que segura o paciente no plano. Fale como algo que vocês vão buscar, não como promessa.') : at('Sem uma melhora cedo, muita gente desiste no primeiro mês.');
     case 'obstaculos': { const n = p.pilha.itens.filter((i) => tem(i.ent)).length; return n ? ok(`${n} ${n > 1 ? 'obstáculos viraram itens' : 'obstáculo virou item'} do plano. É isso que separa um acompanhamento de consultas soltas.`) : null; }
-    case 'garantia': { const a = avisoCFM(p.pilha.garantia, { processo: true }); return a ? at(`A garantia precisa ser do processo, nunca do resultado. ${a.texto}`) : tem(p.pilha.garantia) ? ok('Garantia de processo, com a parte do paciente combinada. Está dentro da regra.') : null; }
     case 'apresenta': return p.ciclo.fecha === 'volta' ? ok('Você fala a faixa, sai para cotar e volta com o valor. A saída dá tempo de ele pensar.') : p.ciclo.fecha === 'dupla' ? ok(`Fechamento em dupla: você recomenda e ${tem(p.ciclo.sec) ? frase(p.ciclo.sec) : 'a secretária'} conduz o investimento. A regra é a mesma: fala a faixa e espera.`) : ok('Você conduz do começo ao fim. Falou a faixa, silêncio: deixe o paciente pensar e responder.');
     case 'caminhos': return tem(p.conexao.caminhos) ? ok('Mostrar os dois caminhos conduz a decisão sem empurrar.') : null;
     case 'analogias': return tem(p.conexao.analogias) ? ok('Ensaie em voz alta: a analogia só funciona se sair natural.') : null;
     case 'faixa': { if (!c.cons) return at('A faixa depende do número de consultas, que está no bloco Plano.'); const v = valorPercebido(p); return v.faltam.length > 3 ? at(`Antes de subir o valor, feche o que sustenta ele: faltam ${v.faltam.length} pontos nos blocos 1, 2 e 3. O primeiro é “${v.faltam[0].t.toLowerCase()}”.`) : ok('Os blocos 1, 2 e 3 estão fortes, e é isso que sustenta o valor. Suba a margem até o maior valor que você fala com segurança. Agora vamos enxugar a entrega.'); }
     case 'pagamento': return c.alvo ? ok(`Em ${c.n}x fica ${brl2(c.parcela)} por mês. Só fale das parcelas depois que ele responder ao valor.`) : null;
     case 'entrega': return ok('Releia item por item: se tirar e o resultado não mudar, tire. Menos coisa também é mais fácil de seguir.');
-    case 'entre': return tem(p.entre.quando) ? ok(`${maius(frase(p.entre.quando))}: dia fixo é o que faz o paciente responder.`) : at('Defina o dia e a hora do check-in. Sem isso ele vira “quando der”.');
+    case 'entre': return tem(p.entre.quando) ? ok(`${maius(frase(p.entre.quando))}: a secretária puxa a conversa toda semana, e o paciente sente que tem alguém com ele.`) : at('Defina o dia e a hora do check-in. Sem isso ele vira “quando der”.');
+    case 'intercorrencia': return tem(p.entre.intercorrencia) ? ok('Ensaie essa resposta. Quem vive com dor tem medo da próxima crise, e ouvir que existe um caminho já acalma.') : at('Todo paciente vai perguntar o que fazer numa crise. Deixe a resposta pronta.');
     case 'medir': return tem(p.metricas.scores) ? ok('Melhora que o paciente não vê não conta. Mostre a evolução em toda consulta.') : null;
-    case 'parceiros': { const f = p.parceiros.filter((x) => tem(x.quem) && !(num(x.sessoes) * num(x.valor))); return f.length ? at(`Falta sessão ou valor de ${lista(f.map((x) => frase(x.quem)))}. Sem isso o custo sai menor do que é.`) : c.vParceiros ? ok(`Os parceiros somam ${brl(c.vParceiros)} por paciente.`) : null; }
+    case 'parceiros': { const n = p.parceiros.filter((x) => tem(x.quem)).length; return n ? ok(`${n > 1 ? `${n} profissionais` : 'Um profissional'} no plano com você. Quanto custa cada um a gente coloca no bloco Custos.`) : null; }
+    case 'equipe': { const f = semPreco(p).equipe; return f.length ? at(`Falta sessão ou valor de ${lista(f)}. Sem isso o custo sai menor do que é.`) : c.vParceiros ? ok(`A equipe custa ${brl(c.vParceiros)} por paciente.`) : null; }
     case 'tempo': return c.tempo ? ok(`O seu tempo vale ${brl(c.tempo)} neste plano: ${brl(c.vConsultas)} de consultas e ${brl(c.vCheckins)} de check-ins.`) : null;
-    case 'enxugar': { const e = economias(p).filter((x) => x.aplicar); return e.length ? at(`Ainda dá para cortar cerca de ${brl(e[0].economia)} por paciente. Se for essencial para o resultado, mantenha.`) : ok('Custo enxuto. O que ficou é o que leva o paciente à meta.'); }
-    case 'insumos': return num(p.calc.imp) ? null : at('Imposto zerado? Confira com o seu contador, porque ele sai do valor-alvo.');
+    case 'enxugar': { const e = economias(p).filter((x) => x.aplicar); return e.length ? at(`Ainda dá para cortar cerca de ${brl(e[0].economia)} por paciente. Se for essencial para o resultado, mantenha.`) : ok('Custo enxuto. O que ficou é o que ajuda o paciente a ficar bem.'); }
+    case 'insumos': { const f = semPreco(p).procs; return !num(p.calc.imp) ? at('Imposto zerado? Confira com o seu contador, porque ele sai do valor-alvo.') : f.length ? at(`Falta quantidade ou insumo de ${lista(f)}.`) : c.vProcs ? ok(`Os procedimentos somam ${brl(c.vProcs)} de insumo por paciente.`) : null; }
     default: return null;
   }
 }
-const prazoPassa = (p) => num(p.promessa.prazo) > Math.max(1, num(p.jornada.meses)) * 4.33 + 0.5;
 
 // ---------- diagnóstico: o que eu mudaria antes de oferecer ----------
 // [bloco, texto]. Só o que os próprios números e textos do plano mostram.
@@ -188,20 +195,19 @@ export function diagnostico(p) {
   const c = calcular(p);
   const d = [];
   const add = (bloco, passo, texto) => d.push({ bloco, passo, texto });
-  for (const [k, nomeCampo, passo, op] of [['promessa.resultado', 'na meta', 'meta'], ['promessa.frase', 'na promessa', 'nome'], ['promessa.nome', 'no nome', 'nome'], ['pilha.garantia', 'na garantia', 'garantia', { processo: true }]]) {
-    const a = avisoCFM(pega(p, k), op);
+  for (const [k, nomeCampo, passo] of [['promessa.frase', 'no trato', 'meta'], ['promessa.nome', 'no nome', 'nome'], ['entre.conte', 'no “conte comigo”', 'conte']]) {
+    const a = avisoCFM(pega(p, k));
     if (a) add('plano', passo, `Há a palavra “${a.palavra}” ${nomeCampo}. ${a.texto}`);
   }
-  for (const [k, passo, bl] of [['promessa.como', 'resolve', 'plano'], ['promessa.diferente', 'causas', 'plano'], ['promessa.frase', 'nome', 'plano'], ['conexao.analogias', 'analogias', 'conexao']]) { const t = avisoTecnico(pega(p, k)); if (t) add(bl, passo, t.texto); }
-  if (tem(p.promessa.resultado) && !/\d/.test(p.promessa.resultado)) add('plano', 'meta', 'A meta não tem número. Sem número, você não consegue mostrar a melhora.');
-  if (prazoPassa(p)) add('plano', 'meta', `A meta é de ${num(p.promessa.prazo)} semanas, mas o plano dura ${dec1(c.meses)} meses.`);
+  for (const [k, passo, bl] of [['promessa.como', 'resolve', 'plano'], ['promessa.diferente', 'causas', 'plano'], ['promessa.frase', 'meta', 'plano'], ['conexao.analogias', 'analogias', 'conexao']]) { const t = avisoTecnico(pega(p, k)); if (t) add(bl, passo, t.texto); }
   if (avisoNome(p.promessa.nome)) add('plano', 'nome', avisoNome(p.promessa.nome).texto);
   if (p.paciente.nicho.filter(Boolean).length < 3) add('paciente', 'nicho', 'O público marca menos de 3 dos 4 critérios. Vale afunilar antes de oferecer.');
-  for (const f of valorPercebido(p).faltam) if (!['meta', 'vitoria'].includes(f.passo)) add(f.bloco, f.passo, f.falta);
+  for (const f of valorPercebido(p).faltam) add(f.bloco, f.passo, f.falta);
   if (c.cons && c.alvo && c.sobra < c.tempo) add('custos', 'sobra', `Sobram ${brl(c.sobra)}, menos do que o seu tempo vale (${brl(c.tempo)}). Suba a margem ou tire um item caro.`);
-  else if (c.alvo && c.terceiros / c.alvo > 0.45) add('parceiros', 'parceiros', `Parceiros e insumos levam ${Math.round((c.terceiros / c.alvo) * 100)}% do valor-alvo. Negocie o valor por sessão ou troque parte por atendimento em grupo.`);
-  if (p.parceiros.some((x) => tem(x.quem) && !(num(x.sessoes) * num(x.valor)))) add('parceiros', 'parceiros', 'Há parceiro sem sessões ou valor. O custo do plano está saindo menor do que é.');
-  if (!tem(p.jornada.micro)) add('plano', 'vitoria', 'Falta a primeira vitória, entre a semana 2 e a 4.');
+  else if (c.alvo && c.terceiros / c.alvo > 0.45) add('custos', 'equipe', `Equipe e procedimentos levam ${Math.round((c.terceiros / c.alvo) * 100)}% do valor-alvo. Negocie o valor por sessão ou troque parte por atendimento em grupo.`);
+  if (semPreco(p).equipe.length) add('custos', 'equipe', `Falta quantidade ou valor de ${lista(semPreco(p).equipe)}. O custo do plano está saindo menor do que é.`);
+  if (semPreco(p).procs.length) add('custos', 'insumos', `Falta quantidade ou insumo de ${lista(semPreco(p).procs)}. Se não tem custo, escreva 0 ou tire da lista.`);
+  if (!tem(p.entre.intercorrencia)) add('entregas', 'intercorrencia', 'Falta o combinado para crise fora do horário. O paciente vai perguntar.');
   if (!tem(p.entre.quando)) add('entregas', 'entre', 'O check-in está sem dia e horário.');
   if (!tem(p.ciclo.renovacao)) add('conexao', 'renovacao', 'Falta combinar a próxima fase, proposta antes da última consulta.');
   return d;
@@ -220,14 +226,14 @@ export function sugerirRaioX(p) {
   v(3, tem(p.problema.deixou));
   v(4, tem(p.problema.tentou) && tem(p.problema.porque), tem(p.problema.tentou));
   v(5, tem(p.problema.tempo));
-  v(6, tem(p.promessa.resultado) && /\d/.test(p.promessa.resultado), tem(p.promessa.resultado));
-  v(7, num(p.promessa.prazo) > 0 && !prazoPassa(p), num(p.promessa.prazo) > 0);
+  v(6, tem(p.promessa.frase) && !avisoTrato(p.promessa.frase), tem(p.promessa.frase));
+  v(7, tem(p.entre.intercorrencia));
   v(8, tem(p.promessa.nome) && tem(p.promessa.secretaria), tem(p.promessa.nome));
-  if (tem(p.promessa.resultado)) v(9, !avisoCFM(`${p.promessa.resultado} ${p.promessa.frase}`));
+  if (tem(p.promessa.frase)) v(9, !avisoCFM(p.promessa.frase));
   v(10, p.jornada.fases.split('\n').filter(tem).length >= 3 && /:/.test(p.jornada.fases), tem(p.jornada.fases));
   v(11, tem(p.jornada.micro));
   v(14, itens.length >= 3, itens.length > 0);
-  v(17, tem(p.pilha.garantia));
+  v(17, tem(p.entre.conte));
   v(18, tem(p.entre.quando), tem(p.entre.canal));
   v(20, tem(p.metricas.scores));
   v(21, tem(p.metricas.alertas) && tem(p.metricas.acao), tem(p.metricas.alertas));
@@ -241,29 +247,22 @@ export function sugerirRaioX(p) {
   return s;
 }
 
-// ---------- linha do tempo: como o plano funciona, semana a semana ----------
+// ---------- a jornada: as fases e os marcos. Sem semana marcada: cada paciente tem o seu tempo ----------
 export function lerFases(p) {
   return p.jornada.fases.split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 8).map((l) => {
     const [antes, ...resto] = l.split(':');
-    const par = antes.match(/\(([^)]*)\)/)?.[1] ?? '';
-    const n = par.match(/\d+/g)?.map(Number) ?? [];
-    return { nome: antes.replace(/\([^)]*\)/, '').trim(), objetivo: resto.join(':').trim(), de: n[0] ?? null, ate: n[1] ?? n[0] ?? null };
+    return { nome: antes.replace(/\([^)]*\)/, '').trim(), objetivo: resto.join(':').trim() };
   });
 }
 export function linhaDoTempo(p) {
-  const fim = Math.max(1, semanasDoPlano(p));
-  let fases = lerFases(p);
-  // fases escritas sem semanas dividem o plano por igual
-  if (fases.some((f) => f.de == null)) fases = fases.map((f, i, a) => ({ ...f, de: Math.round((fim * i) / a.length) + 1, ate: Math.round((fim * (i + 1)) / a.length) }));
-  const escritas = (p.jornada.intervalo.match(/\d+/g) ?? []).map(Number).filter((n) => n <= fim + 4);
-  const consultas = /semana/i.test(p.jornada.intervalo) && escritas.length > 1 ? [...new Set(escritas)].sort((a, b) => a - b) : num(p.jornada.consultas) ? semanasDasConsultas(p) : [];
-  const mv = p.jornada.micro.match(/semana\s+(\d+)/i);
   const marcos = [];
-  if (tem(p.jornada.micro)) marcos.push({ semana: Math.min(fim, mv ? Number(mv[1]) : 3), tipo: 'vitoria', t: 'Primeira vitória', d: frase(p.jornada.micro.replace(/^\s*(na\s+)?semana\s+\d+[^:]{0,20}:\s*/i, '')) });
-  if (tem(p.ciclo.renovacao)) marcos.push({ semana: consultas.at(-2) ?? Math.round(fim * 0.6), tipo: 'renovacao', t: 'Proposta da próxima fase', d: frase(p.ciclo.renovacao) });
-  if (tem(p.promessa.resultado)) marcos.push({ semana: fim, tipo: 'meta', t: 'Meta', d: frase(p.promessa.resultado).replace(/^meta:\s*/i, '') });
-  return { fim, fases, consultas, marcos: marcos.map((m) => ({ ...m, d: maius(m.d) })), checkins: tem(p.entre.quando) || tem(p.entre.canal) };
+  if (tem(p.jornada.micro)) marcos.push({ tipo: 'vitoria', t: 'A primeira melhora que vocês vão buscar', d: semSemana(p.jornada.micro) });
+  if (tem(p.promessa.frase)) marcos.push({ tipo: 'meta', t: 'O trato', d: falaCompleta(p.promessa.frase) });
+  if (tem(p.ciclo.renovacao)) marcos.push({ tipo: 'renovacao', t: 'Depois do plano', d: maius(frase(p.ciclo.renovacao)) });
+  return { fases: lerFases(p), marcos };
 }
+// Fala com o ponto final que a pessoa escreveu ("Temos um trato?" não ganha outro ponto).
+export const falaCompleta = (s) => { const v = String(s ?? '').trim(); return !v || /[.!?]$/.test(v) ? v : `${frase(v)}.`; };
 
 // Explicação em texto corrido, para quem abre o plano meses depois.
 export function explicar(p) {
@@ -278,11 +277,13 @@ export function explicar(p) {
     ['Por que tem valor para ele', tem(p.paciente.desejo) ? `Porque devolve o que importa: ${comE(minus(p.paciente.desejo))}.${tem(p.problema.porque) ? ` E porque explica o que faltou antes: ${minus(p.problema.porque)}.` : ''}` : '', 'paciente'],
     ['O que o método trata', causasDe(p).length ? `${causasDe(p).length} causas: ${lista(causasDe(p).map(minus))}.${tem(p.promessa.diferente) ? ` ${frase(p.promessa.diferente)}.` : ''}` : '', 'plano'],
     ['Como resolve', tem(p.promessa.como) ? `${frase(p.promessa.como)}.` : '', 'plano'],
-    ['O que promete', tem(p.promessa.resultado) ? `${maius(frase(p.promessa.resultado))}.${tem(p.jornada.micro) ? ` O primeiro sinal de melhora: ${semanaDentro(p.jornada.micro)}.` : ''}` : '', 'plano'],
-    ['Como anda', c.cons ? `${nome} dura ${dec1(c.meses)} ${c.meses > 1 ? 'meses' : 'mês'}, com ${c.cons} consultas${l.fases.length ? ` e ${l.fases.length} fases: ${lista(l.fases.map((f) => f.nome))}` : ''}.${tem(p.entre.quando) ? ` Entre as consultas, o check-in acontece ${minus(p.entre.quando)}${tem(p.entre.canal) ? `, pelo ${frase(p.entre.canal)}` : ''}.` : ''}` : '', 'plano'],
+    ['O trato', tem(p.promessa.frase) ? `“${falaCompleta(p.promessa.frase)}”${tem(p.jornada.micro) ? ` A primeira coisa que vocês vão buscar: ${minus(semSemana(p.jornada.micro))}.` : ''}` : '', 'plano'],
+    ['Como anda', l.fases.length || c.cons ? `${nome} dura ${duracao(p)}.${l.fases.length ? ` ${caminhoFalado(p)}` : ''}` : '', 'plano'],
+    ['Com o que ele pode contar', tem(p.entre.conte) ? `“${falaCompleta(p.entre.conte)}”${tem(p.entre.quando) ? ` E toda semana a secretária fala com ele: ${minus(p.entre.quando)}${tem(p.entre.canal) ? `, pelo ${frase(p.entre.canal)}` : ''}.` : ''}` : '', 'plano'],
+    ['Se der uma crise', tem(p.entre.intercorrencia) ? `“${falaCompleta(p.entre.intercorrencia)}”` : '', 'entregas'],
     ['O que tira os obstáculos do caminho', itens.length ? `${itens.map((i) => (tem(i.obs) ? `${maius(frase(i.obs))}: ${minus(i.ent)}` : maius(frase(i.ent)))).join('. ')}.` : '', 'plano'],
     ['Quem entrega com você', parc.length ? `${lista(parc.map((x) => `${frase(x.quem)}${num(x.sessoes) ? ` (${dec1(num(x.sessoes))} ${num(x.sessoes) > 1 ? 'sessões' : 'sessão'})` : ''}`))}.${tem(p.parcPag) ? ` ${frase(p.parcPag)}.` : ''}` : p.done.parceiros ? 'Só você e a sua equipe.' : '', 'parceiros'],
-    ['Como o valor foi calculado', c.cons ? `O seu tempo vale ${brl(c.tempo)} e parceiros e insumos somam ${brl(c.terceiros)}: o caso custa ${brl(c.piso)}. Com margem e impostos, o caso mais simples fica em ${brl(c.X)} e o mais complexo em ${brl(c.X2)}. Na consulta você fala de ${brl(c.alvo)} a ${brl(c.X2)}. Depois dos impostos e de pagar os outros, ficam ${brl(c.sobra)} para você.` : '', 'receita'],
+    ['Como o valor foi calculado', c.cons ? `O seu tempo vale ${brl(c.tempo)} ${c.vParceiros ? `, a equipe custa ${brl(c.vParceiros)}` : ''}${c.vInsumos ? `, procedimentos e materiais ${brl(c.vInsumos)}` : ''}. Somando tudo, o caso custa ${brl(c.piso)}. Com margem e impostos, o caso mais simples fica em ${brl(c.X)} e o mais complexo em ${brl(c.X2)}. Na consulta você fala de ${brl(c.alvo)} a ${brl(c.X2)}. Depois dos impostos e de pagar os outros, ficam ${brl(c.sobra)} para você.` : '', 'receita'],
   ].map(([t, d, bloco]) => ({ t, d, bloco }));
 }
 
@@ -325,7 +326,7 @@ export function roteiro(p) {
       fala('Como seria passar mais seis meses, um ano, três anos assim?'), { acao: 'Silêncio. Deixe ele imaginar.' }, fala('Você tomou a decisão de mudar isso?')]],
     ['Cenário desejado e trato', 'Faça ele se ver com o resultado: nome, lugar, pessoas. Feche com um trato.', [
       fala('Imagina você acordando sem isso e ', doDesejo(gerundio), '. Consegue se ver lá?'),
-      fala('Então vamos fazer um trato: quando você ', doDesejo((x) => x), ', vai gravar um vídeo e mandar para mim. Temos um trato?'),
+      tem(p.promessa.frase) ? fala(falaCompleta(p.promessa.frase), /trato|combinad/i.test(p.promessa.frase) ? '' : ' Temos um trato?') : fala({ falta: 'o trato com o paciente', bloco: 'plano', passo: 'meta' }),
       { acao: 'Aperto de mão.' }]],
     ['Expectativa e os dois caminhos', 'Você não promete cura, promete se dedicar. Descreva os dois caminhos sem dizer qual é melhor, e deixe ele escolher.', [
       fala(v('conexao.expectativa', 'a sua fala de expectativa', 'conexao', 'caminhos'), '.'),
@@ -333,20 +334,23 @@ export function roteiro(p) {
       fala('Qual dos dois você quer?')]],
     ['Metodologia', 'É aqui que entra o plano que você desenhou. Fale simples, sem termo técnico: o objetivo é ele entender por que é diferente e já responder às objeções antes do preço.', [
       fala('Você acha que existe um remédio milagroso, ou que vai ser um tratamento combinado, por alguns meses?'),
-      fala('Aqui eu trabalho com a metodologia ', nome, ': ', fases.length ? `${fases.map((f, i) => `${i === 0 ? 'primeiro' : i === fases.length - 1 ? 'e depois' : 'depois'} ${minus(f.nome)}${f.objetivo ? ` (${minus(f.objetivo)})` : ''}`).join(', ')}.` : { falta: 'fases da jornada', bloco: 'plano', passo: 'jornada' }),
+      fala('Aqui eu trabalho com a metodologia ', nome, '. ', fases.length ? caminhoFalado(p) : { falta: 'fases da jornada', bloco: 'plano', passo: 'jornada' }),
       causas.length ? fala(`Esse problema tem ${causas.length} causas que andam juntas: ${lista(causas.map(minus))}. Se a gente cuidar de uma só, as outras trazem ele de volta.`) : fala({ falta: 'as causas que o seu método trata', bloco: 'plano', passo: 'causas' }),
       tem(p.promessa.diferente) && fala(`${frase(p.promessa.diferente)}.`),
       fala(v('promessa.como', 'como o plano resolve o problema', 'plano', 'resolve'), '.'),
       fala(v('conexao.analogias', 'uma analogia sua', 'conexao', 'analogias', (x) => frase(x.split('\n').filter(tem)[0]).replace(/^["“]|["”]$/g, '')), '. Faz sentido?'),
-      tem(p.jornada.micro) && fala('E a primeira melhora vem cedo: ', semanaDentro(p.jornada.micro), '.')]],
+      tem(p.jornada.micro) && fala(`A primeira coisa que a gente vai buscar é esta: ${minus(semSemana(p.jornada.micro))}.`),
+      fala(v('entre.conte', 'como você diz que ele pode contar com você', 'plano', 'conte', falaCompleta)),
+      fala(v('entre.intercorrencia', 'o que fazer numa crise fora do horário', 'entregas', 'intercorrencia', falaCompleta)),
+      { acao: 'Se ele perguntar quantas consultas tem: “quantas você precisar para ficar bem. Esse é o objetivo do plano”.' }]],
     ['Confirmação da decisão', 'Antes do valor, confirme duas coisas: que faz sentido e que está decidido. Se a nota não vier alta, pergunte o que falta para chegar a 10 e resolva agora.', [
       fala('De 0 a 10, o quanto esse tratamento, a metodologia ', nome, ', faz sentido para você?'),
       fala('É isso que você está buscando?'), fala('Então está decidido que vamos fazer o tratamento?')]],
-    ['Faixa de preço', 'A faixa começa perto de onde você imagina que o plano dele vai ficar e termina perto dos seus planos mais caros. Fale com naturalidade e fique em silêncio. Sem justificar e sem comparar.', [
+    ['Faixa de preço', 'A faixa começa perto de onde você imagina que o plano dele vai ficar e termina perto dos seus planos mais caros. Fale com naturalidade e fique em silêncio. Sem justificar e sem comparar.' + (c.cons > 0 && c.alvo > 0 && c.X2 > c.alvo ? ` Percebeu que ele vai exigir muito de você? É caso complexo: comece a faixa mais alto, em ${brl(Math.min(c.X2, r997((c.alvo + c.X2) / 2)))}.` : ''), [
       fala('O investimento do plano fica na faixa de ', valor(c.alvo), ' a ', valor(c.X2), '.'),
       { acao: 'Silêncio. Deixe o paciente falar. Quem fala primeiro depois do valor é ele.' },
       fala('Para você, fica melhor um desconto à vista ou um parcelamento? E quantas parcelas encaixam para você?'),
-      fala(`Então eu vou montar o seu plano, com os materiais${sessoes.length ? `, a quantidade de ${lista(sessoes)}` : ''}, tudo certinho${dupla ? ', e passo para a ' : volta ? '. Vou cotar os materiais e já volto para você com o valor.' : ', e já te apresento o valor.'}`, ...(dupla ? [secF, '. Ela vai entrar em contato com você para a gente começar.'] : []))]],
+      fala(`Então eu vou montar o seu plano, com ${p.procs.some((x) => tem(x.nome)) ? 'os procedimentos e materiais' : 'os materiais'}${sessoes.length ? `, a quantidade de ${lista(sessoes)}` : ''}, tudo certinho${dupla ? ', e passo para a ' : volta ? '. Vou cotar os materiais e já volto para você com o valor.' : ', e já te apresento o valor.'}`, ...(dupla ? [secF, '. Ela vai entrar em contato com você para a gente começar.'] : []))]],
     ['Fechamento', dupla ? 'Com a secretária, por ligação ou mensagem: valor final dentro da faixa, no formato que ele escolheu, e a data de início.' : volta ? 'Volte com o valor final, dentro da faixa e no formato que ele escolheu. Depois, silêncio e a data de início.' : 'Na própria consulta: valor final dentro da faixa, no formato que ele escolheu, e a data de início.', [
       dupla ? fala('(Nome do paciente), aqui é a ', secF, ', da equipe do ', doutor(p) || { falta: 'nome do médico', conta: true }, '. Ficou pronto o seu plano: ', valor(c.alvo), `, em ${c.n}x de `, valor(c.parcela, brl2), ', ou ', valor(c.aVista), ' à vista, como você preferiu.')
         : fala('O seu plano ficou em ', valor(c.alvo), `, em ${c.n}x de `, valor(c.parcela, brl2), ', ou ', valor(c.aVista), ' à vista, como você preferiu.'),
@@ -362,6 +366,9 @@ export function objecoes(p) {
     ['Está caro', `Entendo. Me ajuda a entender uma coisa: ${quer ? `pensando em ${quer}` : 'pensando no que você me contou que quer voltar a viver'}, o que você sente que falta para começar?`],
     ['Preciso falar com meu marido / minha esposa', 'Faz todo o sentido. Quem vive isso com você também precisa entender o plano. Quer que eu marque 15 minutos com vocês dois?'],
     ['Não tenho limite no cartão', 'Podemos dividir entre dois cartões, ou uma entrada e o restante no cartão.'],
+    ['Quantas consultas tem?', 'Quantas você precisar para ficar bem. Esse é o objetivo do plano.'],
+    ['E se der uma crise de madrugada?', falaCompleta(p.entre.intercorrencia) || 'Você me manda mensagem. Se for forte demais, vai ao pronto-socorro e me avisa. No dia seguinte a equipe fala com você e, se precisar, a gente antecipa o seu retorno.'],
+    ['E se eu não melhorar?', 'Nenhum médico pode te prometer resultado. O que eu te digo é que eu não vou te deixar no meio do caminho: a gente vai ajustando o caminho juntos, e você pode contar comigo do começo ao fim.'],
     ['Vou pensar', 'Claro. O que ainda não ficou claro sobre como a gente vai resolver isso?'],
   ];
 }
@@ -369,8 +376,8 @@ const falaTexto = (f) => f.map((x) => (typeof x === 'string' ? x : `[preencha: $
 export const roteiroTexto = (p) => `${roteiro(p).map((m, i) => `${i + 1}. ${m.t.toUpperCase()}\n${m.porque}\n${m.falas.map((f) => (f.acao ? `  (${f.acao})` : `- "${falaTexto(f)}"`)).join('\n')}`).join('\n\n')}\n\nOBJEÇÕES\nAntes de responder, confirme: "Tirando isso, você quer começar?"\n${objecoes(p).map(([o, r]) => `- ${o}: "${r}"`).join('\n')}`;
 
 export const renovacaoFala = (p) => [
-  `Quando você chegou aqui, sua nota estava em ${frase(p.problema.score) || '[preencha: nota de hoje]'}. Hoje ela está em (nota de hoje)${tem(p.problema.deixou) ? `, e você voltou a (o que ele voltou a fazer)` : ''}. O objetivo do programa era: ${minus(p.promessa.resultado).replace(/^meta:\s*/i, '') || '[preencha: a meta]'}.`,
-  `O próximo passo para manter isso é: ${minus(p.ciclo.renovacao) || '[preencha: próxima fase]'}. Faz sentido seguir comigo?`,
+  `Lembra do nosso trato? Quando você chegou aqui, ${tem(p.problema.deixou) ? `você ${deixouDe(minus(p.problema.deixou)).replace(/^deixou/, 'tinha deixado').replace(/^sente/, 'sentia')}` : 'você me contou o que queria voltar a viver'}. E olha você agora: (o que ele voltou a fazer).`,
+  `O próximo passo é: ${minus(p.ciclo.renovacao.split(/\.\s/)[0].replace(/, proposta .*$/i, '')) || '[preencha: próxima fase]'}. Faz sentido seguir comigo?`,
   'Você conhece alguém passando pelo que você passava? Eu ficaria feliz em ajudar também.',
 ];
 
@@ -380,6 +387,6 @@ export function textoWhatsApp(p) {
   const r = raioX(p);
   const L = (t, v) => (tem(v) ? `*${t}:* ${frase(v)}\n` : '');
   const f = lerFases(p);
-  return `*${frase(p.promessa.nome) || 'Plano de acompanhamento'}*\n${[p.meta.medico, p.meta.esp].filter(tem).join(' · ')}\n\n${L('Para quem', p.paciente.perfil)}${L('Problema que resolve', p.problema.queixa)}${L('O que devolve', p.paciente.desejo)}${L('Meta', p.promessa.resultado.replace(/^meta:\s*/i, ''))}${L('Fases', f.map((x) => x.nome).join(' → '))}${L('Primeira vitória', p.jornada.micro)}${c.cons ? `*Faixa:* ${brl(c.alvo)} a ${brl(c.X2)}\n*Valor-alvo:* ${brl(c.alvo)} ou ${c.n}x de ${brl2(c.parcela)}\n` : ''}${r.faltando < 31 ? `\n*Raio-X:* ${r.total}/100\n${r.correcoes[0] ? `*Primeira correção:* ${r.correcoes[0].correcao}` : ''}` : ''}`.trim();
+  return `*${frase(p.promessa.nome) || 'Plano de acompanhamento'}*\n${[p.meta.medico, p.meta.esp].filter(tem).join(' · ')}\n\n${L('Para quem', p.paciente.perfil)}${L('Problema que resolve', p.problema.queixa)}${L('O que devolve', p.paciente.desejo)}${L('O trato', p.promessa.frase)}${L('Fases', f.map((x) => x.nome).join(' → '))}${L('Primeira melhora', semSemana(p.jornada.micro))}${c.cons ? `*Faixa:* ${brl(c.alvo)} a ${brl(c.X2)}\n*Valor-alvo:* ${brl(c.alvo)} ou ${c.n}x de ${brl2(c.parcela)}\n` : ''}${r.faltando < 31 ? `\n*Raio-X:* ${r.total}/100\n${r.correcoes[0] ? `*Primeira correção:* ${r.correcoes[0].correcao}` : ''}` : ''}`.trim();
 }
 export { BLOCOS, INDICADORES, RETENCAO, economias, valorPercebido };

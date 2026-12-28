@@ -1,9 +1,10 @@
 // Laboratório de planos (especificação, seção 13.2): preenche planos com médicos virtuais e mede
 // o que sai. Serve para testar o método e o motor, não para o médico. Mesmas funções do sistema.
 // Os números de entrada são hipóteses (modelos ilustrativos + variação), não dados de mercado.
-import { avisoCFM, avisoNome, blocoComecou, BLOCOS, calcular, normalizar, num, pega, planoDeModelo, planoVazio, raioX, troca } from './plano.js';
-import { comentar, diagnostico, explicar, linhaDoTempo, obstaculosSug, parceirosSug, roteiro, roteiroTexto, sugerir, sugerirRaioX, textoWhatsApp } from './motor.js';
+import { avisoCFM, avisoNome, avisoTrato, blocoComecou, BLOCOS, calcular, normalizar, num, pega, planoDeModelo, planoVazio, raioX, troca } from './plano.js';
+import { comentar, diagnostico, explicar, frase, linhaDoTempo, obstaculosSug, parceirosSug, procsSug, renovacaoFala, roteiro, roteiroTexto, sugerir, sugerirRaioX, textoWhatsApp } from './motor.js';
 import { economias, enxugar, valorPercebido } from './balanca.js';
+import { explicacaoTexto } from './explicacao.js';
 import { MODELOS } from './modelos.js';
 import { PASSOS } from './passos.js';
 import { TEMAS } from './temas.js';
@@ -34,7 +35,7 @@ export const JEITOS = {
   apressado: { t: 'Pula quase metade', pula: 0.45, soModelo: false },
 };
 
-// Percorre os 29 passos na ordem, aceitando sugestões e escrevendo números, como na tela.
+// Percorre todos os passos na ordem, aceitando sugestões e escrevendo números, como na tela.
 export function preencher({ tema, consulta, jeito, s, mult }) {
   const t = TEMAS.find((x) => x.id === tema);
   const h = HIPOTESES[tema];
@@ -45,10 +46,10 @@ export function preencher({ tema, consulta, jeito, s, mult }) {
   const comentarios = [];
   const numeros = {
     'problema.score': n(6 + s.r() * 3), 'problema.tempo': `${1 + Math.floor(s.r() * 9)} anos`, 'paciente.agendaSemana': n(2 + s.r() * 8),
-    'jornada.meses': String(h.meses), 'promessa.prazo': n(h.meses * 4), 'jornada.consultas': n(h.meses + 1), 'calc.insumos': n(s.varia(h.insumos, 0.3)), 'calc.extras': n(s.r() * 200),
+    'jornada.meses': String(h.meses), 'jornada.consultas': n(h.meses + 1), 'calc.extras': n(s.r() * 200),
   };
   // o que o motor precisa para existir plano: o apressado pula detalhes, não isto
-  const essencial = ['paciente.perfil', 'jornada.meses', 'promessa.prazo', 'jornada.consultas', 'calc.insumos'];
+  const essencial = ['paciente.perfil', 'jornada.meses', 'jornada.consultas', 'procs'];
   for (const b of BLOCOS) {
     for (const passo of PASSOS[b.k]) {
       for (const f of passo.f) {
@@ -56,7 +57,8 @@ export function preencher({ tema, consulta, jeito, s, mult }) {
         if (!essencial.includes(f.c) && s.r() < j.pula) continue;
         if (f.tipo === 'nicho') p = troca(p, 'paciente.nicho', [0, 1, 2, 3].map(() => s.r() > j.pula));
         else if (f.tipo === 'pilha') p = troca(p, 'pilha.itens', obstaculosSug(p).slice(0, 2 + Math.floor(s.r() * 3)));
-        else if (f.tipo === 'parceiros') p = troca(p, 'parceiros', parceirosSug(p).map((x) => ({ ...x, valor: n(s.varia(SESSAO[x.quem.toLowerCase()] ?? 180, 0.2)) })));
+        else if (f.tipo === 'parceiros') p = troca(p, 'parceiros', f.nomes ? parceirosSug(p) : p.parceiros.map((x) => (x.quem ? { ...x, valor: n(s.varia(SESSAO[x.quem.toLowerCase()] ?? 180, 0.2)) } : x)));
+        else if (f.tipo === 'procs') { if (!h.insumos) continue; p = troca(p, 'procs', f.nomes ? procsSug(p).slice(0, 1 + Math.floor(s.r() * 2)) : p.procs.map((x, i, l) => ({ ...x, qtd: String(i + 1), valor: n(s.varia(h.insumos, 0.3) / l.length / (i + 1)) }))); }
         else if (f.tipo === 'sel') p = troca(p, f.c, s.r() < 0.5 ? 'dupla' : 'medico');
         else if (f.c in numeros) p = troca(p, f.c, numeros[f.c]);
         else if (f.c === 'paciente.patologias') p = troca(p, f.c, 'Casos que já passaram por outros médicos.');
@@ -87,10 +89,11 @@ export function conferir(p, comentarios = []) {
   if (Math.abs(partes - c.alvo) > 0.01) erros.push('as partes não somam o valor-alvo');
   const textos = [roteiroTexto(p), textoWhatsApp(p), ...explicar(p).map((x) => x.d), ...diagnostico(p).map((x) => x.texto), ...comentarios.map((x) => x[2])];
   for (const t of textos) { const m = t.match(/undefined|NaN|null|\[object|\.\.(?!\.)|,\s*,| {3,}|: \./); if (m) erros.push(`texto estranho "${m[0]}": …${t.slice(Math.max(0, m.index - 40), m.index + 30)}…`); }
-  for (const k of ['promessa.resultado', 'promessa.frase', 'promessa.nome']) if (avisoCFM(pega(p, k)) || (k === 'promessa.nome' && avisoNome(pega(p, k)))) erros.push(`sugestão fora da regra em ${k}`);
-  const l = linhaDoTempo(p);
-  l.fases.forEach((f, i) => { if (f.de > f.ate || (i && f.de <= l.fases[i - 1].ate)) erros.push(`fases sobrepostas: ${f.nome} ${f.de}-${f.ate}`); });
-  if (l.fases.length && l.fases.at(-1).ate !== l.fim) erros.push(`a última fase termina na semana ${l.fases.at(-1).ate}, o plano na ${l.fim}`);
+  for (const k of ['promessa.frase', 'promessa.nome', 'entre.conte', 'entre.intercorrencia']) if (avisoCFM(pega(p, k)) || (k === 'promessa.frase' && avisoTrato(pega(p, k))) || (k === 'promessa.nome' && avisoNome(pega(p, k)))) erros.push(`sugestão fora da regra em ${k}`);
+  // o que o paciente ouve ou lê: um trato, sem semana marcada, sem "de 7 para 3", sem garantia e sem kit
+  const paciente = [roteiroTexto(p), textoWhatsApp(p), ...explicar(p).slice(0, -1).map((x) => x.d), explicacaoTexto(p), ...renovacaoFala(p), ...linhaDoTempo(p).marcos.map((x) => x.d)].join(' ').split(frase(p.paciente.perfil) || '\n').join(''); // o perfil pode dizer “há 6 semanas”
+  const robo = paciente.match(/\bsemanas? \d|\d+ semanas|\b(de|do) \d+ para \d|\bgarantia\b|\bkit\b|\bbônus\b/i);
+  if (robo) erros.push(`fala de robô "${robo[0]}": …${paciente.slice(Math.max(0, robo.index - 40), robo.index + 30)}…`);
   if (/gast(a|o) (hoje|por mês|com o problema)|seguir como está|troca de gasto|custo de não tratar/i.test(textos.join(' '))) erros.push('compara o valor do plano com gasto do paciente');
   for (const e of economias(p).filter((x) => x.aplicar)) {
     const d = calcular(enxugar(p, e).p);
@@ -121,7 +124,7 @@ export function simularModelo(id, N, V, s) {
   const v = (x, pct = V) => String(s.varia(num(x), pct));
   return Array.from({ length: N }, () => {
     const p = structuredClone(base);
-    p.calc.consulta = v(String(cons)); p.calc.hora = p.calc.consulta; p.calc.insumos = v(p.calc.insumos);
+    p.calc.consulta = v(String(cons)); p.calc.hora = p.calc.consulta; p.procs = p.procs.map((x) => ({ ...x, valor: v(x.valor) }));
     p.calc.mult = String(Math.max(1, s.varia(num(p.calc.mult), V))); p.calc.imp = String(6 + s.r() * 6);
     p.parceiros = p.parceiros.map((x) => ({ ...x, sessoes: String(Math.max(1, Math.round(s.varia(num(x.sessoes), V)))), valor: v(x.valor) }));
     return medir(p);

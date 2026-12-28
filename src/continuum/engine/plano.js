@@ -1,15 +1,15 @@
 // Motor do Canvas Continuum: formato do plano, contas e Raio-X.
 // Funções puras, sem navegador e sem banco: o site e o servidor usam exatamente o mesmo código.
 // Regras e fórmulas: especificação do Canvas Continuum, seções 8 a 15.
-import { COMPLEMENTO, EXEMPLO_DADOS, MODELOS } from './modelos.js';
+import { COMPLEMENTO, EXEMPLO_DADOS, MODELOS, PROCS } from './modelos.js';
 import { PERGUNTAS } from './raiox-perguntas.js';
 
 export const BLOCOS = [
-  { k: 'paciente', n: 1, t: 'Paciente', q: 'Quem é o paciente que você trata melhor que os outros, o que ele deseja e quanto já gasta com o problema?' },
-  { k: 'plano', n: 2, t: 'Plano', q: 'Que resultado você promete, em quanto tempo, e com que nome e fases?' },
+  { k: 'paciente', n: 1, t: 'Paciente', q: 'Quem é o paciente que você trata melhor que os outros, o que esse problema tirou da vida dele e o que ele quer de volta?' },
+  { k: 'plano', n: 2, t: 'Plano', q: 'Qual é o trato com o paciente, e como o seu método leva ele até lá?' },
   { k: 'conexao', n: 3, t: 'Conexão', q: 'Como você conecta o paciente ao plano na consulta?' },
   { k: 'receita', n: 4, t: 'Receita', q: 'Qual é a faixa de investimento, o valor-alvo e as condições de pagamento?' },
-  { k: 'entregas', n: 5, t: 'Entregas', q: 'O que você faz durante o plano?' },
+  { k: 'entregas', n: 5, t: 'Entregas', q: 'O que você faz durante o plano, e o que acontece se der uma crise?' },
   { k: 'parceiros', n: 6, t: 'Parceiros', q: 'Quem entrega com você, quanto custa cada sessão e como você paga?' },
   { k: 'custos', n: 7, t: 'Custos', q: 'Quanto custa entregar o plano, com impostos, e qual margem sobra?' },
 ];
@@ -55,20 +55,22 @@ export const tem = (v) => v != null && String(v).trim() !== '';
 export function planoVazio(config = {}, meta = {}) {
   const c = { ...CONFIG_PADRAO, ...config };
   return {
-    rxv: 2,
+    rxv: 3, // versão das perguntas do Raio-X
     modelo: '',
     objetivo: 'construir',
     meta: { medico: meta.medico || '', esp: meta.esp || '' },
     paciente: { perfil: '', patologias: '', desejo: '', objetivo2: '', onde: '', agendaSemana: '', nicho: [false, false, false, false] },
     problema: { queixa: '', score: '', tempo: '', deixou: '', impacto: '', tentou: '', porque: '' },
+    // frase = o trato com o paciente. resultado, prazo, garantia e bonus são de planos antigos: ficam guardados, não aparecem
     promessa: { como: '', causas: '', diferente: '', resultado: '', prazo: '', nome: '', frase: '', secretaria: '' },
     jornada: { meses: '4', consultas: '', intervalo: '', fases: '', micro: '', preop: '' },
     pilha: { itens: [{ obs: '', ent: '' }], garantia: '', bonus: '' },
     conexao: { perguntas: '', ponte: '', expectativa: '', analogias: '', caminhos: '' },
     entregas: { procedimentos: '' },
-    entre: { canal: '', quando: '', quem: '', regra: '' },
+    entre: { canal: '', quando: '', quem: '', regra: '', conte: '', intercorrencia: '' },
     metricas: { scores: '', alertas: '', acao: '' },
     parceiros: [{ quem: '', sessoes: '', valor: '' }],
+    procs: [{ nome: '', qtd: '', valor: '' }], // procedimentos: quantos e quanto custa o insumo de cada um
     parcPag: '',
     invest: { pagamento: '', contrato: '', primeiros: '' },
     ciclo: { fecha: 'dupla', sec: '', quem: '', renovacao: '', indicacao: '' },
@@ -114,6 +116,10 @@ export function normalizar(entrada, config, meta) {
     if (Array.isArray(e.pilha.itens)) p.pilha.itens = e.pilha.itens.slice(0, MAX_LINHAS).filter(ehObjeto).map((x) => ({ obs: texto(x.obs) ?? '', ent: texto(x.ent) ?? '' }));
   }
   if (Array.isArray(e.parceiros)) p.parceiros = e.parceiros.slice(0, MAX_LINHAS).filter(ehObjeto).map((x) => ({ quem: texto(x.quem) ?? '', sessoes: texto(x.sessoes) ?? '', valor: texto(x.valor) ?? '' }));
+  if (Array.isArray(e.procs)) p.procs = e.procs.slice(0, MAX_LINHAS).filter(ehObjeto).map((x) => ({ nome: texto(x.nome) ?? '', qtd: texto(x.qtd) ?? '', valor: texto(x.valor) ?? '' }));
+  // planos antigos tinham um valor só para insumos e procedimentos: vira a primeira linha da lista
+  if (num(p.calc.insumos) > 0 && !p.procs.some((x) => tem(x.nome) || tem(x.valor))) p.procs = [{ nome: 'Insumos e procedimentos', qtd: '1', valor: p.calc.insumos }];
+  p.calc.insumos = '0';
   p.parcPag = texto(e.parcPag) ?? '';
   p.modelo = MODELOS.some((m) => m.id === (e.modelo ?? e.model)) ? (e.modelo ?? e.model) : '';
   p.objetivo = ['construir', 'reestruturar', 'melhorar'].includes(e.objetivo) ? e.objetivo : 'construir';
@@ -136,13 +142,15 @@ export function normalizar(entrada, config, meta) {
   if (BLOCOS.some((b) => b.k === e.atual)) p.atual = e.atual;
 
   // arquivos antigos do protótipo
-  const antigo = !!entrada && e.rxv !== 2;
+  if (e.rxv === 2) for (const i of [6, 7, 17]) delete p.rx[i]; // perguntas trocadas: a resposta antiga não vale
+  const antigo = !!entrada && ![2, 3].includes(e.rxv);
   if (antigo) {
     p.rx = {};
     if (!p.parceiros[0]?.quem && num(e.calc?.parcQtd) > 0) p.parceiros = [{ quem: 'Parceiros', sessoes: texto(e.calc.parcQtd) ?? '', valor: texto(e.calc.parcVal) ?? '' }];
   }
   if (!p.pilha.itens.length) p.pilha.itens = [{ obs: '', ent: '' }];
   if (!p.parceiros.length) p.parceiros = [{ quem: '', sessoes: '', valor: '' }];
+  if (!p.procs.length) p.procs = [{ nome: '', qtd: '', valor: '' }];
   if (!ehObjeto(e.done)) {
     for (const b of BLOCOS) { if (!blocoComecou(p, b.k)) break; p.done[b.k] = true; }
   }
@@ -162,12 +170,14 @@ export function planoDeModelo(id, config, meta) {
   if (s.parceiros) p.parceiros = structuredClone(s.parceiros);
   if (s.parcPag) p.parcPag = s.parcPag;
   // Do modelo só vêm os custos do caso. Consulta, hora, imposto e taxa são os da própria pessoa.
-  for (const f of ['insumos', 'extras', 'mult', 'alvoPct']) if (s.calc?.[f] != null) p.calc[f] = s.calc[f];
+  if (PROCS[id]) p.procs = structuredClone(PROCS[id]);
+  for (const f of ['extras', 'mult', 'alvoPct']) if (s.calc?.[f] != null) p.calc[f] = s.calc[f];
   if (!m.set) p.ciclo.sec = ''; // nome de exemplo: não pode ir parar no roteiro de ninguém
   p.parceiros = p.parceiros.map((x) => ({ ...x, quem: x.quem.replace(/\s*\([^)]*\)$/, '') }));
   p.modelo = id;
   p.confirmar = CAMPOS_TEXTO.filter((c) => tem(pega(p, c)) && pega(p, c) !== pega(planoVazio(config, meta), c));
   if (p.parceiros.some((x) => tem(x.quem))) p.confirmar.push('parceiros');
+  if (p.procs.some((x) => tem(x.nome))) p.confirmar.push('procs');
   if (p.pilha.itens.some((x) => tem(x.ent))) p.confirmar.push('pilha.itens');
   return p;
 }
@@ -176,23 +186,23 @@ function completar(p, id) {
   for (const [c, v] of Object.entries(COMPLEMENTO[id] ?? {})) { const [a, b] = c.split('.'); p[a][b] = v; }
   return p;
 }
-export const planoExemplo = () => completar(normalizar({ ...structuredClone(EXEMPLO_DADOS), rxv: 2, modelo: 'coluna' }), 'coluna');
+export const planoExemplo = () => completar(normalizar({ ...structuredClone(EXEMPLO_DADOS), procs: PROCS.coluna, rxv: 3, modelo: 'coluna' }), 'coluna');
 
 export const CAMPOS_TEXTO = [
   'paciente.perfil', 'paciente.patologias', 'paciente.desejo', 'paciente.objetivo2', 'paciente.onde', 'paciente.agendaSemana',
   'problema.queixa', 'problema.score', 'problema.tempo', 'problema.deixou', 'problema.impacto', 'problema.tentou', 'problema.porque',
-  'promessa.como', 'promessa.causas', 'promessa.diferente', 'promessa.resultado', 'promessa.prazo', 'promessa.nome', 'promessa.frase', 'promessa.secretaria',
-  'jornada.meses', 'jornada.consultas', 'jornada.intervalo', 'jornada.fases', 'jornada.micro', 'jornada.preop',
-  'pilha.garantia', 'pilha.bonus', 'conexao.perguntas', 'conexao.ponte', 'conexao.expectativa', 'conexao.analogias', 'conexao.caminhos', 'entregas.procedimentos',
-  'entre.canal', 'entre.quando', 'entre.quem', 'entre.regra', 'metricas.scores', 'metricas.alertas', 'metricas.acao', 'parcPag',
+  'promessa.como', 'promessa.causas', 'promessa.diferente', 'promessa.nome', 'promessa.frase', 'promessa.secretaria',
+  'jornada.meses', 'jornada.consultas', 'jornada.fases', 'jornada.micro', 'jornada.preop',
+  'conexao.perguntas', 'conexao.ponte', 'conexao.expectativa', 'conexao.analogias', 'conexao.caminhos', 'entregas.procedimentos',
+  'entre.canal', 'entre.quando', 'entre.quem', 'entre.regra', 'entre.conte', 'entre.intercorrencia', 'metricas.scores', 'metricas.alertas', 'metricas.acao', 'parcPag',
   'invest.pagamento', 'invest.contrato', 'invest.primeiros', 'ciclo.sec', 'ciclo.quem', 'ciclo.renovacao', 'ciclo.indicacao',
-  'calc.insumos', 'calc.extras',
+  'calc.extras',
 ];
 
 export function blocoComecou(p, k) {
   const v = {
-    paciente: p.paciente.perfil, plano: p.promessa.resultado || p.promessa.nome, conexao: p.conexao.caminhos || p.ciclo.quem,
-    receita: p.invest.pagamento, entregas: p.entregas.procedimentos || p.entre.canal, parceiros: p.parceiros[0]?.quem,
+    paciente: p.paciente.perfil, plano: p.promessa.frase || p.promessa.nome || p.promessa.resultado, conexao: p.conexao.caminhos || p.ciclo.quem,
+    receita: p.invest.pagamento, entregas: p.procs[0]?.nome || p.entregas.procedimentos || p.entre.canal, parceiros: p.parceiros[0]?.quem,
     custos: num(p.calc.consulta) && p.jornada.consultas ? 'ok' : '',
   }[k];
   return tem(v);
@@ -208,7 +218,8 @@ export function calcular(p) {
   const vConsultas = cons * num(c.consulta);
   const vCheckins = ((semanas * num(c.minCheck)) / 60) * num(c.hora);
   const vParceiros = (p.parceiros || []).reduce((s, x) => s + num(x.sessoes) * num(x.valor), 0);
-  const vInsumos = num(c.insumos) + num(c.extras);
+  const vProcs = (p.procs || []).reduce((s, x) => s + num(x.qtd) * num(x.valor), 0);
+  const vInsumos = vProcs + num(c.insumos) + num(c.extras);
   const terceiros = vParceiros + vInsumos;
   const tempo = vConsultas + vCheckins;
   const piso = terceiros + tempo;
@@ -233,7 +244,7 @@ export function calcular(p) {
   const conv = num(c.conv) / 100;
   const ofertasMes = conv > 0 ? Math.ceil(novosMes / conv) : 0;
   return {
-    meses, cons, semanas, vConsultas, vCheckins, vParceiros, vInsumos, terceiros, tempo, piso, X, X2, alvo, impostos, sobra, margem,
+    meses, cons, semanas, vConsultas, vCheckins, vParceiros, vProcs, vInsumos, terceiros, tempo, piso, X, X2, alvo, impostos, sobra, margem,
     n, parcTotal, parcela, aVista, mensal, ativos, novosMes, ofertasMes,
     eqConsultas: num(c.consulta) > 0 ? alvo / num(c.consulta) : 0,
   };
@@ -299,12 +310,14 @@ export const RETENCAO = [
 
 // ---------- regras de promessa (Resolução CFM 2.336/2023, seções 8.2 e 19) ----------
 const semAcento = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-// `processo`: no campo de garantia de processo a palavra "garantia" é esperada; "garantia de cura" não.
-export function avisoCFM(txt, { processo = false } = {}) {
-  let s = semAcento(txt);
-  if (processo) s = s.replace(/\bgarantia\b(?! (de|do|da|dos) (cura|resultado|melhora))/g, '');
-  const m = s.match(/\b(cura|curas|curar|curad[oa]s?|garant\w*|definitiv\w*)\b|\b100 ?%/);
-  return m ? { palavra: m[0], texto: 'Pela Resolução CFM 2.336/2023, prefira "meta" ou "objetivo" e não prometa cura nem resultado garantido.' } : null;
+export function avisoCFM(txt) {
+  const m = semAcento(txt).match(/\b(cura|curas|curar|curad[oa]s?|garant\w*|definitiv\w*)\b|\b100 ?%/);
+  return m ? { palavra: m[0], texto: 'Pela Resolução CFM 2.336/2023, não prometa cura nem dê garantia. Fale do que vocês vão buscar juntos.' } : null;
+}
+// O trato é sobre a vida do paciente. Número e semana soam como planilha, e soam como promessa de resultado.
+export function avisoTrato(txt) {
+  const m = String(txt ?? '').match(/\b\d+\s*(semanas?|dias|meses)\b|\b(de|do) \d+ (para|pra|a) \d+|\bnota\b|\d+ ?(%|kg|quilos)/i);
+  return m ? { palavra: m[0], texto: `“${m[0]}” é número. O trato é sobre o que ele vai voltar a viver: “quando você pegar o seu neto no colo, sem dor, me manda uma foto”.` } : null;
 }
 // O erro mais comum na explicação: falar difícil. Aponta o termo para o médico trocar por palavra de casa.
 const TECNICO = /\b(nocicep\w*|sensibilizacao central|neuromodula\w*|radiofrequencia|analgesia|etiolog\w*|fisiopatolog\w*|biomecanic\w*|degenerativ\w*|sinovial|citocina\w*|foramin\w*|discopatia|cervicalgia|lombalgia|artropatia|tendinopatia|patolog\w*|miofascial|multimodal|multidisciplinar|terapeutic\w*|farmacolog\w*|adjuvante\w*|homeostas\w*|insulinic\w*|vasomotor\w*|profilax\w*|refratari\w*|comorbidade\w*|prognostico|viscossuplement\w*|hiperalges\w*)\b/;

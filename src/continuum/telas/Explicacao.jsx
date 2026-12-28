@@ -5,7 +5,7 @@ import { analogiasDo, CHECKLIST, explicacaoFalada, explicacaoTexto, metodologia,
 import { bloco, tem } from '../engine/plano';
 import { copiar, avisar } from '../partes/base';
 
-const comMundo = CHECKLIST.filter(([k]) => !['destino', 'sentido', 'simples', 'diferente'].includes(k));
+const comMundo = CHECKLIST.filter(([k]) => !['destino', 'sentido', 'simples', 'diferente', 'conte'].includes(k));
 
 export default function Explicacao({ p, mudar, irAo, exemplo }) {
   const mundo = p.mundo || mundoSugerido(p);
@@ -41,7 +41,7 @@ export default function Explicacao({ p, mudar, irAo, exemplo }) {
             {(todas === k ? analogiasDo(null, k) : [m[k]]).map((a) => <div key={a} className="analogia"><p>{a}</p>{p.conexao.analogias.includes(a) ? <span className="guardada"><Check size={14} />No plano</span> : <button type="button" className="bt mini" onClick={() => usar(a)}>Usar no plano</button>}</div>)}
             <button type="button" className="lk" onClick={() => setTodas(todas === k ? null : k)}>{todas === k ? 'Ver só as deste mundo' : 'Ver em outros mundos'}</button>
           </li>))}</ul>
-        <p className="fraco pequeno">As analogias falam de caminho e de meta, nunca de garantia de chegada.</p>
+        <p className="fraco pequeno">As analogias falam do caminho, sem prometer a chegada.</p>
       </section>
 
       <section><h2>4. De plano para metodologia</h2>

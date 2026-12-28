@@ -1,12 +1,12 @@
 // Campos da conversa: texto com sugestões do motor, números com unidade, controles e listas.
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Check, Plus, Sparkles, X } from 'lucide-react';
-import { avisoCFM, avisoNome, avisoTecnico, brl, brl2, calcular, dec1, NICHO, num, pega, tem } from '../engine/plano';
+import { avisoCFM, avisoNome, avisoTecnico, avisoTrato, brl, brl2, calcular, dec1, NICHO, num, pega, tem } from '../engine/plano';
 import { economias, enxugar, valorPercebido } from '../engine/balanca';
 import { avisar } from './base';
-import { ANALOGIAS, frase, obstaculosSug, parceirosSug, sugerir } from '../engine/motor';
+import { ANALOGIAS, frase, obstaculosSug, parceirosSug, procsSug, sugerir } from '../engine/motor';
 
-const CFM = { 'promessa.resultado': {}, 'promessa.frase': {}, 'promessa.nome': {}, 'promessa.secretaria': {}, 'pilha.garantia': { processo: true } };
+const CFM = ['promessa.frase', 'promessa.nome', 'promessa.secretaria', 'entre.conte', 'entre.intercorrencia'];
 
 export function AreaTexto({ value, onChange, min = 2, ...x }) {
   const ref = useRef(null);
@@ -61,12 +61,12 @@ function Sugestoes({ p, f, valor, usar }) {
 export function Campo({ p, f, mudar, definir }) {
   const id = useId();
   if (f.se && !f.se(p)) return null;
-  const esp = { nicho: Nicho, pilha: Pilha, parceiros: Parceiros, dinheiro: Dinheiro, economia: Economia, custos: Custos }[f.tipo];
-  if (esp) { const E = esp; return <E p={p} mudar={mudar} definir={definir} />; }
+  const esp = { nicho: Nicho, pilha: Pilha, parceiros: ListaValores, procs: ListaValores, dinheiro: Dinheiro, economia: Economia, custos: Custos }[f.tipo];
+  if (esp) { const E = esp; return <E p={p} mudar={mudar} definir={definir} c={f.c} nomes={f.nomes} r={f.r} />; }
   const v = pega(p, f.c) ?? '';
   const m = (x) => mudar(f.c, x);
   const aConfirmar = p.confirmar.includes(f.c);
-  const aviso = (f.c in CFM ? avisoCFM(v, CFM[f.c]) : null) ?? (f.c === 'promessa.nome' ? avisoNome(v) : null) ?? (f.simples ? avisoTecnico(v) : null);
+  const aviso = (CFM.includes(f.c) ? avisoCFM(v) : null) ?? (f.c === 'promessa.frase' ? avisoTrato(v) : null) ?? (f.c === 'promessa.nome' ? avisoNome(v) : null) ?? (f.simples ? avisoTecnico(v) : null);
   const desc = aviso ? `${id}-a` : f.ajuda ? `${id}-j` : undefined;
   if (f.tipo === 'range') {
     const n = num(v);
@@ -126,26 +126,39 @@ function Pilha({ p, mudar }) {
   );
 }
 
-function Parceiros({ p, mudar }) {
-  const l = p.parceiros;
-  const m = (x) => mudar('parceiros', x.length ? x : [{ quem: '', sessoes: '', valor: '' }]);
+// Profissionais e procedimentos: a mesma lista. Na conversa entram só os nomes (`nomes`); nos custos,
+// a quantidade e o valor de cada um, com o total da linha.
+const LISTAS = {
+  parceiros: { quem: 'quem', qtd: 'sessoes', um: 'Profissional', nome: 'Profissional', rQtd: 'Sessões', rVal: 'Por sessão', ph: 'Fisioterapeuta, nutricionista', total: 'Equipe, por paciente', soma: 'vParceiros', sug: parceirosSug },
+  procs: { quem: 'nome', qtd: 'qtd', um: 'Procedimento', nome: 'Procedimento', rQtd: 'Quantos', rVal: 'Insumo de cada um', ph: 'Infiltração, bloqueio', total: 'Procedimentos, por paciente', soma: 'vProcs', sug: procsSug },
+};
+export function ListaValores({ p, mudar, c, nomes = false, r }) {
+  const d = LISTAS[c];
+  const l = p[c];
+  const nova = { [d.quem]: '', [d.qtd]: '', valor: '' };
+  const m = (x) => mudar(c, x.length ? x : [nova]);
   const ref = useFocoNovo(l.length);
   const ed = (i, k) => (v) => m(l.map((x, j) => (j === i ? { ...x, [k]: v } : x)));
-  const c = calcular(p);
+  const total = calcular(p)[d.soma];
+  const sug = d.sug(p);
   return (
     <div className="lista-ed">
-      <SeloLista p={p} c="parceiros" mudar={mudar} />
+      {r && <p className="rotulo">{r}</p>}
+      <SeloLista p={p} c={c} mudar={mudar} />
       <ol ref={ref}>{l.map((x, i) => (
-        <li key={i} className="trio">
-          <label>Parceiro<input value={x.quem} maxLength={120} placeholder="Fisio, nutri, psicólogo" onChange={(e) => ed(i, 'quem')(e.target.value)} /></label>
-          <label>Sessões<Numero value={x.sessoes} onChange={ed(i, 'sessoes')} ph="8" /></label>
-          <label>Por sessão<Numero value={x.valor} onChange={ed(i, 'valor')} un="R$" ph="150" /></label>
-          <button type="button" className="tira" aria-label={`Remover o parceiro ${i + 1}`} onClick={() => m(l.filter((_, j) => j !== i))}><X size={16} /></button>
+        <li key={i} className={nomes ? 'solo' : 'trio'}>
+          <label><span className={nomes ? 'so-leitor' : ''}>{d.nome}{nomes ? ` ${i + 1}` : ''}</span><input value={x[d.quem]} maxLength={120} placeholder={d.ph} onChange={(e) => ed(i, d.quem)(e.target.value)} /></label>
+          {!nomes && <>
+            <label>{d.rQtd}<Numero value={x[d.qtd]} onChange={ed(i, d.qtd)} ph="1" /></label>
+            <label>{d.rVal}<Numero value={x.valor} onChange={ed(i, 'valor')} un="R$" ph="150" /></label>
+            <output className="linha-total">{num(x[d.qtd]) * num(x.valor) ? brl(num(x[d.qtd]) * num(x.valor)) : '—'}</output>
+          </>}
+          <button type="button" className="tira" aria-label={`Remover ${x[d.quem].trim() || `${d.um.toLowerCase()} ${i + 1}`}`} onClick={() => m(l.filter((_, j) => j !== i))}><X size={16} /></button>
         </li>))}
       </ol>
-      {c.vParceiros > 0 && <p className="subtotal">Parceiros por paciente <b>{brl(c.vParceiros)}</b></p>}
-      <button type="button" className="bt" disabled={l.length >= 30} onClick={() => m([...l, { quem: '', sessoes: '', valor: '' }])}><Plus size={16} />Parceiro</button>
-      {parceirosSug(p).length > 0 && <div className="partes">{parceirosSug(p).map((s) => <button key={s.quem} type="button" className="parte" onClick={() => m([...l.filter((x) => tem(x.quem)), s])}><Plus size={14} />{s.quem}, {s.sessoes} {s.sessoes === '1' ? 'sessão' : 'sessões'}</button>)}</div>}
+      {!nomes && total > 0 && <p className="subtotal">{d.total} <b>{brl(total)}</b></p>}
+      <button type="button" className="bt" disabled={l.length >= 30} onClick={() => m([...l, nova])}><Plus size={16} />{d.um}</button>
+      {sug.length > 0 && <div className="partes">{sug.map((s) => <button key={s[d.quem]} type="button" className="parte" onClick={() => m([...l.filter((x) => tem(x[d.quem]) || tem(x.valor)), s])}><Plus size={14} />{s[d.quem]}</button>)}</div>}
     </div>
   );
 }
@@ -172,7 +185,7 @@ export function Economia({ p, definir, irAo }) {
     <div className="economia">
       <p className="subtotal">Custo de entregar, por paciente <b>{brl(c.piso)}</b></p>
       {l.length ? <ul>{l.map((e) => <li key={e.id}><p>{e.texto}</p><b>até {brl(e.economia)}</b>{e.aplicar && definir ? <button type="button" className="bt mini" onClick={() => aplica(e)}>Aplicar</button> : irAo && <button type="button" className="lk" onClick={() => irAo(e.bloco, e.passo)}>Rever</button>}</li>)}</ul>
-        : <p>Não achei mais nada para cortar. O que ficou é o que leva o paciente à meta.</p>}
+        : <p>Não achei mais nada para cortar. O que ficou é o que ajuda o paciente a ficar bem.</p>}
     </div>
   );
 }
@@ -194,7 +207,7 @@ export function Balanca({ p }) {
 export function Custos({ p }) {
   const c = calcular(p);
   if (!c.cons || !c.alvo) return <Dinheiro p={p} />;
-  const partes = [['Seu tempo', c.tempo, 'a'], ['Parceiros e insumos', c.terceiros, 'b'], ['Impostos', c.impostos, 'c'], ['Lucro do plano', Math.max(0, c.margem), 'd']];
+  const partes = [['Seu tempo', c.tempo, 'a'], ['Equipe', c.vParceiros, 'b'], ['Procedimentos e materiais', c.vInsumos, 'e'], ['Impostos', c.impostos, 'c'], ['Lucro do plano', Math.max(0, c.margem), 'd']];
   return (
     <div className="rateio">
       <div className="barra" aria-hidden="true">{partes.map(([t, v, k]) => <i key={t} className={k} style={{ flexGrow: v }} />)}</div>

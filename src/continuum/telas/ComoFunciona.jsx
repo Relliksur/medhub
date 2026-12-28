@@ -8,7 +8,7 @@ export default function ComoFunciona() {
       <Topo><MenuGeral atual="como-funciona" /></Topo>
       <main className="pagina estreita texto">
         <h1>Um plano é um tratamento, não um pacote</h1>
-        <p>Plano de acompanhamento é um resultado medido, com prazo, entregue por uma jornada simples, a um preço que o paciente daquele médico consegue pagar. O paciente ganha cuidado de verdade. Você ganha previsibilidade e tempo.</p>
+        <p>O paciente não compra consultas. Ele compra saber que pode contar com você até ficar bem. Quantas consultas? Quantas ele precisar. Se der uma crise, ele sabe o que fazer. E vocês fecham um trato sobre o que ele quer voltar a viver: quando pegar o neto no colo, sem dor, ele te manda uma foto.</p>
         <h2>São 7 blocos</h2>
         <p>Você responde a uma pergunta por vez, do paciente até os custos. Pode pular, voltar e parar quando quiser: tudo fica salvo.</p>
         <ol className="blocos">{BLOCOS.map((b) => <li key={b.k}><b>{b.t}</b><span>{b.q}</span></li>)}</ol>
@@ -18,9 +18,9 @@ export default function ComoFunciona() {
         <h2>O preço tem como base uma conta</h2>
         <p>Somamos o seu tempo, os parceiros, os insumos e os impostos. O plano ganha uma faixa: o valor do caso simples e o do caso complexo. Na consulta você fala primeiro o valor-alvo. Nunca dê desconto no plano.</p>
         <h2>De onde vêm as sugestões</h2>
-        <p>O Continuum lê o que você já respondeu e propõe o próximo texto, com base no método e num repertório por especialidade. São pontos de partida: a decisão clínica é sempre sua. Ele também avisa quando uma frase promete cura ou resultado garantido, o que a Resolução CFM 2.336/2023 não permite.</p>
+        <p>O Continuum lê o que você já respondeu e propõe o próximo texto, com base no método e num repertório por especialidade. São pontos de partida: a decisão clínica é sempre sua. Ele também avisa quando uma frase promete cura ou dá garantia, o que a Resolução CFM 2.336/2023 não permite.</p>
         <h2>O que você leva no fim</h2>
-        <p>O desenho do plano, a jornada semana a semana, uma folha para entregar ao paciente, os números, um Raio-X com nota, o roteiro da consulta e um painel para acompanhar toda semana.</p>
+        <p>O desenho do plano, o caminho do paciente, uma folha para entregar ao paciente, os números, um Raio-X com nota, o roteiro da consulta e um painel para acompanhar toda semana.</p>
         <Arcos />
         <div className="acoes"><a className="bt cheio" href="#/novo">Criar um plano</a><a className="bt" href="#/exemplo">Ver um plano pronto</a></div>
       </main>

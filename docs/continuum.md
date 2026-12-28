@@ -30,3 +30,13 @@ Onboarding (facilitador):
 - O papel `facilitador` só é dado no banco (`continuum_user.role`). Só ele envia convites.
 - Convite: link de uso único, 14 dias, preso ao e-mail. Ao aceitar, o plano passa para o médico (`user_id`) e o facilitador fica como `mentor_id`, com acesso para ver e editar. O médico é avisado disso.
 - O roteiro segue os 12 passos do Framework de Vendas. O plano e a metodologia são o passo 9; a explicação e as analogias ficam em `engine/explicacao.js`.
+
+Regras do método (decisões do dono, valem mais que a especificação original):
+- A promessa é o trato: o que o paciente vai voltar a viver (`promessa.frase`). Sem nota, sem semanas, sem garantia e sem kit de boas-vindas. `avisoTrato` acusa número no trato.
+- O paciente pode contar com o médico o plano inteiro (`entre.conte`). Consultas: quantas precisar. O número de consultas existe só para o custo e nunca aparece para o paciente.
+- Existe um combinado para crise fora do horário (`entre.intercorrencia`), e o check-in semanal é da secretária.
+- Paciente que vai exigir muito é caso complexo: a faixa começa mais alto.
+- Nunca comparar o preço do plano com o gasto do paciente.
+- Campos antigos (`promessa.resultado`, `promessa.prazo`, `jornada.intervalo`, `pilha.garantia`, `pilha.bonus`) continuam guardados, mas não aparecem.
+
+Custos: a equipe (`parceiros`: quem, sessões, valor) e os procedimentos (`procs`: nome, quantidade, insumo) entram pelo nome nos blocos Parceiros e Entregas, e ganham quantidade e valor no bloco Custos ou na tela Números. O antigo `calc.insumos` vira a primeira linha de `procs` ao abrir o plano.
