@@ -10,7 +10,7 @@ import { DatabaseSync } from "node:sqlite";
 const file = path.join(os.tmpdir(), `medhub-sql-audit-${Date.now()}.jsonl`);
 const env = { ...process.env, SQL_AUDIT_FILE: file };
 const suites = [
-  ["test/data.test.ts", "test/auth.test.ts", "test/auth-http.test.ts", "test/functions-http.test.ts", "test/scheduled.test.ts"],
+  ["test/data.test.ts", "test/auth.test.ts", "test/auth-http.test.ts", "test/functions-http.test.ts", "test/scheduled.test.ts", "test/continuum.test.ts"],
   ["test/meta/meta.test.ts", "test/meta/automation.test.ts"],
 ];
 for (const s of suites) {

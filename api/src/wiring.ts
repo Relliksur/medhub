@@ -1,7 +1,8 @@
 import type { Db } from "./db.ts";
 import { AuthService, type AuthConfig } from "./auth.ts";
-import { CloudflareEmailMailer, ResendMailer, UnconfiguredMailer, type CloudflareEmailBinding } from "./mailer.ts";
+import { CloudflareEmailMailer, ResendMailer, UnconfiguredMailer, type CloudflareEmailBinding, type Mailer } from "./mailer.ts";
 import { R2MediaStore, type MediaStore } from "./meta/media.ts";
+import { ContinuumService } from "./continuum/service.ts";
 import { serviceClient } from "./meta/service-client.ts";
 
 export type Env = {
@@ -15,6 +16,7 @@ export type Env = {
   APP_URL?: string; // endereço público do app, ex.: https://app.exemplo.com.br
   MFA_POLICY?: string; // "required" liga o 2º fator por e-mail
   ALLOW_SIGNUP?: string; // "false" fecha o cadastro por conta própria
+  CONTINUUM_SIGNUP?: string; // "false" fecha o cadastro do Canvas Continuum
   MAIL_FROM?: string; // ex.: "RubroCRM <nao-responda@exemplo.com.br>"
   // segredos (wrangler secret put ...)
   AUTH_PEPPER?: string;
@@ -37,14 +39,27 @@ export function configFor(env: Env): AuthConfig {
   };
 }
 
+// `name` troca só o nome que aparece como remetente; o endereço é sempre o de MAIL_FROM.
+function mailerFor(env: Env, name?: string): Mailer {
+  if (!env.MAIL_FROM) return new UnconfiguredMailer();
+  const from = name ? `${name} <${/<([^>]+)>/.exec(env.MAIL_FROM)?.[1] ?? env.MAIL_FROM}>` : env.MAIL_FROM;
+  if (env.EMAIL) return new CloudflareEmailMailer(env.EMAIL, from);
+  return env.RESEND_API_KEY ? new ResendMailer(env.RESEND_API_KEY, from) : new UnconfiguredMailer();
+}
+
 export function authFor(env: Env): AuthService {
-  const mailer =
-    env.EMAIL && env.MAIL_FROM
-      ? new CloudflareEmailMailer(env.EMAIL, env.MAIL_FROM)
-      : env.RESEND_API_KEY && env.MAIL_FROM
-        ? new ResendMailer(env.RESEND_API_KEY, env.MAIL_FROM)
-        : new UnconfiguredMailer();
-  return new AuthService(env.DB as unknown as Db, mailer, configFor(env));
+  return new AuthService(env.DB as unknown as Db, mailerFor(env), configFor(env));
+}
+
+// Canvas Continuum: mesma infraestrutura, contas separadas. O pepper é derivado para que uma
+// senha do Continuum nunca sirva como senha do CRM (nem o contrário).
+export function continuumFor(env: Env): ContinuumService {
+  const cfg = configFor(env);
+  return new ContinuumService(env.DB as unknown as Db, mailerFor(env, "Continuum"), {
+    pepper: `continuum|${cfg.pepper}`,
+    url: `${cfg.appUrl}/continuum/`,
+    allowSignup: env.CONTINUUM_SIGNUP !== "false",
+  });
 }
 
 export const mediaStore = (env: Env): MediaStore | null => (env.MEDIA ? new R2MediaStore(env.MEDIA) : null);

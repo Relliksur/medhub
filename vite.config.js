@@ -8,6 +8,15 @@ export default defineConfig({
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
+  // Duas páginas: o CRM (/) e o Canvas Continuum (/continuum/), cada uma com o seu código e o seu CSS.
+  build: {
+    rollupOptions: {
+      input: {
+        main: fileURLToPath(new URL('./index.html', import.meta.url)),
+        continuum: fileURLToPath(new URL('./continuum/index.html', import.meta.url)),
+      },
+    },
+  },
   // Desenvolvimento: `npm run dev` (porta do Vite) repassa a API para o Worker local
   // (`cd api && npm run dev`, porta 8787). Em produção o próprio Worker serve o site e a API.
   server: {

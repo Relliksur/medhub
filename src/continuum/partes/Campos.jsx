@@ -1,0 +1,176 @@
+// Campos da conversa: texto com sugestões do motor, números com unidade, controles e listas.
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { Check, Plus, Sparkles, X } from 'lucide-react';
+import { avisoCFM, avisoNome, brl, brl2, calcular, dec1, NICHO, num, pega, tem } from '../engine/plano';
+import { ANALOGIAS, frase, obstaculosSug, parceirosSug, sugerir } from '../engine/motor';
+
+const CFM = { 'promessa.resultado': {}, 'promessa.frase': {}, 'promessa.nome': {}, 'promessa.secretaria': {}, 'pilha.garantia': { processo: true } };
+
+export function AreaTexto({ value, onChange, min = 2, ...x }) {
+  const ref = useRef(null);
+  useLayoutEffect(() => { const e = ref.current; e.style.height = 'auto'; e.style.height = `${e.scrollHeight + 2}px`; }, [value]);
+  return <textarea ref={ref} rows={min} maxLength={4000} value={value} onChange={(e) => onChange(e.target.value)} {...x} />;
+}
+
+export function Numero({ value, onChange, un, id, ph, ...x }) {
+  const formata = () => { if (un === 'R$' && tem(value)) { const v = num(value).toLocaleString('pt-BR', { maximumFractionDigits: 2 }); if (v !== value) onChange(v); } };
+  return (
+    <span className={`numero ${un === 'R$' ? 'antes' : ''}`}>
+      <input id={id} inputMode="decimal" autoComplete="off" value={value} placeholder={ph} maxLength={14} onChange={(e) => onChange(e.target.value.replace(/[^\d.,]/g, ''))} onBlur={formata} {...x} />
+      {un && <span className="un">{un}</span>}
+    </span>
+  );
+}
+
+// Junta ou tira um pedaço da lista separada por vírgulas ("Dorme mal, falta ao trabalho").
+const pedacos = (v) => v.split(',').map((s) => frase(s)).filter(Boolean);
+const iguais = (a, b) => a.toLowerCase() === b.toLowerCase();
+function alterna(v, parte) {
+  const l = pedacos(v);
+  const n = l.some((x) => iguais(x, parte)) ? l.filter((x) => !iguais(x, parte)) : [...l, parte];
+  return n.map((s, i) => (i ? s[0].toLowerCase() + s.slice(1) : s[0].toUpperCase() + s.slice(1))).join(', ');
+}
+
+function Sugestoes({ p, f, valor, usar }) {
+  const { textos, partes } = sugerir(p, f.c);
+  const [aberto, setAberto] = useState(false);
+  const opcoes = textos.filter((t) => frase(t) !== frase(valor));
+  if (partes.length) {
+    const tem_ = pedacos(valor);
+    return <div className="partes" role="group" aria-label="Toque para somar">{partes.map((x) => { const on = tem_.some((y) => iguais(y, x)); return <button key={x} type="button" className={`parte ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => usar(alterna(valor, x))}>{on ? <Check size={14} /> : <Plus size={14} />}{x}</button>; })}</div>;
+  }
+  if (f.banco) {
+    return (
+      <details className="banco"><summary>Ver {ANALOGIAS.length} analogias prontas</summary>
+        <ul>{ANALOGIAS.map(([q, a]) => <li key={q}><button type="button" onClick={() => usar(tem(valor) && !valor.includes(a) ? `${valor.trim()}\n${a}` : a)}><small>{q}</small>{a}</button></li>)}</ul>
+      </details>
+    );
+  }
+  if (!opcoes.length) return null;
+  if (tem(valor) && !aberto) return <button type="button" className="mais-sug" onClick={() => setAberto(true)}><Sparkles size={14} />Ver outra sugestão</button>;
+  return (
+    <div className="sugs">
+      <p><Sparkles size={14} />{opcoes.length > 1 ? 'Escolha uma e ajuste do seu jeito' : 'Escrevi com base no que você já contou'}</p>
+      {opcoes.slice(0, 3).map((t) => <button key={t} type="button" className="sug" onClick={() => { usar(t); setAberto(false); }}><span>{t}</span><b>Usar</b></button>)}
+    </div>
+  );
+}
+
+export function Campo({ p, f, mudar, definir }) {
+  const id = useId();
+  if (f.se && !f.se(p)) return null;
+  const esp = { nicho: Nicho, pilha: Pilha, parceiros: Parceiros, dinheiro: Dinheiro, custos: Custos }[f.tipo];
+  if (esp) { const E = esp; return <E p={p} mudar={mudar} definir={definir} />; }
+  const v = pega(p, f.c) ?? '';
+  const m = (x) => mudar(f.c, x);
+  const aConfirmar = p.confirmar.includes(f.c);
+  const aviso = (f.c in CFM ? avisoCFM(v, CFM[f.c]) : null) ?? (f.c === 'promessa.nome' ? avisoNome(v) : null);
+  const desc = aviso ? `${id}-a` : f.ajuda ? `${id}-j` : undefined;
+  if (f.tipo === 'range') {
+    const n = num(v);
+    return <div className="campo"><label htmlFor={id}>{f.r}<output>{f.fmt === 'x' ? `${dec1(n)}x` : `${n}%`}</output></label><input id={id} type="range" min={f.min} max={f.max} step={f.passo} value={n} onChange={(e) => m(e.target.value)} aria-valuetext={f.fmt === 'x' ? `${dec1(n)} vezes` : `${n} por cento`} /></div>;
+  }
+  if (f.tipo === 'sel') {
+    return <fieldset className="campo escolha"><legend>{f.r}</legend>{f.op.map(([k, t]) => <label key={k} className={v === k ? 'on' : ''}><input type="radio" name={id} checked={v === k} onChange={() => m(k)} />{t}</label>)}</fieldset>;
+  }
+  return (
+    <div className={`campo ${f.tipo === 'n' ? 'curto' : ''}`}>
+      <label htmlFor={id}>{f.r}{f.opc && <small>opcional</small>}
+        {aConfirmar && <span className="selo">Confirmar</span>}
+      </label>
+      {f.tipo === 'n' ? <Numero id={id} value={v} onChange={m} un={f.un} ph={f.ph} aria-describedby={desc} />
+        : f.tipo === 't' ? <input id={id} value={v} maxLength={300} placeholder={f.ph} onChange={(e) => m(e.target.value)} aria-describedby={desc} autoComplete="off" />
+          : <AreaTexto id={id} value={v} onChange={m} placeholder={f.ph} aria-describedby={desc} />}
+      {aConfirmar && <button type="button" className="confirma" onClick={() => m(v)}><Check size={14} />Está certo assim</button>}
+      {f.ajuda && <p id={`${id}-j`} className="ajuda">{f.ajuda}</p>}
+      {aviso && <p id={`${id}-a`} className="alerta" role="status">{aviso.texto}</p>}
+      <Sugestoes p={p} f={f} valor={v} usar={m} />
+    </div>
+  );
+}
+
+function Nicho({ p, mudar }) {
+  const n = p.paciente.nicho;
+  return <div className="caixas">{NICHO.map((t, i) => <label key={i} className={n[i] ? 'on' : ''}><input type="checkbox" checked={n[i]} onChange={(e) => mudar('paciente.nicho', n.map((x, j) => (j === i ? e.target.checked : x)))} />{t}</label>)}</div>;
+}
+
+// Listas: mexer em qualquer linha confirma a lista inteira.
+function useFocoNovo(n) {
+  const ref = useRef(null); const antes = useRef(n);
+  useEffect(() => { if (n > antes.current) ref.current?.querySelector('li:last-child textarea, li:last-child input')?.focus(); antes.current = n; }, [n]);
+  return ref;
+}
+const SeloLista = ({ p, c, mudar }) => (p.confirmar.includes(c) ? <p className="confirma-lista"><span className="selo">Confirmar</span><button type="button" className="confirma" onClick={() => mudar(c, pega(p, c))}><Check size={14} />Está certo assim</button></p> : null);
+
+function Pilha({ p, mudar }) {
+  const itens = p.pilha.itens;
+  const m = (x) => mudar('pilha.itens', x.length ? x : [{ obs: '', ent: '' }]);
+  const ref = useFocoNovo(itens.length);
+  const vazio = (i) => !tem(i.obs) && !tem(i.ent);
+  return (
+    <div className="lista-ed">
+      <SeloLista p={p} c="pilha.itens" mudar={mudar} />
+      <ol ref={ref}>{itens.map((it, i) => (
+        <li key={i} className="par">
+          <AreaTexto min={1} aria-label={`Obstáculo ${i + 1}`} placeholder="O que atrapalha o paciente" value={it.obs} onChange={(v) => m(itens.map((x, j) => (j === i ? { ...x, obs: v } : x)))} />
+          <AreaTexto min={1} aria-label={`Item do plano que resolve o obstáculo ${i + 1}`} placeholder="O item do plano que resolve" value={it.ent} onChange={(v) => m(itens.map((x, j) => (j === i ? { ...x, ent: v } : x)))} />
+          <button type="button" className="tira" aria-label={`Remover o obstáculo ${i + 1}`} onClick={() => m(itens.filter((_, j) => j !== i))}><X size={16} /></button>
+        </li>))}
+      </ol>
+      <button type="button" className="bt" disabled={itens.length >= 30} onClick={() => m([...itens, { obs: '', ent: '' }])}><Plus size={16} />Obstáculo</button>
+      <div className="sugs">{obstaculosSug(p).length > 0 && <p><Sparkles size={14} />Obstáculos comuns nesse público</p>}
+        {obstaculosSug(p).map((s) => <button key={s.obs} type="button" className="sug" onClick={() => m([...itens.filter((x) => !vazio(x)), s])}><span><em>{s.obs}</em> {s.ent}</span><b>Somar</b></button>)}</div>
+    </div>
+  );
+}
+
+function Parceiros({ p, mudar }) {
+  const l = p.parceiros;
+  const m = (x) => mudar('parceiros', x.length ? x : [{ quem: '', sessoes: '', valor: '' }]);
+  const ref = useFocoNovo(l.length);
+  const ed = (i, k) => (v) => m(l.map((x, j) => (j === i ? { ...x, [k]: v } : x)));
+  const c = calcular(p);
+  return (
+    <div className="lista-ed">
+      <SeloLista p={p} c="parceiros" mudar={mudar} />
+      <ol ref={ref}>{l.map((x, i) => (
+        <li key={i} className="trio">
+          <label>Parceiro<input value={x.quem} maxLength={120} placeholder="Fisio, nutri, psicólogo" onChange={(e) => ed(i, 'quem')(e.target.value)} /></label>
+          <label>Sessões<Numero value={x.sessoes} onChange={ed(i, 'sessoes')} ph="8" /></label>
+          <label>Por sessão<Numero value={x.valor} onChange={ed(i, 'valor')} un="R$" ph="150" /></label>
+          <button type="button" className="tira" aria-label={`Remover o parceiro ${i + 1}`} onClick={() => m(l.filter((_, j) => j !== i))}><X size={16} /></button>
+        </li>))}
+      </ol>
+      {c.vParceiros > 0 && <p className="subtotal">Parceiros por paciente <b>{brl(c.vParceiros)}</b></p>}
+      <button type="button" className="bt" disabled={l.length >= 30} onClick={() => m([...l, { quem: '', sessoes: '', valor: '' }])}><Plus size={16} />Parceiro</button>
+      {parceirosSug(p).length > 0 && <div className="partes">{parceirosSug(p).map((s) => <button key={s.quem} type="button" className="parte" onClick={() => m([...l.filter((x) => tem(x.quem)), s])}><Plus size={14} />{s.quem}, {s.sessoes} {s.sessoes === '1' ? 'sessão' : 'sessões'}</button>)}</div>}
+    </div>
+  );
+}
+
+export function Dinheiro({ p }) {
+  const c = calcular(p);
+  if (!c.cons) return <p className="alerta">Falta o número de consultas, no bloco Plano. Sem ele não dá para calcular o valor.</p>;
+  return (
+    <div className="dinheiro">
+      <div className="faixa"><span><small>Caso simples</small>{brl(c.X)}</span><strong><small>Valor-alvo</small>{brl(c.alvo)}</strong><span><small>Caso complexo</small>{brl(c.X2)}</span></div>
+      <dl><div><dt>{c.n}x no cartão</dt><dd>{brl2(c.parcela)}</dd></div><div><dt>À vista</dt><dd>{brl(c.aVista)}</dd></div><div><dt>Sobra para você</dt><dd>{brl(c.sobra)}</dd></div></dl>
+      {c.custoAno > 0 && <p className={c.cabeNoAno ? 'fraco' : 'alerta'}>Seguir como está, 12 meses: {brl(c.custoAno)}. O plano equivale a {dec1(c.mesesProblema)} meses do problema.{c.cabeNoAno ? '' : ' O plano passa de um ano do problema: reforce a meta, mostre perdas que o paciente ainda não contou ou escolha pacientes com dor maior.'}</p>}
+    </div>
+  );
+}
+
+// Para onde vai o valor-alvo: uma barra, quatro partes.
+export function Custos({ p }) {
+  const c = calcular(p);
+  if (!c.cons || !c.alvo) return <Dinheiro p={p} />;
+  const partes = [['Seu tempo', c.tempo, 'a'], ['Parceiros e insumos', c.terceiros, 'b'], ['Impostos', c.impostos, 'c'], ['Lucro do plano', Math.max(0, c.margem), 'd']];
+  return (
+    <div className="rateio">
+      <div className="barra" aria-hidden="true">{partes.map(([t, v, k]) => <i key={t} className={k} style={{ flexGrow: v }} />)}</div>
+      <dl>{partes.map(([t, v, k]) => <div key={t}><dt><i className={k} />{t}</dt><dd>{brl(v)}</dd></div>)}<div className="total"><dt>Valor-alvo</dt><dd>{brl(c.alvo)}</dd></div></dl>
+      {c.margem < 0 && <p className="alerta">O valor-alvo não paga o seu tempo. Suba a margem no bloco Receita.</p>}
+      <p className="sobra">Sobra para você <b>{brl(c.sobra)}</b><small>seu tempo mais o lucro do plano, por paciente</small></p>
+    </div>
+  );
+}

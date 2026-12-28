@@ -9,7 +9,8 @@
 import type { Db } from "./db.ts";
 import type { Mailer } from "./mailer.ts";
 import { tpl } from "./mailer.ts";
-import { HttpError, RateLimitError, forbidden } from "./errors.ts";
+import { HttpError, forbidden } from "./errors.ts";
+import { hitRate } from "./rate.ts";
 import { newId } from "./data.ts";
 import { loadRlsUser } from "./access.ts";
 import type { RlsUser } from "./rls.ts";
@@ -84,20 +85,8 @@ export class AuthService {
   }
 
   // ---------- limites de tentativa ----------
-  // Contador atômico em uma única instrução. Conta também as tentativas bloqueadas.
-  private async hit(key: string, max: number, windowMs: number): Promise<void> {
-    const t = this.now();
-    const row = await this.db
-      .prepare(
-        `INSERT INTO auth_rate (key, count, reset_at) VALUES (?, 1, ?)
-         ON CONFLICT(key) DO UPDATE SET
-           count = CASE WHEN reset_at <= ? THEN 1 ELSE count + 1 END,
-           reset_at = CASE WHEN reset_at <= ? THEN ? ELSE reset_at END
-         RETURNING count, reset_at`,
-      )
-      .bind(key, t + windowMs, t, t, t + windowMs)
-      .first<{ count: number; reset_at: number }>();
-    if (row && row.count > max) throw new RateLimitError(Math.max(1, Math.ceil((row.reset_at - t) / 1000)));
+  private hit(key: string, max: number, windowMs: number): Promise<void> {
+    return hitRate(this.db, this.now(), key, max, windowMs);
   }
   private async clearHits(key: string): Promise<void> {
     await this.db.prepare(`DELETE FROM auth_rate WHERE key = ?`).bind(key).run();

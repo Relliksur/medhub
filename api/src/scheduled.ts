@@ -12,7 +12,7 @@ import * as engine from "./meta/engine.ts";
 import { handleSheetSync } from "./meta/sheetsync.ts";
 import { runReminders } from "./meta/reminders.ts";
 import type { Env } from "./wiring.ts";
-import { authFor, configFor, serviceFor } from "./wiring.ts";
+import { authFor, configFor, continuumFor, serviceFor } from "./wiring.ts";
 
 export type Task = "automations" | "sheets" | "maintenance" | "reminders" | "cleanup";
 
@@ -76,7 +76,7 @@ export async function runScheduled(ev: ScheduledController, env: Env): Promise<v
     sheets: () => handleSheetSync(new Request(`${origin}/functions/sheetSync`, { method: "POST", body: JSON.stringify({ action: "pull_all" }) }), ctx),
     maintenance: () => core.maintenance(b),
     reminders: () => runReminders(b),
-    cleanup: () => authFor(env).cleanup(),
+    cleanup: async () => { await authFor(env).cleanup(); await continuumFor(env).cleanup(); },
   });
   if (Object.values(out).includes("erro")) console.error("agendador:", JSON.stringify(out));
 }
