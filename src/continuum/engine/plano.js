@@ -291,6 +291,9 @@ export function perfilDe(p) {
 export const blocosProntos = (p) => BLOCOS.filter((b) => p.done?.[b.k]).length;
 
 // ---------- calculadora (seção 9) ----------
+// As margens para escolher num toque, com o preço que cada uma dá. Acima de 95% com os impostos a conta não fecha.
+export const margemMax = (p) => Math.max(20, Math.min(80, Math.floor(95 - Math.min(Math.max(num(p.calc.imp), 0), 50))));
+export const margens = (p) => [50, 60, 70, 80].filter((m) => m <= margemMax(p)).map((m) => { const c = calcular({ ...p, calc: { ...p.calc, margem: String(m) } }); return { m, alvo: c.alvo, X2: c.X2 }; });
 export function calcular(p) {
   const c = p.calc;
   const meses = Math.max(1, num(p.jornada.meses));
@@ -318,8 +321,8 @@ export function calcular(p) {
   const pct = Math.min(Math.max(num(c.margem), 0), 85) / 100;
   const divisor = Math.max(0.05, 1 - pct - imp);
   const alvo = r997(piso / divisor);
-  // o complexo sobe pelo que custa a mais ou pela folga que o médico definiu, o que for maior
-  const X2 = Math.max(alvo, r997(pisoC / divisor), r997(alvo * (1 + Math.min(Math.max(num(c.folga), 0), 200) / 100) - 3));
+  // a margem manda nos dois preços. A folga só abre a faixa enquanto o complexo não tem custo próprio
+  const X2 = pisoC > piso ? Math.max(alvo, r997(pisoC / divisor)) : Math.max(alvo, r997(alvo * (1 + Math.min(Math.max(num(c.folga), 0), 200) / 100) - 3));
   const impostos = alvo * imp;
   const sobra = alvo - terceiros - impostos;
   const margem = alvo - piso - impostos;

@@ -1,7 +1,7 @@
 // Campos da conversa: texto com sugestões do motor, números com unidade, controles e listas.
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Check, Plus, Sparkles, X } from 'lucide-react';
-import { avisoCFM, avisoNome, avisoTecnico, avisoTrato, brl, brl2, calcular, dec1, MAX_PATS, NICHO, num, pega, tem, VAZIO } from '../engine/plano';
+import { avisoCFM, avisoNome, avisoTecnico, avisoTrato, brl, brl2, calcular, dec1, margemMax, margens, MAX_PATS, NICHO, num, pega, tem, VAZIO } from '../engine/plano';
 import { documento } from '../engine/documento';
 import { indiceDoPasso } from '../engine/passos';
 import { economias, enxugar, valorPercebido } from '../engine/balanca';
@@ -198,7 +198,7 @@ function Retrato({ p, definir }) {
   );
 }
 
-// O preço: o custo, a margem e a folga do caso complexo. O resto é conta.
+// O preço sai do custo e da margem que a pessoa escolhe. O resto é conta.
 function Controle({ id, r, v, un, min, max, passo, mudar, children }) {
   return <div className="campo controle"><label htmlFor={id}>{r}<b>{dec1(v)}{un}</b></label><input id={id} type="range" min={min} max={max} step={passo} value={v} onChange={(e) => mudar(e.target.value)} style={{ '--p': `${((Math.min(max, Math.max(min, v)) - min) / (max - min)) * 100}%` }} /><p className="ajuda">{children}</p></div>;
 }
@@ -208,9 +208,10 @@ export function Preco({ p, mudar }) {
   if (!c.cons) return <p className="alerta">Falta o número de consultas, no bloco Custos. Sem ele não dá para calcular o valor.</p>;
   return (
     <div className="preco">
-      <Controle id="margem" r="Margem do plano" v={m} un="%" min={20} max={80} passo={1} mudar={(v) => mudar('calc.margem', v)}>De cada R$ 100 que o paciente paga, {brl(m)} são lucro. O resto paga os custos, o seu honorário e os impostos.</Controle>
+      <div className="margens" role="group" aria-label="Escolha a margem">{margens(p).map((o) => <button type="button" key={o.m} aria-pressed={o.m === m} onClick={() => mudar('calc.margem', String(o.m))}><b>{o.m}%</b><span><i>{brl(o.alvo)}</i> <i>a {brl(o.X2)}</i></span></button>)}</div>
+      <Controle id="margem" r="Ajuste fino da margem" v={m} un="%" min={20} max={margemMax(p)} passo={1} mudar={(v) => mudar('calc.margem', v)}>De cada R$ 100 que o paciente paga, {brl(m)} são lucro. O resto paga os custos, o seu honorário e os impostos. O valor sobe até o próximo final 997.</Controle>
       <Dinheiro p={p} />
-      <Controle id="folga" r="Caso complexo: no mínimo, quanto a mais" v={num(p.calc.folga)} un="%" min={0} max={100} passo={5} mudar={(v) => mudar('calc.folga', v)}>{c.pisoC > c.piso ? 'O valor do complexo já sobe com as sessões e os custos a mais. Esta folga é o mínimo.' : 'Você não pôs sessão nem custo a mais no caso complexo. Por enquanto, ele sobe só por esta folga.'}</Controle>
+      {c.pisoC <= c.piso && <Controle id="folga" r="Caso complexo: quanto a mais" v={num(p.calc.folga)} un="%" min={0} max={100} passo={5} mudar={(v) => mudar('calc.folga', v)}>Você ainda não pôs sessão nem custo a mais no caso complexo. Quando puser, a mesma margem calcula o valor dele e este ajuste some.</Controle>}
       <Gordura p={p} />
     </div>
   );

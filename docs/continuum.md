@@ -49,8 +49,8 @@ Blocos e perguntas:
 
 Custo e preço:
 - Cada linha de `parceiros`, `procs` e `custos` tem o caso simples e o complexo (campo com `C` no fim; em branco vale o do simples).
-- Margem é sobre o preço: preço = custo / (1 - margem - impostos), sempre para cima, terminado em 997. O padrão é 60% (custou 10, cobra 30). O honorário do médico é custo, pago antes do lucro.
-- O complexo é o maior entre o que ele custa com a mesma margem e a folga mínima. `seComplicar` diz se o valor do caso simples paga um caso que complicou.
+- Margem é sobre o preço: preço = custo / (1 - margem - impostos), sempre para cima, terminado em 997. Quem escolhe é o médico (50, 60, 70, 80 ou ajuste fino); 60% é só o ponto de partida, não uma regra de preço. O honorário do médico é custo, pago antes do lucro.
+- O complexo usa a mesma margem sobre o custo dele. A folga (`calc.folga`) só vale enquanto o complexo não tem custo próprio, para a faixa existir. `seComplicar` diz se o valor do caso simples paga um caso que complicou.
 
 Entregáveis: `engine/documento.js` monta o documento e o checklist; o roteiro vem do `motor.js`. O PDF junta os três.
 

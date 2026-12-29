@@ -209,6 +209,10 @@ input[type=radio], input[type=checkbox] { accent-color: var(--roxo); width: 20px
 .controle label { justify-content: space-between; } .controle label b { font: 600 1.5rem/1 Fraunces, serif; color: var(--roxo); }
 .controle .ajuda { margin-top: .2rem; }
 .preco { display: grid; gap: 1.4rem; }
+.margens { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.margens button { display: grid; gap: .25rem; min-height: 64px; padding: .7rem .9rem; text-align: left; font: inherit; color: inherit; background: var(--fundo); border: 1.5px solid var(--fio); border-radius: 14px; cursor: pointer; }
+.margens button b { font: 600 1.3rem/1 Fraunces, serif; color: var(--roxo); } .margens button span { font-size: .84rem; } .margens i { font-style: normal; white-space: nowrap; }
+.margens button:hover, .margens button[aria-pressed=true] { border-color: var(--roxo); } .margens button[aria-pressed=true] { background: var(--lavado); box-shadow: inset 0 0 0 1px var(--roxo); }
 .gordura { margin: 0; padding: .8rem 1rem; border-radius: 14px; background: var(--lavado); } .gordura b { display: block; }
 .gordura.ruim { background: color-mix(in srgb, var(--rubro) 14%, var(--papel)); }
 .conta { font-size: .93rem; margin-top: 1rem; } .conta td, .conta thead th { text-align: right; padding: .55rem 0 .55rem .8rem; white-space: nowrap; } .conta .forte > * { font-weight: 700; border-bottom-width: 2px; } .conta tbody th { font-weight: 500; }

@@ -22,13 +22,33 @@ test("calculadora: margem sobre o preço, caso simples e complexo, e a gordura p
   assert.ok(c.margem / c.alvo >= 0.6 && c.margem / c.alvo < 0.62);
   assert.equal(r2(c.margem + c.piso + c.impostos), c.alvo);
   assert.equal(r2(c.seComplicar), r2(c.alvo * 0.92 - c.pisoC)); // cobrou como simples e complicou: ainda sobra
-  // o exemplo do dono: custou 10 mil, cobra no mínimo 30 mil
+  // com 60% de margem e 8% de imposto, custo de 10 mil dá mais de 30 mil
   const p = P.planoVazio({ consulta: "1000", hora: "0", imp: "8" });
   p.jornada.consultas = "10";
   assert.ok(P.calcular(p).alvo >= 30000);
   assert.ok(P.calcular(p).X2 >= P.calcular(p).alvo * 1.29); // sem nada a mais no complexo, vale a folga
   p.calc.margem = "85"; p.calc.imp = "50";
   assert.ok(Number.isFinite(P.calcular(p).alvo));
+});
+
+test("a margem escolhida e o custo definem o preço, nos dois casos", () => {
+  const p = P.planoExemplo();
+  p.calc.folga = "200"; // com custo próprio no complexo, a folga não passa por cima da margem
+  const l = P.margens(p);
+  assert.deepEqual(l.map((x: any) => x.m), [50, 60, 70, 80]);
+  for (const [i, o] of l.entries()) {
+    p.calc.margem = String(o.m);
+    const c = P.calcular(p);
+    assert.deepEqual([c.alvo, c.X2], [o.alvo, o.X2]);
+    for (const [preco, custo] of [[c.alvo, c.piso], [c.X2, c.pisoC]]) {
+      const exato = custo / (1 - o.m / 100 - 0.08);
+      assert.ok(preco >= exato && preco - exato < 1000);
+    }
+    if (i) assert.ok(o.alvo > l[i - 1].alvo && o.X2 > l[i - 1].X2);
+  }
+  p.calc.imp = "30";
+  assert.equal(P.margemMax(p), 65);
+  assert.deepEqual(P.margens(p).map((x: any) => x.m), [50, 60]);
 });
 
 test("números: vírgula, R$, milhar e decimal com ponto", () => {

@@ -52,7 +52,7 @@ export const PASSOS = {
     { id: 'outros', t: 'O que mais sai do bolso?', diz: 'Hospital, medicação, locomoção, material, exame, anestesista. Some uma linha para cada custo, por paciente.', f: [{ c: 'custos', tipo: 'custos' }, n('calc.imp', 'Impostos sobre o valor', '8', '%')] },
   ],
   receita: [
-    { id: 'preco', t: (p) => `Quanto vai custar o plano de ${meses(p)}?`, diz: 'A margem é o lucro do plano, depois de pagar tudo, inclusive o seu honorário. Deixe gordura: um caso que parece simples pode complicar no caminho.', f: [{ c: 'preco', tipo: 'preco' }] },
+    { id: 'preco', t: (p) => `Quanto vai custar o plano de ${meses(p)}?`, diz: 'Escolha a margem. Ela e o custo definem o valor do plano. É o seu lucro depois de pagar tudo, inclusive o seu honorário, e a gordura para quando um caso complica.', f: [{ c: 'preco', tipo: 'preco' }] },
     { id: 'pagamento', t: 'Como o paciente paga?', diz: 'A taxa da maquininha já entra na parcela, então o parcelado não diminui o que você recebe.', nota: 'Taxas variam por operadora. Confirme com a sua e com o seu contador.', f: [n('calc.parcelas', 'Parcelas no cartão', '12', 'vezes'), n('calc.taxa', 'Taxa da maquininha', '12', '%'), n('calc.desc', 'Desconto à vista', '10', '%'), { c: 'dinheiro', tipo: 'dinheiro' }] },
   ],
 };

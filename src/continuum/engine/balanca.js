@@ -1,7 +1,7 @@
 // As duas forças de um plano: o valor que o paciente percebe (blocos 1 a 4) e o custo de entregar
 // (blocos 5 e 6). O valor vem da resolução do problema na vida da pessoa. O sistema NUNCA compara
 // o preço do plano com o que o paciente gasta: decisão do método, não reintroduzir.
-import { avisoTrato, brl, calcular, num, pega, tem, troca } from './plano.js';
+import { avisoTrato, brl, calcular, dec1, num, pega, tem, troca } from './plano.js';
 import { PASSOS } from './passos.js';
 
 const tamanho = (p, c, n) => String(pega(p, c) ?? '').trim().length >= n;
@@ -65,5 +65,6 @@ export function enxugar(p, e) {
   for (let m = Math.round(num(p.calc.margem)); m <= 85; m++) { q = troca(q, 'calc.margem', String(m)); if (calcular(q).alvo >= antes.alvo) break; }
   const depois = calcular(q);
   const mais = depois.sobra - antes.sobra;
-  return { p: q, recado: `Custo caiu ${brl(antes.piso - depois.piso)}. ${mais > 1 ? `Sobram ${brl(mais)} a mais para você.` : 'Você recebe o mesmo, com menos horas suas.'}` };
+  const [m0, m1] = [num(p.calc.margem), num(q.calc.margem)];
+  return { p: q, recado: `Custo caiu ${brl(antes.piso - depois.piso)}. ${m1 > m0 ? `Mantive o valor do plano, e a margem foi de ${dec1(m0)}% para ${dec1(m1)}%. ` : ''}${mais > 1 ? `Sobram ${brl(mais)} a mais para você.` : 'Você recebe o mesmo, com menos horas suas.'}` };
 }
