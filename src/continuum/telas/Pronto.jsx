@@ -3,15 +3,16 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { api } from '../api';
 import { usePlano } from '../usePlano';
-import { bloco, BLOCOS, blocosProntos, brl, calcular, FATORES, INDICADORES, num, NUMEROS_PAINEL, outraDuracao, planoExemplo, raioX, RETENCAO, semanaISO, taxas, tem, troca } from '../engine/plano';
-import { criseFala, diagnostico, falaCompleta, frase, objecoes, renovacaoFala, roteiro, roteiroTexto, sugerirRaioX, textoWhatsApp } from '../engine/motor';
+import { atendeEmCasa, bloco, BLOCOS, blocosProntos, brl, calcular, FATORES, INDICADORES, num, NUMEROS_PAINEL, outraDuracao, planoExemplo, raioX, RETENCAO, semanaISO, taxas, tem, troca } from '../engine/plano';
+import { conteFala, criseFala, diagnostico, falaCompleta, frase, objecoes, renovacaoFala, roteiro, roteiroTexto, sugerirRaioX, textoWhatsApp } from '../engine/motor';
 import { PERGUNTAS } from '../engine/raiox-perguntas';
-import { indiceDoPasso } from '../engine/passos';
+import { indiceDoPasso, pendencias } from '../engine/passos';
 import { Arcos, avisar, copiar, dia, Medidor, Topo, ir } from '../partes/base';
-import { Balanca, Custos, Dinheiro, Economia, Gordura, ListaValores, Numero, Preco } from '../partes/Campos';
+import { Balanca, Custos, Dinheiro, Economia, Gordura, ListaValores, Numero, Preco, SemEquipe } from '../partes/Campos';
 import { Canvas, Jornada } from '../partes/Canvas';
 import Explicacao from './Explicacao';
-import { Checklist, Documento, Secoes, Tarefas } from './Entregaveis';
+import { Checklist, Documento } from './Entregaveis';
+import { Apresentacao } from './Apresentacao';
 import { Passar } from './Convite';
 import { Conflito, Estado, Falhou, passoPendente } from './Conversa';
 
@@ -42,8 +43,11 @@ function Tela({ id, base, aba, p, mudar, definir, gravar, estado, irAo, exemplo,
     if (!folha) return undefined;
     const fim = () => setFolha(null);
     window.addEventListener('afterprint', fim);
-    const t = setTimeout(() => window.print(), 120);
-    return () => { clearTimeout(t); window.removeEventListener('afterprint', fim); };
+    const titulo = document.title; // vira o nome do arquivo
+    document.title = `${p.promessa.nome.trim() || 'Plano de acompanhamento'}${folha === 'paciente' ? ', folha do paciente' : ''}`;
+    const t = setTimeout(() => window.print(), 300);
+    return () => { clearTimeout(t); document.title = titulo; window.removeEventListener('afterprint', fim); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- imprime uma vez por pedido, não a cada letra
   }, [folha]);
   const x = { base, info, podePassar, passar: () => setPassando(true), id, p, mudar, definir, gravar, irAo, exemplo, imprimir: setFolha };
   const T = { '': Desenho, documento: Documento, checklist: Checklist, explicacao: Explicacao, numeros: Numeros, 'raio-x': RaioX, roteiro: Roteiro, acompanhar: Acompanhar }[atual];
@@ -76,6 +80,12 @@ function OutroPrazo({ p, meu }) {
     </section>
   );
 }
+// Bloco concluído não quer dizer completo: aqui fica à vista o que foi pulado.
+function EmBranco({ p, irAo }) {
+  const l = pendencias(p);
+  if (!l.length) return null;
+  return <section className="em-branco"><h2>{l.length > 1 ? `${l.length} respostas ficaram em branco` : 'Uma resposta ficou em branco'}</h2><ul>{l.map((x) => <li key={x.passo + x.r}><button type="button" className="lk" onClick={() => irAo(x.bloco, x.passo)}>{x.r}</button><small>{bloco(x.bloco).t}</small></li>)}</ul></section>;
+}
 const ENTREGAVEIS = [
   ['documento', 'O documento do plano', 'Etapa por etapa: a patologia, o paciente, o que entra no plano, o caso simples e o complexo.'],
   ['roteiro', 'O roteiro da consulta', 'Os 12 passos, com as suas palavras, e o que responder se ele hesitar.'],
@@ -106,6 +116,7 @@ function Desenho({ base, p, definir, irAo, imprimir, exemplo, info, podePassar, 
         <button className="bt fino" onClick={() => copiar(textoWhatsApp(p), 'Resumo copiado')}>Copiar resumo</button>
       </div>
       {!exemplo && falta.length > 0 && <p className="nota">Ainda {falta.length > 1 ? 'faltam os blocos' : 'falta o bloco'} {falta.map((b) => b.t).join(', ')}. <button className="lk" onClick={() => irAo(falta[0].k)}>Continuar de onde parei</button></p>}
+      {!exemplo && !falta.length && <EmBranco p={p} irAo={irAo} />}
       <Balanca p={p} />
       {!exemplo && <OutroPrazo p={p} meu={info?.mine} />}
       <section><h2>A jornada do paciente</h2><Jornada p={p} /></section>
@@ -126,12 +137,12 @@ function Desenho({ base, p, definir, irAo, imprimir, exemplo, info, podePassar, 
 }
 
 const CALC = [
-  ['O seu honorário', [['jornada.meses', 'Duração do plano', 'meses'], ['jornada.consultas', 'Consultas, simples', ''], ['jornada.consultasC', 'Consultas, complexo', ''], ['calc.consulta', 'Sua consulta', 'R$'], ['calc.hora', 'Sua hora', 'R$'], ['calc.minCheck', 'Check-in semanal', 'min']]],
-  ['Impostos e pagamento', [['calc.imp', 'Impostos', '%'], ['calc.parcelas', 'Parcelas', 'vezes'], ['calc.taxa', 'Taxa da maquininha', '%'], ['calc.desc', 'Desconto à vista', '%']]],
+  ['O seu honorário', [['jornada.meses', 'Duração do plano', 'meses'], ['jornada.consultas', 'Consultas, simples', ''], ['jornada.consultasC', 'Consultas, complexo', ''], ['calc.consulta', 'Sua consulta', 'R$'], ['calc.hora', 'Sua hora', 'R$'], ['calc.minCheck', 'Seu tempo por semana', 'min'], ['calc.desloc', 'Ida e volta da visita', 'min']]],
+  ['Pagamento no cartão', [['calc.parcelas', 'Parcelas', 'vezes'], ['calc.taxa', 'Taxa do cartão', '%']]],
   ['A sua meta', [['calc.meta', 'Faturamento por mês com planos', 'R$'], ['calc.conv', 'Entram a cada 100 ofertas', '']]],
 ];
 const CUSTO = [['parceiros', 'A sua equipe', 'As sessões são do plano inteiro. Em branco no complexo, vale o do simples.'], ['procs', 'Os procedimentos', 'Quantos em cada caso, e quanto você gasta de material em cada um.'], ['custos', 'Outros custos', 'Hospital, medicação, locomoção, exames: tudo o que sai do bolso, por paciente.']];
-function Numeros({ p, mudar, definir, irAo, exemplo }) {
+function Numeros({ p, mudar, definir, irAo, exemplo, info }) {
   const c = calcular(p);
   const v = (k) => k.split('.').reduce((a, x) => a[x], p);
   return (
@@ -141,12 +152,13 @@ function Numeros({ p, mudar, definir, irAo, exemplo }) {
       <div className="duas calc">
         <div>
           {CALC.map(([t, l], i) => <React.Fragment key={t}>
-            <fieldset><legend>{t}</legend><div className="numeros">{l.map(([k, r, un]) => <div className="campo curto" key={k}><label htmlFor={k}>{r}</label><Numero id={k} value={v(k)} un={un} ph={k === 'jornada.consultasC' ? p.jornada.consultas : undefined} onChange={(x) => mudar(k, x)} /></div>)}</div></fieldset>
+            <fieldset><legend>{t}</legend><div className="numeros">{l.filter(([k]) => k !== 'calc.desloc' || atendeEmCasa(p)).map(([k, r, un]) => <div className="campo curto" key={k}><label htmlFor={k}>{r}</label><Numero id={k} value={v(k)} un={un} ph={k === 'jornada.consultasC' ? p.jornada.consultas : undefined} onChange={(x) => mudar(k, x)} /></div>)}</div></fieldset>
             {i === 0 && CUSTO.map(([k, titulo, d]) => <fieldset key={k}><legend>{titulo}</legend><p className="fraco">{d}</p><ListaValores p={p} mudar={mudar} c={k} /></fieldset>)}
           </React.Fragment>)}
         </div>
         <div className="calc-r">
           <div className="cartao"><h2>O valor do plano</h2><Preco p={p} mudar={mudar} /></div>
+          <SemEquipe p={p} meu={!exemplo && info?.mine} />
           {c.cons > 0 && <div className="cartao"><h2>Para onde vai o valor</h2><Custos p={p} /></div>}
           {c.cons > 0 && <div className="cartao"><h2>Onde reduzir o custo</h2><Economia p={p} definir={definir} irAo={exemplo ? undefined : irAo} /></div>}
           {c.cons > 0 && num(p.calc.meta) > 0 && (
@@ -275,29 +287,20 @@ function Acompanhar({ p, mudar, irAo, exemplo }) {
 // ---------- impressão ----------
 function Folha({ tipo, p }) {
   if (tipo === 'paciente') {
-    const inclui = [...p.parceiros.filter((x) => tem(x.quem)).map((x) => frase(x.quem).replace(/\s*\([^)]*\)$/, '')), ...p.procs.filter((x) => tem(x.nome) && num(x.qtd)).map((x) => frase(x.nome))];
+    const inclui = [...p.entregas.inclui.split('\n').map(frase).filter(Boolean), ...p.parceiros.filter((x) => tem(x.quem)).map((x) => frase(x.quem).replace(/\s*\([^)]*\)$/, '')), ...p.procs.filter((x) => tem(x.nome) && num(x.qtd)).map((x) => frase(x.nome))];
     return (
       <div className="folha retrato"><style>{'@page{size:A4 portrait;margin:14mm}'}</style>
         <header><b>{p.promessa.nome || 'Plano de acompanhamento'}</b><span>{[p.meta.medico, p.meta.esp].filter(tem).join(', ')}</span></header>
         {tem(p.promessa.frase) && <><h2>O nosso trato</h2><p className="grande">{falaCompleta(p.promessa.frase)}</p></>}
         <h2>O nosso caminho</h2><Jornada p={p} paciente />
-        {tem(p.entre.conte) && <><h2>Conte comigo</h2><p>{falaCompleta(p.entre.conte)}</p></>}
+        {conteFala(p) && <><h2>Conte comigo</h2><p>{conteFala(p)}</p></>}
         {tem(p.entre.quando) && <><h2>Toda semana a gente se fala</h2><p>A nossa equipe quer saber como você está: {frase(p.entre.quando).toLowerCase()}{tem(p.entre.canal) ? `, pelo ${frase(p.entre.canal)}` : ''}.{tem(p.entre.horario) ? ` Para falar com a gente: ${frase(p.entre.horario).toLowerCase()}.` : ''}</p></>}
-        <h2>Se der uma crise</h2><p>{criseFala(p)} Mensagem não é atendimento de emergência: em caso de urgência, vá a um pronto-socorro ou ligue 192.</p>
+        <h2>Dúvida, urgência e emergência</h2><p>{criseFala(p)} Mensagem não é atendimento de emergência: em caso de urgência, vá a um pronto-socorro ou ligue 192.</p>
         {inclui.length > 0 && <><h2>O que faz parte do seu plano</h2><ul>{inclui.map((x) => <li key={x}>{x}</li>)}</ul></>}
         {tem(p.trat.casa) && <><h2>O que você faz em casa</h2><p style={{ whiteSpace: 'pre-line' }}>{falaCompleta(p.trat.casa)}</p></>}
         <footer>Cada pessoa responde de um jeito, no seu tempo. A gente vai ajustando o caminho juntos.</footer>
       </div>
     );
   }
-  return (
-    <div className="folha retrato doc"><style>{'@page{size:A4 portrait;margin:14mm}'}</style>
-      <section><header><b>{p.promessa.nome || 'Plano de acompanhamento'}</b><span>{[p.meta.medico, p.meta.esp].filter(tem).join(', ')}</span></header>
-        {tem(p.promessa.frase) && <p className="grande">“{falaCompleta(p.promessa.frase)}”</p>}
-        <Secoes p={p} /></section>
-      <section className="fluxo"><h1>Roteiro da consulta</h1><ol className="momentos">{roteiro(p).map((m, i) => <li key={i}><h2>{m.t}</h2><p className="fraco">{m.porque}</p>{m.falas.map((f, j) => <Fala key={j} f={f} exemplo />)}</li>)}</ol>
-        <h1>Se ele hesitar</h1><dl className="objecoes">{objecoes(p).map(([o, r]) => <div key={o}><dt>{o}</dt><dd>“{r}”</dd></div>)}</dl></section>
-      <section><h1>Checklist para começar</h1><Tarefas p={p} /></section>
-    </div>
-  );
+  return <Apresentacao p={p} />;
 }

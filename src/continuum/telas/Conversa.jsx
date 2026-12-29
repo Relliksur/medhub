@@ -2,9 +2,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { usePlano } from '../usePlano';
-import { bloco, BLOCOS, blocoComecou, blocosProntos, pega, tem, troca } from '../engine/plano';
+import { bloco, BLOCOS, blocoComecou, blocosProntos, troca } from '../engine/plano';
 import { comentar } from '../engine/motor';
-import { PASSOS, texto } from '../engine/passos';
+import { PASSOS, pendencias, texto, vazioNoPasso } from '../engine/passos';
 import { Arcos, Janela, Topo, ir } from '../partes/base';
 import { Balanca, Campo } from '../partes/Campos';
 import { Canvas, Jornada } from '../partes/Canvas';
@@ -24,7 +24,6 @@ export function Falhou({ erro }) {
   return <><Topo /><main className="centro"><h1>{erro.status === 404 ? 'Plano não encontrado' : 'Não consegui abrir o plano'}</h1><p className="fraco">{erro.status === 404 ? 'Ele pode ter sido excluído, ou é de outra conta.' : erro.message}</p><a className="bt cheio" href="#/">Meus planos</a></main></>;
 }
 
-const vazioNoPasso = (p, s) => !s.opc && s.f.some((f) => !f.opc && (!f.se || f.se(p)) && ['ta', 't', 'n'].includes(f.tipo) && !tem(pega(p, f.c)));
 // primeiro passo com campo em branco; se não houver, o começo do bloco
 // (bloco que nunca foi aberto começa sempre do primeiro: há passos sem campo de texto, como a lista de parceiros)
 export const passoPendente = (p, k) => (p.passo[k] || p.done[k] ? Math.max(0, PASSOS[k].findIndex((s) => vazioNoPasso(p, s))) : 0);
@@ -61,6 +60,7 @@ export default function Conversa({ id }) {
     // fim do bloco: só conta como concluído se foi de fato começado
     // parceiro é opcional: há plano que é só do médico
     const contou = k === 'parceiros' || blocoComecou(p, k);
+    // “concluído” é ter passado por tudo; o que ficou em branco aparece no fim e na tela do plano
     const novo = contou && !p.done[k];
     const done = contou ? { ...p.done, [k]: true } : p.done;
     const prox = BLOCOS.find((x) => x.n > b.n && !done[x.k]) ?? BLOCOS.find((x) => !done[x.k]);
@@ -80,6 +80,7 @@ export default function Conversa({ id }) {
   };
   const nome = `${p.promessa.nome.trim() || 'Plano novo'}, ${p.jornada.meses || '6'} ${p.jornada.meses === '1' ? 'mês' : 'meses'}`;
   const prontos = blocosProntos(p);
+  const brancos = pendencias(p).length;
   const curtos = passo.f.filter((f) => f.tipo === 'n');
   const outros = passo.f.filter((f) => f.tipo !== 'n');
   // mantém a ordem da especificação, mas números vizinhos dividem a linha
@@ -115,13 +116,13 @@ export default function Conversa({ id }) {
               <div className="pe">
                 <button type="button" className="bt" onClick={volta} disabled={b.n === 1 && i === 0} aria-label="Voltar"><ArrowLeft size={18} /><span>Voltar</span></button>
                 <button type="button" className="bt so-celular" onClick={() => setVerCanvas(true)}>Ver o desenho</button>
-                <button className="bt cheio">{i < PASSOS[k].length - 1 ? (vazioNoPasso(p, passo) || (passo.opc && !passo.f.some((f) => tem(pega(p, f.c)))) ? 'Pular por agora' : 'Continuar') : 'Fechar bloco'}<ArrowRight size={18} /></button>
+                <button className="bt cheio">{i < PASSOS[k].length - 1 ? (vazioNoPasso(p, passo) ? 'Seguir e completar depois' : 'Continuar') : 'Fechar bloco'}<ArrowRight size={18} /></button>
               </div>
             </form>
           </div>
         </main>
         <aside className={`vivo-c ${verCanvas ? 'aberto' : ''}`} aria-label="O plano até agora">
-          <div className="vivo-t"><Arcos prontos={BLOCOS.map((x) => !!p.done[x.k])} ativo={b.n - 1} /><p><b>{prontos === 7 ? 'Plano completo' : `${prontos} de 7 blocos`}</b><span>Toque num bloco para ir até ele</span></p><button type="button" className="bt mini so-celular" onClick={() => setVerCanvas(false)}>Fechar</button></div>
+          <div className="vivo-t"><Arcos prontos={BLOCOS.map((x) => !!p.done[x.k])} ativo={b.n - 1} /><p><b>{prontos < 7 ? `${prontos} de 7 blocos` : brancos ? `Falta${brancos > 1 ? 'm' : ''} ${brancos} resposta${brancos > 1 ? 's' : ''}` : 'Plano completo'}</b><span>Toque num bloco para ir até ele</span></p><button type="button" className="bt mini so-celular" onClick={() => setVerCanvas(false)}>Fechar</button></div>
           <Balanca p={p} />
           <Canvas p={p} vivo ativo={k} aoClicar={abrir} />
           <Jornada p={p} mini />
@@ -131,7 +132,7 @@ export default function Conversa({ id }) {
         {festa && (
           <div className="festa">
             <Arcos prontos={BLOCOS.map((x) => !!p.done[x.k])} animar />
-            <p>{festa.prox ? `${prontos} de 7. Agora: ${festa.prox.t}. ${festa.prox.q}` : 'Os 7 blocos estão prontos. Agora você tem o documento do plano, o roteiro da consulta e o checklist do que falta resolver para começar.'}</p>
+            <p>{festa.prox ? `${prontos} de 7. Agora: ${festa.prox.t}. ${festa.prox.q}` : brancos ? `Você passou pelos 7 blocos. ${brancos > 1 ? `Ficaram ${brancos} respostas em branco` : 'Ficou uma resposta em branco'}: eu mostro quais são na próxima tela, com o documento, o roteiro e o checklist.` : 'Os 7 blocos estão completos. Agora você tem o documento do plano, o roteiro da consulta e o checklist do que falta resolver para começar.'}</p>
             <button className="bt cheio" autoFocus onClick={depoisDaFesta}>{festa.prox ? `Ir para ${festa.prox.t}` : 'Ver meu plano'}</button>
           </div>
         )}

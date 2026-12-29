@@ -1,0 +1,47 @@
+/* O documento em PDF. Medidas em px de uma página 1920 x 1080. Cores fixas: não muda com o modo escuro. */
+.folha.apr { display: block; position: fixed; left: -99999px; top: 0; width: 1920px; font: 400 30px/1.42 Manrope, sans-serif; color: #2A2230; }
+.apr * { box-sizing: border-box; margin: 0; padding: 0; }
+.apg { position: relative; width: 1920px; height: 1080px; padding: 70px 115px 96px; background: #F8F0E5; overflow: hidden; display: flex; flex-direction: column; }
+.apr h1, .apr h2, .apr .frase, .apr .fala, .apr strong { font-family: Fraunces, serif; font-weight: 500; }
+.folha.apr .apg > header { display: block; border: 0; margin: 0 0 36px; padding: 0; }
+.folha.apr .apg > header h1 { font-size: 68px; line-height: 1.08; letter-spacing: -.018em; color: #4A2A6B; text-wrap: balance; }
+.folha.apr .apg > header p { font-size: 32px; color: #5D4C64; margin-top: 14px; }
+.apr h2 { font-size: 42px; line-height: 1.15; color: #4A2A6B; }
+.apg .corpo { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; }
+.apg .miolo { display: flex; flex-direction: column; gap: 36px; }
+.folha.apr .apg > footer { position: absolute; left: 115px; right: 115px; bottom: 36px; margin: 0; padding: 0; border: 0; display: flex; justify-content: space-between; font-size: 21px; color: #5D4C64; }
+.apr .obs { font-size: 26px; color: #5D4C64; }
+.apr .escuro { background: #37194F; color: #EEDFCB; } .folha.apr .escuro > footer { color: #BC9FDB; }
+.apr .fundo { position: absolute; inset: 0; width: 1920px; height: 1080px; } .apr .fundo path { fill: none; stroke: #7B52A6; stroke-linecap: round; } .apr .acapa .fundo path:first-child { stroke: #D49860; }
+.apr .acapa .corpo, .apr .acapa .miolo { display: block; } .apr .capa-t { position: relative; }
+.apr .marca { font: 500 40px/1 Fraunces, serif; color: #C9AEE6; } .apr .marca i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; background: #E0565E; margin-left: 5px; }
+.apr .acapa h1 { font-size: 180px; line-height: .95; letter-spacing: -.035em; color: #F8F0E5; margin-top: 90px; max-width: 1150px; text-wrap: balance; } .apr .acapa h1.menor { font-size: 124px; line-height: 1; }
+.apr .capa-s { font: 500 52px/1.18 Fraunces, serif; color: #D49860; margin-top: 50px; max-width: 850px; }
+.apr .capa-p { position: absolute; left: 115px; bottom: 70px; font-size: 32px; max-width: 600px; }
+.apr .acentro .miolo > p { position: relative; }
+.apr .frase { font-size: 100px; line-height: 1.1; letter-spacing: -.022em; color: #F8F0E5; max-width: 1560px; text-wrap: balance; } .apr .frase.m2 { font-size: 78px; line-height: 1.14; } .apr .frase.m3 { font-size: 56px; line-height: 1.22; letter-spacing: -.01em; }
+.apr .rot { font-size: 34px; color: #D49860; font-weight: 600; }
+.apr .resumo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 52px 60px; } .apr .resumo div { border-top: 5px solid #4A2A6B; padding-top: 24px; } .apr .resumo dt { font-size: 28px; font-weight: 700; color: #855023; margin-bottom: 12px; } .apr .resumo dd { font: 500 38px/1.26 Fraunces, serif; }
+.apr .avalor td strong { white-space: nowrap; }
+.apr .duas { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; } .apr .duas.v { gap: 80px; align-items: start; } .apr .duas.v h2, .apr .miolo > div > div > h2 + .fala { margin-bottom: 22px; }
+.apr .duas > :only-child { grid-column: 1 / -1; }
+.apr .tres-c { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 34px; }
+.apr .lado { background: #EFE0CB; border-radius: 28px; padding: 44px 50px; } .apr .lado p { font-size: 34px; margin-top: 18px; } .apr .lado p + h2 { margin-top: 34px; } .apr .lado.roxo { background: #4A2A6B; color: #F8F0E5; } .apr .lado.roxo h2 { color: #F8F0E5; }
+.apr .fala { color: #4A2A6B; font-size: 42px; line-height: 1.32; text-wrap: pretty; }
+.apr .tb { width: 100%; border-collapse: collapse; } .apr .tb th, .apr .tb td { text-align: left; vertical-align: middle; padding: 16px 36px 16px 0; border: 0; border-bottom: 2px solid #D2BB9D; font-size: 32px; line-height: 1.32; font-weight: 400; } .apr .tb thead th { font-weight: 700; font-size: 28px; color: #855023; border-bottom: 4px solid #4A2A6B; } .apr .tb tbody th { font: 500 35px/1.22 Fraunces, serif; color: #4A2A6B; width: 38%; }
+.apr .avalor tbody th, .apr .avalor thead th:first-child { width: 20%; } .apr .avalor td, .apr .avalor thead th + th { width: 40%; padding-left: 36px; } .apr .avalor thead th { font: 500 42px/1.15 Fraunces, serif; color: #4A2A6B; } .apr .avalor td { font-size: 30px; } .apr .avalor strong { display: block; font-size: 72px; line-height: 1.1; color: #4A2A6B; letter-spacing: -.02em; } .apr .avalor .on { background: #EADDE6; }
+.apr .fases { list-style: none; display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 26px; } .apr .fases li { background: #EFE0CB; border-radius: 28px; padding: 40px 38px; min-height: 340px; } .apr .fases i { font: 500 64px/1 Fraunces, serif; color: #B8743F; display: block; margin-bottom: 20px; } .apr .fases p { font-size: 31px; margin-top: 16px; } .apr .fases .roxo { background: #4A2A6B; color: #F8F0E5; } .apr .fases .roxo h2 { color: #F8F0E5; } .apr .fases .roxo i { color: #E3B07D; }
+.apr .curto { font-size: 30px; } .apr .curto p { border-top: 3px solid #B8743F; padding-top: 20px; text-wrap: pretty; }
+.apr .seis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; } .apr .seis div { background: #EFE0CB; border-radius: 24px; padding: 34px 36px; } .apr .seis p { font-size: 30px; margin-top: 12px; } .apr .seis h2 { font-size: 38px; }
+.apr .niv { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 26px; } .apr .niv > div { border-radius: 28px; padding: 44px 42px; min-height: 420px; } .apr .niv p { font-size: 34px; line-height: 1.4; margin-top: 22px; } .apr .niv h2 { font-size: 46px; } .apr .n1 { background: #EFE0CB; } .apr .n2 { background: #4A2A6B; color: #F8F0E5; } .apr .n3 { background: #A81F29; color: #FFF6EC; } .apr .n2 h2, .apr .n3 h2 { color: #FFF6EC; }
+.apr .leg { display: flex; flex-wrap: wrap; gap: 14px 46px; font-size: 28px; font-weight: 600; } .apr .leg i { display: inline-block; width: 26px; height: 26px; border-radius: 6px; margin-right: 14px; vertical-align: -3px; }
+.apr .s1 { background: #6B4596; } .apr .s2 { background: #B8743F; } .apr .s3 { background: #2C6FA8; } .apr .s4 { background: #B3242E; } .apr .s5 { background: #A597A8; }
+.apr .barras { display: grid; gap: 40px; margin: 24px 0; } .apr .barras > div { display: grid; grid-template-columns: 260px 1fr; align-items: center; font-size: 32px; } .apr .pista { display: flex; align-items: center; } .apr .pista span { height: 84px; margin-right: 3px; color: #FFF6EC; font-size: 27px; font-weight: 600; display: grid; place-items: center; flex: none; } .apr .pista strong { font: 700 33px Manrope, sans-serif; margin-left: 16px; white-space: nowrap; }
+.apr .rot4 { columns: 2; column-gap: 70px; } .apr .rot4 > div { position: relative; padding-left: 98px; break-inside: avoid; margin-bottom: 30px; } .apr .rot4 > .longo { break-inside: auto; } .apr .rot4 > .longo p { break-inside: avoid; } .apr .rot4 > div > i { position: absolute; left: 0; top: 0; font: 500 72px/.95 Fraunces, serif; color: #B8743F; } .apr .rot4 h2 { font-size: 39px; margin-bottom: 12px; break-after: avoid; } .apr .fl { background: #EFE0CB; border-radius: 18px; padding: 14px 24px; font-size: 28px; line-height: 1.36; margin-bottom: 9px; } .apr .sil { color: #855023; font-weight: 700; font-size: 26px; line-height: 1.36; margin-bottom: 9px; }
+.apr .obj { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 70px; } .apr .obj div { border-top: 2px solid #D2BB9D; padding-top: 18px; } .apr .obj dt { font: 500 35px/1.2 Fraunces, serif; color: #4A2A6B; margin-bottom: 6px; } .apr .obj dd { font-size: 29px; line-height: 1.38; }
+.apr .chk { columns: 3; column-gap: 60px; } .apr .chk > div { break-inside: avoid; margin-bottom: 40px; } .apr .chk h2 { font-size: 37px; border-bottom: 4px solid #4A2A6B; padding-bottom: 12px; margin-bottom: 18px; } .apr .chk ul { list-style: none; display: grid; gap: 14px; font-size: 28px; line-height: 1.34; } .apr .chk li { padding-left: 44px; position: relative; } .apr .chk li::before { content: ''; position: absolute; left: 0; top: 6px; width: 24px; height: 24px; border: 3px solid #855023; border-radius: 5px; background: none; } .apr .chk li.ok::before { background: #855023; }
+@media print {
+  .folha.apr { position: static; }
+  .apg { break-after: page; break-inside: avoid; } .apg:last-child { break-after: auto; }
+  body:has(.folha.apr) { background: #F8F0E5; margin: 0; }
+}

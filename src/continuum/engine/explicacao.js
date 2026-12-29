@@ -1,7 +1,7 @@
 // A explicação do plano (passo 9 do framework de vendas): metodologia, fases e analogia tirada do
 // mundo do paciente. É o que se treina no roleplay do onboarding.
-import { pega, perfilDe, tem } from './plano.js';
-import { caminhoFalado, criseFala, diferente, falaCompleta, frase, haTempo, itens, lerFases, minus, nucleo, semSemana } from './motor.js';
+import { daFamilia, pega, perfilDe, tem } from './plano.js';
+import { analogiaFalas, caminhoFalado, conteFala, criseFala, diferente, falaCompleta, frase, haTempo, itens, lerFases, minus, nucleo, semSemana } from './motor.js';
 import { causasDe } from './balanca.js';
 
 // O que uma boa explicação precisa ter. A chave liga o item às analogias.
@@ -46,10 +46,16 @@ export function personagem(p) {
   const f = [];
   const falta = [];
   const v = (c, txt, rotulo, passo) => { if (tem(pega(p, c))) f.push(txt(nucleo(pega(p, c)))); else falta.push([rotulo, passo]); };
-  v('problema.queixa', (s) => `Doutor, ${haTempo(p) ? `faz ${haTempo(p)} que eu convivo com isso: ` : 'o meu problema é este: '}${s.replace(/^doutora?,?\s*/i, '')}.`, 'o problema', 'problema');
+  if (daFamilia(p)) {
+    if (tem(p.problema.queixa)) f.push(falaCompleta(p.problema.queixa.replace(/^["“]|["”]$/g, ''))); else falta.push(['o que a família fala', 'quem']);
+    if (tem(p.problema.dor)) f.push(`O que mais assusta a gente: ${falaCompleta(minus(p.problema.dor))}`); else falta.push(['do que a família tem medo', 'vida']);
+    if (tem(p.paciente.desejo)) f.push(`O que a gente mais quer: ${falaCompleta(minus(p.paciente.desejo))}`); else falta.push(['o que a família mais quer', 'vida']);
+    return { falas: f, falta };
+  }
+  v('problema.queixa', (s) => `Doutor, ${haTempo(p) ? `faz ${haTempo(p)} que eu convivo com isso: ` : 'o meu problema é este: '}${s.replace(/^doutora?,?\s*/i, '')}.`, 'o problema', 'quem');
   v('problema.deixou', (s) => `Por causa disso eu parei com muita coisa: ${s}.`, 'o que ele deixou de fazer', 'vida');
   v('problema.tentou', (s) => `Eu já tentei ${s}, e não resolveu.`, 'o que já tentou', 'tentou');
-  v('paciente.desejo', (s) => `O que eu queria mesmo era ${s}.`, 'o que ele quer de volta', 'desejo');
+  v('paciente.desejo', (s) => `O que eu queria mesmo era ${s}.`, 'o que ele quer de volta', 'vida');
   return { falas: f, falta };
 }
 // Perguntas para o médico achar a analogia dele, em vez de decorar uma pronta.
@@ -59,10 +65,10 @@ export function quebras(p) {
   const fases = lerFases(p).length;
   return [
     ['“Já tentei de tudo”', 'Por que o que ele fez não resolveu, e o que muda agora', tem(p.problema.porque), 'paciente', 'tentou'],
-    ['“É muito profissional, é muita coisa”', 'As causas que andam juntas: cada um cuida de uma', causasDe(p).length >= 3, 'plano', 'explicacao'],
+    ['“É muito profissional, é muita coisa”', 'As causas que andam juntas: cada um cuida de uma', causasDe(p).length >= 3, 'plano', 'causas'],
     ['“É muito tempo”', 'As etapas, e a primeira melhora logo no começo', fases >= 3 && tem(p.jornada.micro), 'plano', 'caminho'],
-    ['“E se não funcionar?”', 'Você não promete resultado: diz que ele pode contar com você e que vão ajustando juntos', tem(p.entre.conte), 'entregas', 'canal'],
-    ['“Quantas consultas tem?”', 'Quantas ele precisar para ficar bem', tem(p.entre.conte), 'entregas', 'canal'],
+    ['“E se não funcionar?”', 'Você não promete resultado: diz que ele pode contar com você e que vão ajustando juntos', !!conteFala(p), 'entregas', 'incluso'],
+    ['“Quantas consultas tem?”', 'Quantas ele precisar para ficar bem', !!conteFala(p), 'entregas', 'incluso'],
     ['“E se me der uma crise de madrugada?”', 'O combinado para fora do horário', !!criseFala(p), 'entregas', 'crise'],
     ['“Vou fazer pelo convênio”', 'O que costuma faltar lá, e ele já viveu', tem(p.problema.porque), 'paciente', 'tentou'],
   ].map(([o, r, ok, bloco, passo]) => ({ o, r, ok, bloco, passo }));
@@ -76,15 +82,25 @@ export function explicacaoFalada(p, mundo) {
   const F = (falta, passo, bloco = 'plano') => ({ falta, passo, bloco });
   const nome = frase(p.promessa.nome);
   const quer = itens(p.paciente.desejo)[0] ?? '';
+  if (daFamilia(p)) return [
+    { item: 'porque', t: 'Por que acontece', f: [causasDe(p).length ? `O que a gente precisa cuidar ao mesmo tempo: ${causasDe(p).map(minus).join(', ')}.` : F('as causas que o método trata', 'causas')] },
+    { item: 'fases', t: 'A metodologia', f: ['Por isso eu trabalho com uma metodologia, ', nome || F('nome do plano', 'promessa'), '. ', tem(p.promessa.como) ? falaCompleta(p.promessa.como) : F('a explicação em palavras simples', 'explicacao')] },
+    { item: 'fases', t: 'O caminho', f: [fases.length ? caminhoFalado(p).replace(/ Tudo isso até você .*$/, '') : F('as etapas', 'caminho')] },
+    { item: 'diferente', t: 'A comparação', f: [analogiaFalas(p).join(' ') || F('uma comparação', 'explicacao')] },
+    { item: 'conte', t: 'Vocês podem contar comigo', f: [conteFala(p) || F('por onde a família fala com você', 'incluso', 'entregas')] },
+    { item: 'conte', t: 'Dúvida, urgência e emergência', f: [criseFala(p) || F('o combinado para uma crise', 'crise', 'entregas')] },
+    { item: 'recaida', t: 'Se tiver dia difícil', f: ['Vai ter dia bom e dia ruim. Isso faz parte, e a gente vai ajustando juntos.'] },
+    { item: 'sentido', t: 'Feche', f: ['Faz sentido para vocês?'] },
+  ];
   return [
     { item: 'porque', t: 'Por que acontece', f: [m.porque] },
     { item: 'fases', t: 'A metodologia', f: ['Por isso aqui eu trabalho com uma metodologia, ', nome ? `${/^(o|a) /i.test(nome) ? '' : 'o '}${nome}` : F('nome do plano', 'promessa'), '. ', tem(p.promessa.como) ? `${frase(p.promessa.como)}.` : F('como o plano resolve', 'explicacao')] },
     { item: 'fases', t: 'O caminho', f: fases.length ? [`${caminhoFalado(p)} `, m.fases] : [F('as etapas', 'caminho'), ' ', m.fases] },
-    { item: 'conjunto', t: 'Por que não é uma coisa só', f: [causasDe(p).length ? `São ${causasDe(p).length} causas andando juntas: ${causasDe(p).map(minus).join(', ')}. ` : F('as causas que o método trata', 'explicacao'), m.conjunto] },
+    { item: 'conjunto', t: 'Por que não é uma coisa só', f: [causasDe(p).length ? `São ${causasDe(p).length} causas andando juntas: ${causasDe(p).map(minus).join(', ')}. ` : F('as causas que o método trata', 'causas'), m.conjunto] },
     { item: 'diferente', t: 'Por que desta vez é diferente', f: [`${diferente(p)}.`] },
-    { item: 'destino', t: 'Aonde a gente quer chegar', f: ['Eu não prometo cura, prometo me dedicar. O que a gente vai buscar é ', quer ? `a sua vida de volta: ${quer}.` : F('o que ele quer de volta', 'desejo', 'paciente')] },
+    { item: 'destino', t: 'Aonde a gente quer chegar', f: ['Eu não prometo cura, prometo me dedicar. O que a gente vai buscar é ', quer ? `a sua vida de volta: ${quer}.` : F('o que ele quer de volta', 'vida', 'paciente')] },
     { item: 'melhora', t: 'A primeira melhora', f: [tem(p.jornada.micro) ? `A primeira coisa que a gente vai buscar é esta: ${minus(semSemana(p.jornada.micro))}. ` : F('a primeira melhora', 'caminho'), m.melhora] },
-    { item: 'conte', t: 'Você pode contar comigo', f: [tem(p.entre.conte) ? falaCompleta(p.entre.conte) : F('como você diz que ele pode contar com você', 'canal', 'entregas')] },
+    { item: 'conte', t: 'Você pode contar comigo', f: [conteFala(p) || F('por onde ele fala com você', 'incluso', 'entregas')] },
     { item: 'conte', t: 'Se der uma crise', f: [criseFala(p) || F('o combinado para uma crise', 'crise', 'entregas')] },
     { item: 'recaida', t: 'Se tiver dia ruim', f: [m.recaida] },
     { item: 'papel', t: 'O seu papel', f: [m.papel] },
@@ -100,7 +116,7 @@ export function metodologia(p) {
     ['Tem um nome que diz o resultado', tem(p.promessa.nome) && !/acompanhamento|pacote|consultas|plano/i.test(p.promessa.nome), 'plano', 'promessa'],
     ['Tem 3 ou 4 etapas, com nomes que o paciente entende', fases.length >= 3 && fases.length <= 4, 'plano', 'caminho'],
     ['Cada etapa tem um objetivo', fases.length > 0 && fases.every((x) => x.objetivo), 'plano', 'caminho'],
-    ['Tem um mecanismo próprio: as causas que ele trata', causasDe(p).length >= 3, 'plano', 'explicacao'],
+    ['Tem um mecanismo próprio: as causas que ele trata', causasDe(p).length >= 3, 'plano', 'causas'],
     ['Explica como resolve, em palavras simples', tem(p.promessa.como), 'plano', 'explicacao'],
     ['Diz qual é a primeira melhora', tem(p.jornada.micro), 'plano', 'caminho'],
     ['Tem uma analogia', tem(p.conexao.analogias), 'plano', 'explicacao'],

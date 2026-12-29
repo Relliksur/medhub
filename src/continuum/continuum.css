@@ -181,11 +181,8 @@ input[type=radio], input[type=checkbox] { accent-color: var(--roxo); width: 20px
 .banco button { border: 0; background: none; text-align: left; padding: .7rem .2rem; width: 100%; font-size: .94rem; line-height: 1.45; }
 .banco button:hover { color: var(--roxo); }
 .banco small { display: block; font-weight: 700; color: var(--cobre-t); }
-.escolha { display: grid; gap: .5rem; }
-.pagina > .escolha { margin-top: 2.6rem; }
-.pagina > .escolha legend { font: 500 1.4rem/1.2 Fraunces, serif; color: var(--roxo); }
-.escolha label, .caixas label { display: flex; align-items: center; gap: .75rem; font-weight: 500; font-size: .97rem; margin: 0; border: 1.5px solid var(--fio); border-radius: 12px; padding: .7rem .9rem; min-height: 48px; cursor: pointer; flex-wrap: nowrap; }
-.escolha label.on, .caixas label.on { border-color: var(--roxo); background: var(--papel); }
+.caixas label { display: flex; align-items: center; gap: .75rem; font-weight: 500; font-size: .97rem; margin: 0; border: 1.5px solid var(--fio); border-radius: 12px; padding: .7rem .9rem; min-height: 48px; cursor: pointer; flex-wrap: nowrap; }
+.caixas label.on { border-color: var(--roxo); background: var(--papel); }
 .caixas { display: grid; gap: .5rem; }
 .lista-ed { display: grid; gap: .8rem; justify-items: start; }
 .lista-ed > ol, .lista-ed > .sugs, .lista-ed > .partes { width: 100%; margin: 0; }
@@ -197,10 +194,15 @@ input[type=radio], input[type=checkbox] { accent-color: var(--roxo); width: 20px
 .lista-ed .valores { display: grid; grid-template-columns: repeat(3, 1fr) 44px; gap: .5rem; align-items: end; background: var(--papel); border-radius: 16px; padding: .9rem 1rem 1rem; }
 .lista-ed .valores .nome { grid-column: 1 / 4; }
 .lista-ed .valores input { background: var(--fundo); }
-.lista-ed .valores .numero input { padding-right: .6rem !important; }
+.lista-ed .valores .numero input { padding-right: .6rem !important; } .lista-ed .valores .numero { display: flex; width: 100%; margin-bottom: 0; } .lista-ed .valores .numero .un { margin: 0; }
 .lista-ed .valores output { grid-column: 1 / -1; font-weight: 700; font-variant-numeric: tabular-nums; }
 .lista-ed .custo { grid-template-columns: 1.3fr 1fr 1fr 44px; }
 .lista-ed .custo .nome { grid-column: 1; grid-row: 1; } .lista-ed .custo .tira { grid-column: 4; grid-row: 1; }
+.grupo { border: 0; padding: 0; margin: 0; min-width: 0; } .grupo > legend { font-weight: 600; margin-bottom: .55rem; padding: 0; }
+.escolha { display: flex; flex-wrap: wrap; gap: .5rem; } .escolha label { position: relative; display: inline-flex; align-items: center; min-height: 48px; padding: .55rem 1.1rem; border: 1.5px solid var(--fio); border-radius: 999px; cursor: pointer; font-weight: 600; font-size: .95rem; } .escolha label.on { background: var(--roxo); border-color: var(--roxo); color: var(--sobre); } .escolha input { position: absolute; opacity: 0; width: 1px; height: 1px; } .escolha label:has(:focus-visible) { outline: 3px solid var(--cobre); outline-offset: 2px; }
+.em-branco { background: var(--lavado); border-radius: 18px; padding: 1.2rem 1.4rem; margin-top: 1.4rem !important; } .em-branco ul { list-style: none; padding: 0; margin: .6rem 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: .2rem 1.6rem; } .em-branco small { color: var(--fraco); margin-left: .5rem; } .em-branco .lk { min-height: 44px; text-align: left; }
+.sem-equipe .escolha { margin: .8rem 0 1rem; } .sem-equipe .escolha label { min-height: 44px; font-size: .9rem; } .sem-equipe .bt { margin-top: 1rem; }
+.antes { margin: 0 0 1.2rem; } .antes p { white-space: pre-line; margin-bottom: .8rem; }
 .duracao { display: flex; flex-wrap: wrap; gap: 1.2rem; align-items: end; }
 .duracao .campo { width: 9.5rem; margin: 0; }
 .exemplo { margin-top: .5rem; font-size: .94rem; }
@@ -322,7 +324,7 @@ button.cel:hover { border-color: var(--cobre); }
 .barra { display: flex; height: 26px; border-radius: 8px; overflow: hidden; gap: 2px; }
 .barra i, .rateio dt i { background: var(--cor); }
 .barra i { flex: 0 1 0; transition: flex-grow .3s; }
-.rateio .a { --cor: var(--roxo); } .rateio .b { --cor: var(--cobre); } .rateio .c { --cor: var(--fraco); } .rateio .d { --cor: var(--rubro); } .rateio .e { --cor: color-mix(in oklab, var(--cobre) 55%, var(--fundo)); }
+.rateio .a { --cor: var(--roxo); } .rateio .b { --cor: var(--cobre); } .rateio .c { --cor: var(--fraco); } .rateio .d { --cor: var(--rubro); } .rateio .f { --cor: var(--fio); } .rateio .e { --cor: color-mix(in oklab, var(--cobre) 55%, var(--fundo)); }
 .rateio dt { display: flex; align-items: center; gap: .5rem; }
 .rateio dt i { width: 12px; height: 12px; border-radius: 3px; }
 .rateio .total { font-weight: 700; border-top-width: 2px !important; }
@@ -536,7 +538,6 @@ th, td { text-align: left; padding: .55rem .8rem .55rem 0; border-bottom: 1px so
   .folha .canvas { grid-template-columns: 1fr 1.3fr 1fr; grid-template-areas: 'patologia plano entregas' 'paciente plano entregas' 'paciente plano parceiros' 'custos receita receita'; gap: 2mm; }
   .folha .cel { font-size: 7.6pt; line-height: 1.32; padding: 2mm 2.4mm; border: 1px solid var(--fio); }
   .folha .cel dl { gap: 1mm; } .folha .cel dt { font-size: 7pt; } .folha .cel-t { font-size: 11pt; margin-bottom: 1mm; }
-  .folha.doc { font-size: 9.6pt; } .folha.doc .doc-s { break-before: auto; margin: 0 0 6mm; padding-top: 3mm; } .folha.doc .doc-s h2 { font-size: 15pt; } .folha.doc .doc-s dl { grid-template-columns: 1fr 1fr; gap: 2.4mm 6mm; } .folha.doc .doc-s dl > div, .folha.doc tr, .folha.doc .doc-t { break-inside: avoid; } .folha.doc h2, .folha.doc h3 { break-after: avoid; } .folha.doc table { font-size: 8.8pt; } .folha.doc .tarefas { columns: 2; column-gap: 8mm; font-size: 8.8pt; } .folha.doc .tarefas label { padding: 1.4mm 0; gap: 2mm; grid-template-columns: 4.5mm 1fr; } .folha.doc .tarefas input { width: 3.6mm; height: 3.6mm; } .folha.doc .tarefas h2 { font-size: 12.5pt; } .folha.doc .tarefas li::before, .folha.doc .tarefas li { padding-left: 0 !important; } .folha.doc .tarefas li::before { content: none !important; } .folha.doc .rola { overflow: visible; }
   .folha .momentos li, .folha .objecoes div, .folha .explica div, .folha .degrau, .folha .tres-col > div { break-inside: avoid; }
   .folha .momentos { max-width: none; gap: .9rem; margin-top: .6rem; } .folha .diga { padding: .3rem .7rem; margin-bottom: .25rem; }
   .folha .explica, .folha .objecoes { max-width: none; gap: .6rem; }

@@ -28,6 +28,7 @@ export function exemplo(p, caminho) {
   const t = temaDe(p);
   const r = repertorio(p);
   return {
+    'paciente.historia': t.id === 'geral' ? 'Uma senhora chegou depois de três médicos, sem dormir e com medo de não melhorar. Eu revi tudo o que ela tomava, montei um plano com a equipe e acompanhei toda semana. Hoje ela voltou a viajar com a família.' : `${t.queixa[0] ? `Chegou me dizendo: “${t.queixa[0]}” ` : ''}Eu olhei o problema por inteiro, montei um plano com a equipe e acompanhei toda semana. Hoje voltou a viver o que mais queria: ${(t.desejo[0] ?? 'a rotina de antes').toLowerCase()}.`,
     'paciente.patologias': 'Minha primeira consulta dura uma hora. Eu olho o problema por inteiro, junto o procedimento com a fisioterapia no mesmo plano e acompanho toda semana. A maioria receita um remédio e pede para voltar daqui a meses.',
     'paciente.quem': t.id === 'geral' ? 'Mulheres e homens de 40 a 60 anos, ativos no trabalho, com filhos em casa, que já passaram por vários médicos e cansaram de tentar.' : t.perfil[0],
     'problema.queixa': t.queixa[0] ? `“Doutor, eu não aguento mais. ${t.queixa[0]}”` : '“Doutor, eu já fui em todo mundo e ninguém resolve.”',
@@ -39,7 +40,7 @@ export function exemplo(p, caminho) {
     'trat.simples': `${lista(r.simples.slice(0, 3))}. Costuma melhorar com o plano base.`,
     'trat.complexo': `${lista(r.complexo.slice(0, 3))}. Vai precisar de mais sessões e de mais atenção.`,
     'trat.casa': `${lista(r.habitos.slice(0, 3))}.`,
-    'promessa.causas': `${lista(t.causas.slice(0, 5))}.`,
+    causas: `${t.causas[0] ?? 'Sono ruim'}: ajuste da rotina e da medicação. ${t.causas[1] ?? 'Falta de força'}: fortalecimento com o fisioterapeuta. ${t.causas[2] ?? 'Alimentação'}: orientação do nutricionista.`,
   }[caminho] ?? '';
 }
 // Sugestões de nome para as listas de patologias e procedimentos.

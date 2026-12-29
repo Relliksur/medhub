@@ -43,15 +43,23 @@ Blocos e perguntas:
 - O Canvas é o modelo do produto, como o Business Model Canvas é o de um negócio. São 7 blocos: Patologia, Paciente, Plano, Entregas, Parceiros, Custos, Receita (`BLOCOS` em `plano.js`, `PASSOS` em `passos.js`).
 - Técnica de consulta e de venda (conexão, dois caminhos, faixa, fechamento) não é pergunta: o roteiro escreve sozinho com as respostas. Quem fecha e o nome da secretária ficam na tela do roteiro.
 - Perguntas abertas e específicas, sem listas de opções para somar na resposta. Quem trava abre um exemplo (`exemplo` em `repertorio.js`). O motor tira o miolo da frase por regra (`nucleo`, `itens` em `motor.js`); resposta longa vira espaço entre parênteses na fala, com o texto inteiro como lembrete.
+- São 16 telas. Nenhuma resposta é pedida duas vezes: antes de somar uma pergunta, confira se outra já traz a mesma resposta. Escolha com botão só para fato (quem decide, onde atende).
+- `paciente.decide`: quando a família decide, o roteiro, a explicação e as objeções são outros (`roteiroFamilia`). O filho não é o paciente.
+- `causas` são linhas (causa e o que o plano faz com ela): é a metodologia. `pendencias` lista o que ficou em branco; bloco concluído não quer dizer completo.
+- Pergunta que saiu continua à vista só em plano que já tinha a resposta (`antigo` em `passos.js`).
 - De 1 a 4 patologias (`pats`). Não perguntar quantidade nem origem de pacientes: isso é captação.
 - Sem nível de evidência científica. O plano lista procedimentos e profissionais indicados, com o resultado esperado.
 - Um plano tem uma duração. Outra duração é outro plano (`outraDuracao` copia e ajusta consultas e sessões).
 
 Custo e preço:
 - Cada linha de `parceiros`, `procs` e `custos` tem o caso simples e o complexo (campo com `C` no fim; em branco vale o do simples).
-- Margem é sobre o preço: preço = custo / (1 - margem - impostos), sempre para cima, terminado em 997. Quem escolhe é o médico (50, 60, 70, 80 ou ajuste fino); 60% é só o ponto de partida, não uma regra de preço. O honorário do médico é custo, pago antes do lucro.
+- Margem é sobre o preço: preço = custo / (1 - margem - impostos) / (1 - desconto à vista), sempre para cima, terminado em 997. Quem escolhe é o médico (de 0 a 80%); 20% é só o ponto de partida, e zero vale, porque o honorário já está no custo. O honorário do médico é custo, pago antes do lucro.
 - O complexo usa a mesma margem sobre o custo dele. A folga (`calc.folga`) só vale enquanto o complexo não tem custo próprio, para a faixa existir. `seComplicar` diz se o valor do caso simples paga um caso que complicou.
 
 Entregáveis: `engine/documento.js` monta o documento e o checklist; o roteiro vem do `motor.js`. O PDF junta os três.
 
 Planos de versões anteriores (`rxv` menor que 5): `deAntes`, em `plano.js`, muda o texto de lugar sem perder nada e troca a margem antiga pela porcentagem equivalente, para o preço não mudar sozinho.
+
+O PDF: `telas/Apresentacao.jsx` monta páginas de 1920 x 1080 com as respostas e o navegador imprime ("Baixar em PDF"). Página sem resposta some, e texto longo encolhe até caber. O texto é o da pessoa, com maiúscula, ponto final e acento corrigidos por regra (`acentos` em `motor.js`); não há IA reescrevendo. A folha do paciente continua em A4.
+
+Versão 6 do formato: `deCinco` converte planos da versão 5 sem mudar o preço. A margem mostrada cai porque passa a contar o desconto à vista, que antes saía dela.
