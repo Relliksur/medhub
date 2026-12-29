@@ -38,6 +38,7 @@ export default function Planos({ conta }) {
                 </a>
                 <div className="plano-a">
                   <button className="bt mini" onClick={() => ir(`plano/${p.id}${p.done < 7 ? '/conversa' : ''}`)}>{p.done < 7 ? 'Continuar' : 'Abrir'}</button>
+                  {conta.role === 'facilitador' && p.mine && <button className="bt mini" onClick={() => ir(`plano/${p.id}/enviar`)}>{p.convite ? 'Reenviar convite' : 'Enviar para o médico'}</button>}
                   <button className="bt mini fino" onClick={duplicar(p.id)}>Duplicar</button>
                   <button className="bt mini fino" onClick={arquivo(p.id)}>Baixar</button>
                   <BotaoConfirma className="mini fino" rotulo={p.mine ? 'Excluir' : 'Sair do plano'} confirma={p.mine ? 'Excluir mesmo?' : 'Sair mesmo?'} aoConfirmar={faz(() => api('DELETE', `/planos/${p.id}`), p.mine ? 'Plano excluído' : 'Você saiu do plano')} />

@@ -16,7 +16,7 @@ export function Passar({ id, p, mudar, gravar, info, aberta, aoFechar, aoEnviar 
   const nome = p.meta.medico.trim();
   const texto = r && `${nome ? `${nome}, ` : ''}aqui está o plano que montamos juntos${p.promessa.nome ? `: ${p.promessa.nome.trim()}` : ''}. Abra o link, crie a sua senha e ele já estará na sua conta: ${r.link}`;
   return (
-    <Janela titulo={r ? 'Convite pronto' : 'Passar o plano para o médico'} aberta={aberta} aoFechar={aoFechar}>
+    <Janela titulo={r ? 'Convite pronto' : 'Enviar o plano para o médico'} aberta={aberta} aoFechar={aoFechar}>
       {r ? (
         <>
           <p>{r.enviado ? <>Mandei o e-mail para <b>{r.email}</b>. Se não chegar em instantes, peça para olhar o spam ou mande o link por aqui.</> : <>O e-mail não saiu agora, mas o convite vale. Mande o link pelo WhatsApp.</>}</p>

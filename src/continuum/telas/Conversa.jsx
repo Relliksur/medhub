@@ -1,10 +1,10 @@
 // A conversa: uma pergunta por vez à esquerda, o plano se desenhando à direita.
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Pencil } from 'lucide-react';
 import { usePlano } from '../usePlano';
 import { bloco, BLOCOS, blocoComecou, blocosProntos, troca } from '../engine/plano';
 import { comentar } from '../engine/motor';
-import { PASSOS, pendencias, texto, vazioNoPasso } from '../engine/passos';
+import { indiceDoPasso, PASSOS, pendencias, texto, vazioNoPasso } from '../engine/passos';
 import { Arcos, Janela, Topo, ir } from '../partes/base';
 import { Balanca, Campo } from '../partes/Campos';
 import { Canvas, Jornada } from '../partes/Canvas';
@@ -28,8 +28,8 @@ export function Falhou({ erro }) {
 // (bloco que nunca foi aberto começa sempre do primeiro: há passos sem campo de texto, como a lista de parceiros)
 export const passoPendente = (p, k) => (p.passo[k] || p.done[k] ? Math.max(0, PASSOS[k].findIndex((s) => vazioNoPasso(p, s))) : 0);
 
-export default function Conversa({ id }) {
-  const { plano: p, erro, estado, conflito, mudar, definir, resolver } = usePlano(id);
+export default function Conversa({ id, conta }) {
+  const { plano: p, erro, estado, conflito, mudar, definir, resolver, info } = usePlano(id);
   const [festa, setFesta] = useState(null); // bloco que acabou de ser concluído
   const [verCanvas, setVerCanvas] = useState(false);
   const [fala, setFala] = useState(null); // comentário sobre a resposta anterior
@@ -90,8 +90,9 @@ export default function Conversa({ id }) {
 
   return (
     <div className="conversa">
-      <Topo meio={<><b>{nome}</b><Estado estado={estado} /></>}>
+      <Topo meio={<><button type="button" className="nome-topo" title="Mudar o nome do plano" onClick={() => { setFala(null); setVerCanvas(false); vai('plano', indiceDoPasso('plano', 'promessa')); }}><b>{nome}</b><Pencil size={13} aria-label="Mudar o nome" /></button><Estado estado={estado} /></>}>
         <a className="lk" href="#/">Meus planos</a>
+        {conta?.role === 'facilitador' && info?.mine && <a className="lk enviar" href={`#/plano/${id}/enviar`}>Enviar para o médico</a>}
         <a className="bt mini" href={`#/plano/${id}`}>Ver o plano</a>
       </Topo>
       <nav aria-label="Blocos do plano">

@@ -1,9 +1,10 @@
 // O plano pronto: desenho e explicação, números, Raio-X, roteiro da consulta e acompanhamento.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { Pencil } from 'lucide-react';
 import { api } from '../api';
 import { usePlano } from '../usePlano';
-import { atendeEmCasa, bloco, BLOCOS, blocosProntos, brl, calcular, FATORES, INDICADORES, num, NUMEROS_PAINEL, outraDuracao, planoExemplo, raioX, RETENCAO, semanaISO, taxas, tem, troca } from '../engine/plano';
+import { atendeEmCasa, avisoCFM, avisoNome, bloco, BLOCOS, blocosProntos, brl, calcular, FATORES, INDICADORES, num, NUMEROS_PAINEL, outraDuracao, planoExemplo, raioX, RETENCAO, semanaISO, taxas, tem, troca } from '../engine/plano';
 import { conteFala, criseFala, diagnostico, falaCompleta, frase, objecoes, renovacaoFala, roteiro, roteiroTexto, sugerirRaioX, textoWhatsApp } from '../engine/motor';
 import { PERGUNTAS } from '../engine/raiox-perguntas';
 import { indiceDoPasso, pendencias } from '../engine/passos';
@@ -35,6 +36,9 @@ export function Exemplo({ aba = '' }) {
 function Tela({ id, base, aba, p, mudar, definir, gravar, estado, irAo, exemplo, info, setInfo, guia }) {
   const [passando, setPassando] = useState(false);
   const podePassar = guia && info?.mine;
+  // plano/ID/enviar abre a janela do convite: é o caminho da lista, da conversa e do topo
+  useEffect(() => { if (aba === 'enviar' && podePassar) setPassando(true); }, [aba, podePassar]);
+  const fechar = () => { setPassando(false); if (aba === 'enviar') ir(base); };
   const atual = ABAS.some(([k]) => k === aba) ? aba : '';
   const [folha, setFolha] = useState(null); // o que está indo para a impressão
   const abas = useRef(null);
@@ -55,11 +59,12 @@ function Tela({ id, base, aba, p, mudar, definir, gravar, estado, irAo, exemplo,
     <>
       <Topo meio={<><b>{exemplo ? 'Plano de exemplo' : p.promessa.nome.trim() || 'Plano novo'}</b>{!exemplo && <Estado estado={estado} />}</>}>
         <a className="lk" href="#/">Meus planos</a>
-        {exemplo ? <a className="bt mini cheio" href="#/novo">Criar o meu</a> : <a className="bt mini" href={`#/plano/${id}/conversa`}>{blocosProntos(p) < 7 ? 'Continuar a conversa' : 'Editar'}</a>}
+        {podePassar && <button type="button" className="lk enviar" onClick={() => setPassando(true)}>{info.convite ? 'Reenviar o convite' : 'Enviar para o médico'}</button>}
+        {exemplo ? <a className="bt mini cheio" href="#/novo">Criar o meu</a> : <a className="bt mini" href={`#/plano/${id}/conversa`}>{blocosProntos(p) < 7 ? <>Continuar<span className="some-cel">&nbsp;a conversa</span></> : 'Editar'}</a>}
       </Topo>
       <nav className="abas" aria-label="Partes do plano" ref={abas}>{ABAS.map(([k, t]) => <a key={k} href={`#/${base}${k ? `/${k}` : ''}`} aria-current={k === atual ? 'page' : undefined}>{t}</a>)}</nav>
       <main className="pagina larga"><T {...x} /></main>
-      {podePassar && <Passar id={id} p={p} mudar={mudar} gravar={gravar} info={info} aberta={passando} aoFechar={() => setPassando(false)} aoEnviar={(e) => setInfo((y) => ({ ...y, convite: e }))} />}
+      {podePassar && <Passar id={id} p={p} mudar={mudar} gravar={gravar} info={info} aberta={passando} aoFechar={fechar} aoEnviar={(e) => setInfo((y) => ({ ...y, convite: e }))} />}
       {folha && createPortal(<Folha tipo={folha} p={p} />, document.body)}
     </>
   );
@@ -91,7 +96,23 @@ const ENTREGAVEIS = [
   ['roteiro', 'O roteiro da consulta', 'Os 12 passos, com as suas palavras, e o que responder se ele hesitar.'],
   ['checklist', 'O checklist para começar', 'Parceiro, local, fornecedor, contrato: tudo o que precisa estar resolvido.'],
 ];
-function Desenho({ base, p, definir, irAo, imprimir, exemplo, info, podePassar, passar }) {
+// O nome se muda no próprio título, sem procurar a pergunta.
+function Nome({ p, mudar }) {
+  const [v, setV] = useState(null); // null = só lendo
+  const nome = p.promessa.nome.trim();
+  if (v === null) return <div className="nome-plano"><h1>{nome || 'Seu plano ainda não tem nome'}</h1>{mudar && <button type="button" className="bt mini" onClick={() => setV(nome)}><Pencil size={15} />{nome ? 'Mudar o nome' : 'Dar um nome'}</button>}</div>;
+  const salva = (e) => { e.preventDefault(); mudar('promessa.nome', v.trim()); setV(null); };
+  const aviso = avisoCFM(v) ?? avisoNome(v);
+  return (
+    <form className="nome-plano editando" onSubmit={salva} onKeyDown={(e) => { if (e.key === 'Escape') setV(null); }}>
+      <label htmlFor="nome-plano">Nome do plano</label>
+      <input id="nome-plano" autoFocus maxLength={120} autoComplete="off" placeholder="Retorno Seguro" value={v} onChange={(e) => setV(e.target.value)} />
+      {aviso && <p className="alerta" role="status">{aviso.texto}</p>}
+      <div className="acoes"><button className="bt cheio">Guardar o nome</button><button type="button" className="bt" onClick={() => setV(null)}>Cancelar</button></div>
+    </form>
+  );
+}
+function Desenho({ mudar, base, p, definir, irAo, imprimir, exemplo, info, podePassar, passar }) {
   const c = calcular(p);
   const d = diagnostico(p);
   const falta = BLOCOS.filter((b) => !p.done[b.k]);
@@ -99,7 +120,7 @@ function Desenho({ base, p, definir, irAo, imprimir, exemplo, info, podePassar, 
     <>
       <section className="capa">
         <div>
-          <h1>{p.promessa.nome.trim() || 'Seu plano ainda não tem nome'}</h1>
+          <Nome p={p} mudar={exemplo ? null : mudar} />
           {tem(p.promessa.frase) && <p className="capa-meta">“{falaCompleta(p.promessa.frase)}”</p>}
           <p className="fraco">{[p.meta.medico, p.meta.esp].filter(tem).join(', ')}</p>
         </div>
@@ -109,7 +130,7 @@ function Desenho({ base, p, definir, irAo, imprimir, exemplo, info, podePassar, 
       {info && !info.mine && <p className="fraco">Este plano é de {info.dono}. O que você mudar aparece para {info.dono}.</p>}
       {podePassar && info.convite && <p className="nota">Convite enviado para {info.convite}. Quando for aceito, o plano passa para a conta do médico.</p>}
       <div className="acoes">
-        {podePassar && <button className="bt cheio" onClick={passar}>{info.convite ? 'Reenviar o convite' : 'Passar para o médico'}</button>}
+        {podePassar && <button className="bt cheio" onClick={passar}>{info.convite ? 'Reenviar o convite' : 'Enviar para o médico'}</button>}
         <button className={`bt ${podePassar ? '' : 'cheio'}`} onClick={() => imprimir('completo')}>Baixar em PDF</button>
         <button className="bt" onClick={() => imprimir('paciente')}>Folha do paciente</button>
         <a className="bt" href={`https://wa.me/?text=${encodeURIComponent(textoWhatsApp(p))}`} target="_blank" rel="noreferrer">Enviar no WhatsApp</a>

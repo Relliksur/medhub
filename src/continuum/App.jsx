@@ -41,7 +41,7 @@ export default function App() {
   else if (tela === 'nova-senha') corpo = <Acesso modo="nova-senha" token={id} aoEntrar={setConta} />;
   else if (!conta) corpo = <Acesso modo={ABERTAS.includes(tela) ? tela : 'entrar'} voltarPara={ABERTAS.includes(tela) ? '' : rota.join('/')} aoEntrar={setConta} />;
   else if (tela === 'novo') corpo = <Novo conta={conta} />;
-  else if (tela === 'plano' && id && aba === 'conversa') corpo = <Conversa key={id} id={id} />;
+  else if (tela === 'plano' && id && aba === 'conversa') corpo = <Conversa key={id} id={id} conta={conta} />;
   else if (tela === 'plano' && id) corpo = <Pronto key={id} id={id} aba={aba} conta={conta} />;
   else if (tela === 'exemplo') corpo = <Exemplo aba={id} />;
   else if (tela === 'como-funciona') corpo = <ComoFunciona />;
