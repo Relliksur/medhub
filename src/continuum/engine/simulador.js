@@ -4,6 +4,7 @@
 import { avisoCFM, avisoNome, avisoTrato, blocoComecou, BLOCOS, calcular, normalizar, num, pega, planoDeModelo, planoVazio, raioX, troca } from './plano.js';
 import { comentar, diagnostico, custosSug, frase, linhaDoTempo, parceirosSug, procsSug, renovacaoFala, roteiro, roteiroTexto, sugerir, sugerirRaioX, textoWhatsApp } from './motor.js';
 import { economias, enxugar, valorPercebido } from './balanca.js';
+import { doisCaminhos, equipe, escada, falaDoMecanismo, mecanismo, MECANISMOS, ponte, quebra, rotina } from './desenhos.js';
 import { checklist, documentoTexto } from './documento.js';
 import { explicacaoTexto } from './explicacao.js';
 import { exemplo, REPERTORIO } from './repertorio.js';
@@ -90,10 +91,16 @@ export function conferir(p, comentarios = []) {
   const partes = c.tempo + c.terceiros + c.impostos + c.margem + c.desconto;
   if (Math.abs(partes - c.alvo) > 0.01) erros.push('as partes não somam o valor-alvo');
   const textos = [roteiroTexto(p), textoWhatsApp(p), documentoTexto(p), ...checklist(p).grupos.flatMap((g) => g.itens.map((x) => `${x.t}. ${x.d}`)), ...diagnostico(p).map((x) => x.texto), ...comentarios.map((x) => x[2])];
+  // os desenhos: a fala de cada modelo e tudo o que entra escrito neles
+  const falasMec = MECANISMOS.map((x) => falaDoMecanismo(p, x.id));
+  const escritos = []; const junta = (x) => (typeof x === 'string' ? escritos.push(x) : x && typeof x === 'object' && Object.values(x).forEach(junta));
+  [ponte(p), escada(p), equipe(p), rotina(p), doisCaminhos(p), mecanismo(p).nos, mecanismo(p).causas].forEach(junta);
+  for (const x of escritos) if (x && quebra(x, 368, 28, 9).linhas.length > 9) erros.push(`texto comprido demais num desenho: ${x.slice(0, 50)}`);
+  textos.push(...falasMec, ...escritos.filter(Boolean));
   for (const t of textos) { const m = t.match(/undefined|NaN|null|\[object|\.\.(?!\.)|,\s*,| {3,}|: \./); if (m) erros.push(`texto estranho "${m[0]}": …${t.slice(Math.max(0, m.index - 40), m.index + 30)}…`); }
   for (const k of ['promessa.frase', 'promessa.nome', 'entre.conte', 'crise.msg', 'crise.avisa', 'crise.ps']) if (avisoCFM(pega(p, k)) || (k === 'promessa.frase' && avisoTrato(pega(p, k))) || (k === 'promessa.nome' && avisoNome(pega(p, k)))) erros.push(`sugestão fora da regra em ${k}`);
   // o que o paciente ouve ou lê: um trato, sem semana marcada, sem "de 7 para 3", sem garantia e sem kit
-  const paciente = [roteiroTexto(p), textoWhatsApp(p), explicacaoTexto(p), ...renovacaoFala(p), ...linhaDoTempo(p).marcos.map((x) => x.d)].join(' ').split(frase(p.paciente.perfil) || '\n').join(''); // o perfil pode dizer “há 6 semanas”
+  const paciente = [roteiroTexto(p), textoWhatsApp(p), explicacaoTexto(p), ...falasMec, ...renovacaoFala(p), ...linhaDoTempo(p).marcos.map((x) => x.d)].join(' ').split(frase(p.paciente.perfil) || '\n').join(''); // o perfil pode dizer “há 6 semanas”
   const robo = paciente.match(/\bsemanas? \d|\d+ semanas|\b(de|do) \d+ para \d|\bgarantia\b|\bkit\b|\bbônus\b/i);
   if (robo) erros.push(`fala de robô "${robo[0]}": …${paciente.slice(Math.max(0, robo.index - 40), robo.index + 30)}…`);
   if (/gast(a|o) (hoje|por mês|com o problema)|seguir como está|troca de gasto|custo de não tratar/i.test(textos.join(' '))) erros.push('compara o valor do plano com gasto do paciente');

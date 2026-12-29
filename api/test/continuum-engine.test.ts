@@ -480,3 +480,35 @@ test("procedimento em branco já está no honorário; pela metade, avisa", () =>
   p.procs = [{ ...P.VAZIO.procs, nome: "Ultrassom à beira-leito", qtd: "2" }];
   assert.ok(M.diagnostico(p).some((x: any) => /Ultrassom/i.test(x.texto)));
 });
+
+test("desenhos: corta a resposta sem mudar o sentido, escolhe o modelo e aceita a troca", async () => {
+  // @ts-ignore
+  const D = await import("../../src/continuum/engine/desenhos.js");
+  assert.deepEqual(D.pontos("não teve acompanhamento, não teve equipe, não teve orientação"), ["Sem acompanhamento", "Sem equipe", "Sem orientação"]);
+  assert.equal(D.pontos("Não quero que ele sinta dor, sofra"), null, "a negação vale para a frase inteira");
+  assert.deepEqual(D.pontos("Fisioterapia, remédio, com pouca melhora"), ["Fisioterapia", "Remédio, com pouca melhora"]);
+  assert.equal(D.pontos(""), null);
+  for (const [pat, tipo] of [["Cuidado pós alta", "reserva"], ["Dor lombar crônica", "ciclo"], ["Fibromialgia", "ciclo"], ["Emagrecimento", "sanfona"], ["Melasma", "iceberg"]]) {
+    const p = P.planoVazio(); p.pats = [pat]; p.causas = ["Sono", "Peso", "Estresse"].map((causa) => ({ causa, faz: "" }));
+    assert.equal(D.mecanismoSugerido(p), tipo, pat);
+    for (const m of D.MECANISMOS) assert.ok(!/undefined|\d+%|garant|cura\b/i.test(D.falaDoMecanismo(p, m.id)), m.id);
+  }
+  const p = P.normalizar({ ...P.planoVazio(), desenho: { tipo: "iceberg", fala: "Do meu jeito", nos: "a\nb\nc" } });
+  assert.equal(D.mecanismo(p).tipo, "iceberg"); assert.equal(D.mecanismo(p).fala, "Do meu jeito.");
+  assert.equal(P.normalizar({ ...p, desenho: { tipo: "<x>" } }).desenho.tipo, "");
+  assert.equal(P.normalizar({ rxv: 6 }).desenho.fala, "", "plano gravado antes dos desenhos abre normal");
+  assert.equal(D.quantos(P.planoVazio()), 1);
+  assert.ok(D.quantos(P.planoExemplo()) >= 4);
+  assert.equal(D.quebra("uma frase um pouco maior que a linha", 200, 30, 4).linhas.join(" "), "uma frase um pouco maior que a linha");
+});
+
+test("ponte: o que a pessoa deixou de viver não aparece como o que ela faz hoje", async () => {
+  // @ts-ignore
+  const D = await import("../../src/continuum/engine/desenhos.js");
+  const p = P.planoVazio();
+  p.problema.porque = "não teve orientação, não teve equipe"; p.paciente.desejo = "Voltar a correr"; p.problema.deixou = "Usar as roupas que gosta, sair com os amigos";
+  assert.equal(D.ponte(p).tHoje, "O que deixou de viver");
+  p.problema.queixa = "Dor no joelho";
+  assert.equal(D.ponte(p).tHoje, "Hoje");
+  assert.deepEqual(D.quebra("eixo hipotálamo-hipófise-adrenal", 270, 30, 4).linhas, ["eixo hipotálamo-", "hipófise-adrenal"]);
+});

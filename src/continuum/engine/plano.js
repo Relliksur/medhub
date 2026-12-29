@@ -107,6 +107,7 @@ export function planoVazio(config = {}, meta = {}) {
     minhasTarefas: [], // tarefas que a pessoa escreveu: { t, ok }
     treino: {}, // roleplay: item da explicação -> true
     mundo: '', // mundo do paciente usado nas analogias
+    desenho: { tipo: '', fala: '', nos: '' }, // o desenho do mecanismo; vazio, o sistema escolhe e escreve
     ret: {}, // checklist de retenção: "grupo-item" -> true
     semanas: {}, // painel: "2027-W02" -> { eleg, ofertas, ... }
     confirmar: [], // campos que vieram de um modelo e ainda não foram validados
@@ -128,7 +129,7 @@ const ehObjeto = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 export function normalizar(entrada, config, meta) {
   const e = ehObjeto(entrada) ? entrada : {};
   const p = planoVazio(config, meta);
-  for (const k of ['meta', 'paciente', 'problema', 'trat', 'promessa', 'jornada', 'conexao', 'entregas', 'entre', 'crise', 'metricas', 'invest', 'ciclo', 'calc']) {
+  for (const k of ['meta', 'paciente', 'problema', 'trat', 'promessa', 'jornada', 'conexao', 'entregas', 'entre', 'crise', 'metricas', 'invest', 'ciclo', 'calc', 'desenho']) {
     if (!ehObjeto(e[k])) continue;
     for (const f of Object.keys(p[k])) {
       if (f === 'nicho') continue;
@@ -159,6 +160,7 @@ export function normalizar(entrada, config, meta) {
   if (ehObjeto(e.tarefas)) for (const k of Object.keys(e.tarefas).slice(0, 200)) if (/^[a-z0-9-]{2,80}$/.test(k) && e.tarefas[k] === true) p.tarefas[k] = true;
   if (Array.isArray(e.minhasTarefas)) p.minhasTarefas = e.minhasTarefas.slice(0, 60).filter((x) => ehObjeto(x) && tem(texto(x.t))).map((x) => ({ t: texto(x.t).slice(0, 300), ok: x.ok === true }));
   if (ehObjeto(e.treino)) for (const k of Object.keys(e.treino).slice(0, 12)) if (/^[a-z]{2,12}$/.test(k) && e.treino[k] === true) p.treino[k] = true;
+  if (!['reserva', 'ciclo', 'sanfona', 'iceberg'].includes(p.desenho.tipo)) p.desenho.tipo = '';
   if (typeof e.mundo === 'string' && /^[a-z]{2,12}$/.test(e.mundo)) p.mundo = e.mundo;
   if (ehObjeto(e.semanas)) {
     for (const s of Object.keys(e.semanas).filter((x) => /^\d{4}-W\d{2}$/.test(x)).sort().slice(-60)) {

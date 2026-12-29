@@ -1,4 +1,4 @@
-/* O documento em PDF. Medidas em px de uma página 1920 x 1080. Cores fixas: não muda com o modo escuro. */
+/* O documento em PDF e os desenhos (.dz, que também aparecem na tela). Medidas em px de uma página 1920 x 1080. Cores fixas: não muda com o modo escuro. */
 .folha.apr { display: block; position: fixed; left: -99999px; top: 0; width: 1920px; font: 400 30px/1.42 Manrope, sans-serif; color: #2A2230; }
 .apr * { box-sizing: border-box; margin: 0; padding: 0; }
 .apg { position: relative; width: 1920px; height: 1080px; padding: 70px 115px 96px; background: #F8F0E5; overflow: hidden; display: flex; flex-direction: column; }
@@ -27,6 +27,8 @@
 .apr .duas > :only-child { grid-column: 1 / -1; }
 .apr .tres-c { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 34px; }
 .apr .lado { background: #EFE0CB; border-radius: 28px; padding: 44px 50px; } .apr .lado p { font-size: 34px; margin-top: 18px; } .apr .lado p + h2 { margin-top: 34px; } .apr .lado.roxo { background: #4A2A6B; color: #F8F0E5; } .apr .lado.roxo h2 { color: #F8F0E5; }
+.dz { display: block; width: 100%; height: auto; } .apr .dz { width: 1690px; margin: 0 auto; flex: none; } .apr .menor-d .dz { width: 1260px; } .apr .medio-d .dz { width: 1400px; }
+.apr .lado ul { list-style: none; margin-top: 20px; display: grid; gap: 14px; } .apr .lado li { font-size: 34px; line-height: 1.3; padding-left: 34px; position: relative; } .apr .lado li::before { content: ''; position: absolute; left: 0; top: 17px; width: 12px; height: 12px; border-radius: 50%; background: #B8743F; } .apr .lado.roxo li::before { background: #E3B07D; } .apr .lado ul + h2 { margin-top: 34px; }
 .apr .fala { color: #4A2A6B; font-size: 42px; line-height: 1.32; text-wrap: pretty; }
 .apr .tb { width: 100%; border-collapse: collapse; } .apr .tb th, .apr .tb td { text-align: left; vertical-align: middle; padding: 16px 36px 16px 0; border: 0; border-bottom: 2px solid #D2BB9D; font-size: 32px; line-height: 1.32; font-weight: 400; } .apr .tb thead th { font-weight: 700; font-size: 28px; color: #855023; border-bottom: 4px solid #4A2A6B; } .apr .tb tbody th { font: 500 35px/1.22 Fraunces, serif; color: #4A2A6B; width: 38%; }
 .apr .avalor tbody th, .apr .avalor thead th:first-child { width: 20%; } .apr .avalor td, .apr .avalor thead th + th { width: 40%; padding-left: 36px; } .apr .avalor thead th { font: 500 42px/1.15 Fraunces, serif; color: #4A2A6B; } .apr .avalor td { font-size: 30px; } .apr .avalor strong { display: block; font-size: 72px; line-height: 1.1; color: #4A2A6B; letter-spacing: -.02em; } .apr .avalor .on { background: #EADDE6; }
@@ -45,3 +47,6 @@
   .apg { break-after: page; break-inside: avoid; } .apg:last-child { break-after: auto; }
   body:has(.folha.apr) { background: #F8F0E5; margin: 0; }
 }
+.apr .fala.mec { font-size: 34px; line-height: 1.34; }
+.apr .fala.xg { font-size: 62px; line-height: 1.26; letter-spacing: -.01em; }
+.apr .miolo > div > div > h2:has(+ .xg) { margin-bottom: 26px; }

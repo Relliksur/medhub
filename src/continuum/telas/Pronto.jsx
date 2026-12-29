@@ -8,6 +8,7 @@ import { atendeEmCasa, avisoCFM, avisoNome, bloco, BLOCOS, blocosProntos, brl, c
 import { conteFala, criseFala, diagnostico, falaCompleta, frase, objecoes, renovacaoFala, roteiro, roteiroTexto, sugerirRaioX, textoWhatsApp } from '../engine/motor';
 import { PERGUNTAS } from '../engine/raiox-perguntas';
 import { indiceDoPasso, pendencias } from '../engine/passos';
+import { quantos } from '../engine/desenhos';
 import { Arcos, avisar, copiar, dia, Medidor, Topo, ir } from '../partes/base';
 import { Balanca, Custos, Dinheiro, Economia, ForaDaLista, recusar, ListaValores, Numero, Preco, SemEquipe } from '../partes/Campos';
 import { Canvas, Jornada } from '../partes/Canvas';
@@ -138,6 +139,7 @@ function Desenho({ mudar, base, p, definir, irAo, imprimir, exemplo, info, podeP
         <a className="bt" href={`https://wa.me/?text=${encodeURIComponent(textoWhatsApp(p))}`} target="_blank" rel="noreferrer">Enviar no WhatsApp</a>
         <button className="bt fino" onClick={() => copiar(textoWhatsApp(p), 'Resumo copiado')}>Copiar resumo</button>
       </div>
+      <p className="fraco">O PDF sai com {quantos(p)} {quantos(p) > 1 ? 'desenhos montados' : 'desenho montado'} com as {exemplo ? '' : 'suas '}respostas{exemplo ? ' do plano' : ''}. <a className="lk" href={`#/${base}/explicacao`}>{exemplo ? 'Ver os desenhos' : 'Ver e escolher os desenhos'}</a></p>
       {!exemplo && falta.length > 0 && <p className="nota">Ainda {falta.length > 1 ? 'faltam os blocos' : 'falta o bloco'} {falta.map((b) => b.t).join(', ')}. <button className="lk" onClick={() => irAo(falta[0].k)}>Continuar de onde parei</button></p>}
       {!exemplo && !falta.length && <EmBranco p={p} irAo={irAo} definir={definir} />}
       <Balanca p={p} />

@@ -69,3 +69,7 @@ Versão 6 do formato: `deCinco` converte planos da versão 5 sem mudar o preço.
 `diagnostico`, `economias` e `pendencias` devolvem itens com `id` estável. O que a pessoa recusa, dispensa ou já aplicou vai para `plano.recusados` e some da lista; passar `true` como segundo argumento traz tudo de novo. O id de avisos sobre uma lista (`procs:`, `equipe:`, `custos:`) leva os nomes: se entrar um item novo sem valor, o aviso volta.
 
 Procedimento sem quantidade e sem valor já está no honorário (`noHonorario`) e aparece como incluído. Zero escrito é que não entra.
+
+## Os desenhos do documento
+
+`engine/desenhos.js` decide o que entra (corta respostas em itens, escolhe o modelo do mecanismo, escreve a fala) e `partes/Desenhos.jsx` desenha em SVG puro. Sem IA e sem custo por uso. São sete: a ponte, o mecanismo (quatro modelos: poupança de saúde, roda, vai e volta, iceberg), a escada, os dois caminhos, a equipe, a linha entre as consultas e o ciclo da semana. Desenho sem resposta suficiente não aparece. A escolha e a fala da pessoa ficam em `plano.desenho`; vazio, vale o sugerido. Para criar um modelo novo: um item em `MECANISMOS`, a fala em `falaDoMecanismo`, o SVG em `MODELO` e o id na lista de `normalizar`.
