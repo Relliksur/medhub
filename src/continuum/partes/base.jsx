@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Moon, Sun } from 'lucide-react';
 import { BLOCOS } from '../engine/plano';
 
 // A marca do Continuum: arcos que se completam. Cada bloco concluído desenha um dos 7.
@@ -18,8 +19,21 @@ export function Arcos({ prontos = 7, ativo = -1, className = '', animar = false 
 export const ir = (caminho) => { window.location.hash = `#/${caminho}`; };
 export const Marca = ({ para = '' }) => <a className="marca" href={`#/${para}`} aria-label="Continuum, ir para meus planos">Continuum<i /></a>;
 
+// Claro ou escuro. Sem escolha, segue o aparelho.
+export const temaAtual = () => document.documentElement.dataset.tema || 'auto';
+export function mudaTema(t) {
+  if (t === 'auto') delete document.documentElement.dataset.tema; else document.documentElement.dataset.tema = t;
+  try { localStorage.setItem('ct.tema', t); } catch { /* vale só agora */ }
+}
+const escuroAgora = () => { const t = temaAtual(); return t === 'auto' ? window.matchMedia('(prefers-color-scheme: dark)').matches : t === 'escuro'; };
+export function BotaoTema() {
+  const [esc, setEsc] = useState(escuroAgora);
+  const troca = () => { mudaTema(esc ? 'claro' : 'escuro'); setEsc(!esc); };
+  return <button type="button" className="tema" onClick={troca} aria-label={esc ? 'Mudar para o modo claro' : 'Mudar para o modo escuro'} title={esc ? 'Modo claro' : 'Modo escuro'}>{esc ? <Sun size={19} /> : <Moon size={19} />}</button>;
+}
+
 export function Topo({ meio, children, marcaPara = '' }) {
-  return <header className="topo"><Marca para={marcaPara} />{meio && <div className="topo-meio">{meio}</div>}<nav className="topo-acoes" aria-label="Menu">{children}</nav></header>;
+  return <header className="topo"><Marca para={marcaPara} />{meio && <div className="topo-meio">{meio}</div>}<nav className="topo-acoes" aria-label="Menu">{children}<BotaoTema /></nav></header>;
 }
 export const MenuGeral = ({ atual }) => (
   <>

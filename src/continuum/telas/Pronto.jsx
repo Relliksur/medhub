@@ -3,12 +3,12 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { api } from '../api';
 import { usePlano } from '../usePlano';
-import { bloco, BLOCOS, blocosProntos, brl, calcular, FATORES, INDICADORES, num, NUMEROS_PAINEL, planoExemplo, raioX, RETENCAO, semanaISO, taxas, tem, troca } from '../engine/plano';
-import { diagnostico, falaCompleta, frase, objecoes, renovacaoFala, roteiro, roteiroTexto, sugerirRaioX, textoWhatsApp } from '../engine/motor';
+import { bloco, BLOCOS, blocosProntos, brl, calcular, FATORES, INDICADORES, num, NUMEROS_PAINEL, outraDuracao, planoExemplo, raioX, RETENCAO, semanaISO, taxas, tem, troca } from '../engine/plano';
+import { criseFala, diagnostico, falaCompleta, frase, objecoes, renovacaoFala, roteiro, roteiroTexto, sugerirRaioX, textoWhatsApp } from '../engine/motor';
 import { PERGUNTAS } from '../engine/raiox-perguntas';
-import { indiceDoPasso, PASSOS } from '../engine/passos';
-import { Arcos, copiar, dia, Medidor, Topo, ir } from '../partes/base';
-import { Balanca, Campo, Custos, Dinheiro, Economia, ListaValores, Numero } from '../partes/Campos';
+import { indiceDoPasso } from '../engine/passos';
+import { Arcos, avisar, copiar, dia, Medidor, Topo, ir } from '../partes/base';
+import { Balanca, Custos, Dinheiro, Economia, Gordura, ListaValores, Numero, Preco } from '../partes/Campos';
 import { Canvas, Jornada } from '../partes/Canvas';
 import Explicacao from './Explicacao';
 import { Checklist, Documento, Secoes, Tarefas } from './Entregaveis';
@@ -61,8 +61,23 @@ function Tela({ id, base, aba, p, mudar, definir, gravar, estado, irAo, exemplo,
   );
 }
 
+// Um plano de cada vez: daqui sai a mesma metodologia noutra duração, como um plano novo.
+function OutroPrazo({ p, meu }) {
+  const agora = num(p.jornada.meses);
+  const [m, setM] = useState(agora === 3 ? '6' : '3');
+  const [indo, setIndo] = useState(false);
+  if (!meu || blocosProntos(p) < 3) return null;
+  const vai = num(m) > 0 && num(m) !== agora;
+  const criar = async () => { setIndo(true); try { const x = await api('POST', '/planos', { data: outraDuracao(p, Math.min(36, num(m))) }); ir(`plano/${x.id}/conversa`); avisar(`Plano de ${m} meses criado. Confira as sessões.`); } catch (e) { avisar(e.message); setIndo(false); } };
+  return (
+    <section className="outro-prazo"><h2>Este é o plano de {p.jornada.meses} {agora > 1 ? 'meses' : 'mês'}</h2>
+      <p>Quer oferecer outro prazo? Eu copio este plano e ajusto as consultas e as sessões. Os dois ficam na sua lista, cada um com o seu valor.</p>
+      <div className="linha-prazo"><label htmlFor="op">Criar um plano de</label><Numero id="op" value={m} un="meses" onChange={setM} /><button className="bt" disabled={!vai || indo} onClick={criar}>{indo ? 'Criando…' : 'Criar'}</button></div>
+    </section>
+  );
+}
 const ENTREGAVEIS = [
-  ['documento', 'O documento do plano', 'Etapa por etapa: a patologia, o paciente, o tratamento com a evidência, o caso simples e o complexo.'],
+  ['documento', 'O documento do plano', 'Etapa por etapa: a patologia, o paciente, o que entra no plano, o caso simples e o complexo.'],
   ['roteiro', 'O roteiro da consulta', 'Os 12 passos, com as suas palavras, e o que responder se ele hesitar.'],
   ['checklist', 'O checklist para começar', 'Parceiro, local, fornecedor, contrato: tudo o que precisa estar resolvido.'],
 ];
@@ -92,6 +107,7 @@ function Desenho({ base, p, definir, irAo, imprimir, exemplo, info, podePassar, 
       </div>
       {!exemplo && falta.length > 0 && <p className="nota">Ainda {falta.length > 1 ? 'faltam os blocos' : 'falta o bloco'} {falta.map((b) => b.t).join(', ')}. <button className="lk" onClick={() => irAo(falta[0].k)}>Continuar de onde parei</button></p>}
       <Balanca p={p} />
+      {!exemplo && <OutroPrazo p={p} meu={info?.mine} />}
       <section><h2>A jornada do paciente</h2><Jornada p={p} /></section>
       <section><h2>O desenho do plano</h2><p className="fraco">Os 7 blocos num quadro só. A ordem é a dos números.{exemplo ? '' : ' Toque num bloco para editar.'}</p><Canvas p={p} aoClicar={exemplo ? undefined : (k) => irAo(k)} /></section>
       <section className="duas">
@@ -102,7 +118,7 @@ function Desenho({ base, p, definir, irAo, imprimir, exemplo, info, podePassar, 
           {d.length ? <ol className="ajustes">{d.map((x, i) => <li key={i}><p>{x.texto}</p>{!exemplo && <button className="lk" onClick={() => irAo(x.bloco, x.passo)}>Ir para {bloco(x.bloco).t}</button>}</li>)}</ol>
             : <p>O valor está bem sustentado e os números fecham. O próximo passo é ensaiar o roteiro.</p>}
           {c.cons > 0 && <div className="cartao"><h2>Onde reduzir o custo</h2><Economia p={p} definir={definir} irAo={exemplo ? undefined : irAo} /></div>}
-          {c.cons > 0 && <div className="cartao"><Dinheiro p={p} /></div>}
+          {c.cons > 0 && <div className="cartao"><h2>O valor do plano</h2><Dinheiro p={p} /><Gordura p={p} /></div>}
         </div>
       </section>
     </>
@@ -110,31 +126,27 @@ function Desenho({ base, p, definir, irAo, imprimir, exemplo, info, podePassar, 
 }
 
 const CALC = [
-  ['O seu tempo', [['jornada.consultas', 'Consultas que você imagina', ''], ['jornada.meses', 'Duração', 'meses'], ['calc.consulta', 'Consulta avulsa', 'R$'], ['calc.hora', 'Sua hora', 'R$'], ['calc.minCheck', 'Check-in semanal', 'min']]],
-  ['Exames, materiais e impostos', [['calc.extras', 'Exames e materiais', 'R$'], ['calc.imp', 'Impostos', '%']]],
-  ['Pagamento', [['calc.parcelas', 'Parcelas', 'vezes'], ['calc.taxa', 'Taxa da maquininha', '%'], ['calc.desc', 'Desconto à vista', '%']]],
+  ['O seu honorário', [['jornada.meses', 'Duração do plano', 'meses'], ['jornada.consultas', 'Consultas, simples', ''], ['jornada.consultasC', 'Consultas, complexo', ''], ['calc.consulta', 'Sua consulta', 'R$'], ['calc.hora', 'Sua hora', 'R$'], ['calc.minCheck', 'Check-in semanal', 'min']]],
+  ['Impostos e pagamento', [['calc.imp', 'Impostos', '%'], ['calc.parcelas', 'Parcelas', 'vezes'], ['calc.taxa', 'Taxa da maquininha', '%'], ['calc.desc', 'Desconto à vista', '%']]],
   ['A sua meta', [['calc.meta', 'Faturamento por mês com planos', 'R$'], ['calc.conv', 'Entram a cada 100 ofertas', '']]],
 ];
+const CUSTO = [['parceiros', 'A sua equipe', 'As sessões são do plano inteiro. Em branco no complexo, vale o do simples.'], ['procs', 'Os procedimentos', 'Quantos em cada caso, e quanto você gasta de material em cada um.'], ['custos', 'Outros custos', 'Hospital, medicação, locomoção, exames: tudo o que sai do bolso, por paciente.']];
 function Numeros({ p, mudar, definir, irAo, exemplo }) {
   const c = calcular(p);
-  const ctl = PASSOS.receita[0].f.filter((f) => f.tipo === 'range');
   const v = (k) => k.split('.').reduce((a, x) => a[x], p);
   return (
     <>
-      <h1>Os números do plano</h1>
+      <h1>Os números do plano de {p.jornada.meses} {num(p.jornada.meses) > 1 ? 'meses' : 'mês'}</h1>
       <p className="fraco">Mude qualquer valor e veja o efeito na hora. Impostos e taxas são estimativas: confira com o seu contador.</p>
       <div className="duas calc">
         <div>
           {CALC.map(([t, l], i) => <React.Fragment key={t}>
-            <fieldset><legend>{t}</legend><div className="numeros">{l.map(([k, r, un]) => <div className="campo curto" key={k}><label htmlFor={k}>{r}</label><Numero id={k} value={v(k)} un={un} onChange={(x) => mudar(k, x)} /></div>)}</div></fieldset>
-            {i === 0 && <>
-              <fieldset><legend>A sua equipe</legend><p className="fraco">Uma linha para cada profissional do plano: quantas sessões e quanto você paga por sessão.</p><ListaValores p={p} mudar={mudar} c="parceiros" /></fieldset>
-              <fieldset><legend>Os procedimentos</legend><p className="fraco">Uma linha para cada procedimento: quantos e quanto você gasta de insumo em cada um.</p><ListaValores p={p} mudar={mudar} c="procs" /></fieldset>
-            </>}
+            <fieldset><legend>{t}</legend><div className="numeros">{l.map(([k, r, un]) => <div className="campo curto" key={k}><label htmlFor={k}>{r}</label><Numero id={k} value={v(k)} un={un} ph={k === 'jornada.consultasC' ? p.jornada.consultas : undefined} onChange={(x) => mudar(k, x)} /></div>)}</div></fieldset>
+            {i === 0 && CUSTO.map(([k, titulo, d]) => <fieldset key={k}><legend>{titulo}</legend><p className="fraco">{d}</p><ListaValores p={p} mudar={mudar} c={k} /></fieldset>)}
           </React.Fragment>)}
         </div>
         <div className="calc-r">
-          <div className="cartao">{ctl.map((f) => <Campo key={f.c} p={p} f={f} mudar={mudar} />)}<Dinheiro p={p} /></div>
+          <div className="cartao"><h2>O valor do plano</h2><Preco p={p} mudar={mudar} /></div>
           {c.cons > 0 && <div className="cartao"><h2>Para onde vai o valor</h2><Custos p={p} /></div>}
           {c.cons > 0 && <div className="cartao"><h2>Onde reduzir o custo</h2><Economia p={p} definir={definir} irAo={exemplo ? undefined : irAo} /></div>}
           {c.cons > 0 && num(p.calc.meta) > 0 && (
@@ -185,13 +197,15 @@ function Fala({ f, irAo, exemplo }) {
   if (f.acao) return <p className="acao">{f.acao}</p>;
   const ult = f.length - 1;
   return <p className="diga">“{f.map((x, i) => {
+    if (x.roteiro) return <button key={i} className="falta" onClick={() => { const e = document.getElementById('sec'); e?.scrollIntoView({ block: 'center' }); e?.focus({ preventScroll: true }); }}>[preencha: {x.falta}]</button>;
     if (typeof x !== 'string') return exemplo || x.conta ? <a key={i} className="falta" href={x.conta ? '#/conta' : '#/novo'}>[preencha: {x.falta}]</a> : <button key={i} className="falta" onClick={() => irAo(x.bloco, x.passo)}>[preencha: {x.falta}]</button>;
     // evita ponto dobrado quando o texto da pessoa já termina com pontuação
     const ant = f[i - 1];
     return <React.Fragment key={i}>{i === ult && x === '.' && typeof ant === 'string' && /[.?!”"]$/.test(ant) ? '' : x}</React.Fragment>;
   })}”</p>;
 }
-function Roteiro({ p, irAo, exemplo }) {
+const FECHA = [['dupla', 'Eu falo a faixa e a secretária fecha'], ['volta', 'Eu falo a faixa, saio para cotar e volto com o valor'], ['medico', 'Eu falo a faixa e já fecho na consulta']];
+function Roteiro({ p, irAo, mudar, exemplo }) {
   const ms = roteiro(p);
   const [n, setN] = useState(null); // modo ensaio: um momento por tela
   useEffect(() => {
@@ -211,8 +225,11 @@ function Roteiro({ p, irAo, exemplo }) {
   return (
     <>
       <h1>Roteiro da consulta</h1>
-      <p className="fraco">A consulta em 12 passos. O plano e a metodologia que você desenhou são o passo 9; os outros preparam o paciente para ouvir e para decidir. Ensaie em voz alta e troque as palavras que não são suas.</p>
+      <p className="fraco">A consulta em 12 passos. Escrevi com as suas respostas. O plano que você desenhou é o passo 9; os outros preparam o paciente para ouvir e para decidir. Ensaie em voz alta e troque as palavras que não são suas.</p>
       <div className="acoes"><button className="bt cheio" onClick={() => { setN(0); window.scrollTo(0, 0); }}>Ensaiar</button><button className="bt" onClick={() => copiar(roteiroTexto(p), 'Roteiro copiado')}>Copiar roteiro</button></div>
+      <div className="cartao fecho" id="fecho"><h2>Como você fecha</h2>
+        <fieldset className="escolhas"><legend className="so-leitor">Quem fala o valor final</legend>{FECHA.map(([k, t]) => <label key={k} className={p.ciclo.fecha === k ? 'on' : ''}><input type="radio" name="fecha" checked={p.ciclo.fecha === k} onChange={() => mudar('ciclo.fecha', k)} />{t}</label>)}</fieldset>
+        <div className="campo curto"><label htmlFor="sec">Nome da secretária</label><input id="sec" value={p.ciclo.sec} maxLength={80} placeholder="Laura" autoComplete="off" onChange={(e) => mudar('ciclo.sec', e.target.value)} /></div></div>
       <ol className="momentos">{ms.map((m, i) => <li key={i} className={i === 8 ? 'do-plano' : ''}><h2>{m.t}</h2>{i === 8 && <p className="etiqueta">O seu plano entra aqui</p>}<p className="fraco">{m.porque}</p>{m.falas.map((f, j) => <Fala key={j} f={f} irAo={irAo} exemplo={exemplo} />)}</li>)}</ol>
       <section><h2>Se ele hesitar</h2><p className="fraco">Antes de responder, confirme se é a objeção real: “Tirando isso, você quer começar?”</p>
         <dl className="objecoes">{objecoes(p).map(([o, r]) => <div key={o}><dt>{o}</dt><dd>“{r}”</dd></div>)}</dl></section>
@@ -258,16 +275,17 @@ function Acompanhar({ p, mudar, irAo, exemplo }) {
 // ---------- impressão ----------
 function Folha({ tipo, p }) {
   if (tipo === 'paciente') {
-    const itens = p.pilha.itens.filter((i) => tem(i.ent));
+    const inclui = [...p.parceiros.filter((x) => tem(x.quem)).map((x) => frase(x.quem).replace(/\s*\([^)]*\)$/, '')), ...p.procs.filter((x) => tem(x.nome) && num(x.qtd)).map((x) => frase(x.nome))];
     return (
       <div className="folha retrato"><style>{'@page{size:A4 portrait;margin:14mm}'}</style>
         <header><b>{p.promessa.nome || 'Plano de acompanhamento'}</b><span>{[p.meta.medico, p.meta.esp].filter(tem).join(', ')}</span></header>
         {tem(p.promessa.frase) && <><h2>O nosso trato</h2><p className="grande">{falaCompleta(p.promessa.frase)}</p></>}
         <h2>O nosso caminho</h2><Jornada p={p} paciente />
         {tem(p.entre.conte) && <><h2>Conte comigo</h2><p>{falaCompleta(p.entre.conte)}</p></>}
-        {tem(p.entre.quando) && <><h2>Toda semana a gente se fala</h2><p>A nossa equipe quer saber como você está: {frase(p.entre.quando).toLowerCase()}{tem(p.entre.canal) ? `, pelo ${frase(p.entre.canal)}` : ''}.</p></>}
-        <h2>Se der uma crise</h2><p>{tem(p.entre.intercorrencia) ? `${falaCompleta(p.entre.intercorrencia)} ` : ''}Mensagem não é atendimento de emergência: em caso de urgência, vá a um pronto-socorro ou ligue 192.</p>
-        {itens.length > 0 && <><h2>O que você tem com o programa</h2><ul>{itens.map((i, n) => <li key={n}>{frase(i.ent)}</li>)}</ul></>}
+        {tem(p.entre.quando) && <><h2>Toda semana a gente se fala</h2><p>A nossa equipe quer saber como você está: {frase(p.entre.quando).toLowerCase()}{tem(p.entre.canal) ? `, pelo ${frase(p.entre.canal)}` : ''}.{tem(p.entre.horario) ? ` Para falar com a gente: ${frase(p.entre.horario).toLowerCase()}.` : ''}</p></>}
+        <h2>Se der uma crise</h2><p>{criseFala(p)} Mensagem não é atendimento de emergência: em caso de urgência, vá a um pronto-socorro ou ligue 192.</p>
+        {inclui.length > 0 && <><h2>O que faz parte do seu plano</h2><ul>{inclui.map((x) => <li key={x}>{x}</li>)}</ul></>}
+        {tem(p.trat.casa) && <><h2>O que você faz em casa</h2><p style={{ whiteSpace: 'pre-line' }}>{falaCompleta(p.trat.casa)}</p></>}
         <footer>Cada pessoa responde de um jeito, no seu tempo. A gente vai ajustando o caminho juntos.</footer>
       </div>
     );

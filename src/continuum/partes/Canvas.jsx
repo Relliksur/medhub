@@ -1,21 +1,20 @@
 // O desenho do plano: Canvas de 7 blocos (especificação 5.3) e a jornada em degraus.
 import React from 'react';
-import { BLOCOS, brl, brl2, calcular, num, perfilDe, tem } from '../engine/plano';
-import { frentes } from '../engine/balanca';
-import { frase, haTempo, lerFases, linhaDoTempo, semSemana } from '../engine/motor';
+import { BLOCOS, brl, brl2, calcular, dec1, num, perfilDe, tem } from '../engine/plano';
+import { criseFala, frase, haTempo, lerFases, linhaDoTempo, semSemana } from '../engine/motor';
 
 // O que cada bloco mostra: [rótulo, texto]. Só o que foi preenchido.
 export function linhas(p, k) {
   const c = calcular(p);
   const L = (r, v, un = '') => (tem(v) ? [[r, `${frase(v)}${un}`]] : []);
   switch (k) {
-    case 'paciente': return [...L('Patologia', p.pat.nome), ...L('', perfilDe(p)), ...L('Problema', p.problema.queixa), ...L('Convive com isso há', haTempo(p)), ...L('Deixou de', p.problema.deixou), ...L('A dor por trás', p.problema.dor), ...L('Quer de volta', p.paciente.desejo), ...L('Por que não resolveu antes', p.problema.porque), ...L('Seu diferencial', p.paciente.patologias), ...L('Também quer', p.paciente.objetivo2)];
-    case 'plano': return [...L('Causas que trata', p.promessa.causas), ...L('O que ajuda', frentes(p).map(frase).join(', ')), ...L('Por que é diferente', p.promessa.diferente), ...L('Como resolve', p.promessa.como), ...L('O trato', p.promessa.frase), ...(lerFases(p).length ? [['Fases', lerFases(p).map((f) => f.nome).join(' → ')]] : []), ...L('Conte comigo', p.entre.conte), ...L('Primeira melhora', semSemana(p.jornada.micro)), ...p.pilha.itens.filter((i) => tem(i.ent)).map((i) => [frase(i.obs) || 'Item', frase(i.ent)])];
-    case 'conexao': return [...L('Conexão', p.conexao.ponte), ...L('Perguntas', p.conexao.perguntas), ...L('Quem apresenta', p.ciclo.quem), ...L('Dois caminhos', p.conexao.caminhos), ...L('Analogia', p.conexao.analogias), ...L('Próxima fase', p.ciclo.renovacao), ...L('Indicação', p.ciclo.indicacao)];
-    case 'receita': return [...(c.cons ? [['Faixa que você fala', `${brl(c.alvo)} a ${brl(c.X2)}`], ['Valor-alvo', brl(c.alvo)], ['No cartão', `${c.n}x de ${brl2(c.parcela)}`], ['À vista', brl(c.aVista)]] : []), ...L('Pagamento', p.invest.pagamento), ...L('Contrato', p.invest.contrato), ...L('Primeiros pacientes', p.invest.primeiros)];
-    case 'entregas': return [...L('Procedimentos', p.procs.filter((x) => tem(x.nome)).map((x) => `${frase(x.nome)}${num(x.qtd) > 1 ? ` (${x.qtd})` : ''}`).join(', ')), ...L('Check-in', [p.entre.quando, p.entre.canal].filter(tem).map(frase).join(', ')), ...L('Crise fora do horário', p.entre.intercorrencia), ...L('Como medir', p.metricas.scores), ...L('Alertas', p.metricas.alertas), ...L('Também entra', p.entregas.procedimentos)];
-    case 'parceiros': return [...p.parceiros.filter((x) => tem(x.quem)).map((x) => [frase(x.quem), num(x.sessoes) ? (num(x.valor) ? `${x.sessoes} × ${brl(num(x.valor))}` : `${x.sessoes} ${num(x.sessoes) > 1 ? 'sessões' : 'sessão'}, valor a definir`) : 'sessões a definir']), ...L('Pagamento', p.parcPag)];
-    case 'custos': return c.cons ? [['Seu tempo', brl(c.tempo)], ['Equipe', brl(c.vParceiros)], ['Procedimentos e materiais', brl(c.vInsumos)], ['Impostos', brl(c.impostos)], ['Sobra para você', brl(c.sobra)]] : [];
+    case 'patologia': return [...L('Trata', p.pats.filter(tem).join(', ')), ...L('Por que com você', p.paciente.patologias)];
+    case 'paciente': return [...L('', p.paciente.quem || perfilDe(p)), ...L('Problema', p.problema.queixa), ...L('Convive com isso há', haTempo(p)), ...L('Já tentou', p.problema.tentou), ...L('Por que não resolveu', p.problema.porque), ...L('Deixou de', p.problema.deixou), ...L('O que mais dói', p.problema.dor), ...L('Quer de volta', p.paciente.desejo)];
+    case 'plano': return [...(p.done.plano || p.passo.plano || tem(p.promessa.nome) ? [['Duração', `${p.jornada.meses} ${num(p.jornada.meses) > 1 ? 'meses' : 'mês'}`]] : []), ...L('Nome', p.promessa.nome), ...L('Procedimentos', p.procs.filter((x) => tem(x.nome)).map((x) => frase(x.nome)).join(', ')), ...L('Profissionais', p.parceiros.filter((x) => tem(x.quem)).map((x) => frase(x.quem)).join(', ')), ...L('O trato', p.promessa.frase), ...L('Causas que trata', p.promessa.causas), ...L('Como resolve', p.promessa.como), ...(lerFases(p).length ? [['Caminho', lerFases(p).map((f) => f.nome).join(' → ')]] : []), ...L('Melhora primeiro', semSemana(p.jornada.micro)), ...L('Caso simples', p.trat.simples), ...L('Caso complexo', p.trat.complexo)];
+    case 'entregas': return [...L('Canal', [p.entre.canal, p.entre.horario].filter(tem).map(frase).join(', ')), ...L('Check-in', [p.entre.quem, p.entre.quando].filter(tem).map(frase).join(', ')), ...L('Chega até você', p.entre.leva), ...L('Crise fora do horário', criseFala(p)), ...L('Conte comigo', p.entre.conte)];
+    case 'parceiros': return [...p.parceiros.filter((x) => tem(x.quem)).map((x) => { const a = num(x.sessoes); const b = tem(x.sessoesC) ? num(x.sessoesC) : a; return [frase(x.quem), a || b ? `${a === b ? a : `${a} a ${b}`} ${b > 1 ? 'sessões' : 'sessão'}${num(x.valor) ? `, ${brl(num(x.valor))} cada` : ', valor a definir'}` : 'sessões a definir']; }), ...L('Pagamento', p.parcPag)];
+    case 'custos': return c.cons ? [['Seu honorário', brl(c.tempo)], ...(c.vParceiros ? [['Equipe', brl(c.vParceiros)]] : []), ...(c.vProcs ? [['Procedimentos', brl(c.vProcs)]] : []), ...p.custos.filter((x) => tem(x.nome)).map((x) => [frase(x.nome), num(x.valor) || !num(x.valorC) ? brl(num(x.valor)) : `${brl(num(x.valorC))} no complexo`]), ['Total', c.pisoC > c.piso ? `${brl(c.piso)} a ${brl(c.pisoC)}` : brl(c.piso)]] : [];
+    case 'receita': return c.cons ? [['Valor do plano', `${brl(c.alvo)} a ${brl(c.X2)}`], ['Margem', `${dec1(num(p.calc.margem))}%`], ['Lucro no caso simples', brl(c.margem)], ['No cartão', `${c.n}x de ${brl2(c.parcela)}`], ['À vista', brl(c.aVista)]] : [];
     default: return [];
   }
 }

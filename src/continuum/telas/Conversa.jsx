@@ -59,6 +59,7 @@ export default function Conversa({ id }) {
     const comentario = comentar(p, passo.id);
     if (i < PASSOS[k].length - 1) { setFala(comentario); vai(k, i + 1); return; }
     // fim do bloco: só conta como concluído se foi de fato começado
+    // parceiro é opcional: há plano que é só do médico
     const contou = k === 'parceiros' || blocoComecou(p, k);
     const novo = contou && !p.done[k];
     const done = contou ? { ...p.done, [k]: true } : p.done;
@@ -77,7 +78,7 @@ export default function Conversa({ id }) {
     setFesta(null);
     if (prox) { setFala(comentario); vai(prox.k, passoPendente(p, prox.k)); } else ir(`plano/${id}`);
   };
-  const nome = p.promessa.nome.trim() || 'Plano novo';
+  const nome = `${p.promessa.nome.trim() || 'Plano novo'}, ${p.jornada.meses || '6'} ${p.jornada.meses === '1' ? 'mês' : 'meses'}`;
   const prontos = blocosProntos(p);
   const curtos = passo.f.filter((f) => f.tipo === 'n');
   const outros = passo.f.filter((f) => f.tipo !== 'n');
@@ -104,7 +105,7 @@ export default function Conversa({ id }) {
         <main className="fala">
           <div className="fala-in" key={`${k}-${i}`}>
             <div aria-live="polite">{fala && <p className={`balao ${fala.tom}`}>{fala.texto}</p>}</div>
-            <p className="onde">Bloco {b.n} de 7, {b.t}{passo.parte ? `: ${passo.parte.toLowerCase()}` : ''}<span>Pergunta {i + 1} de {PASSOS[k].length}</span></p>
+            <p className="onde">Bloco {b.n} de 7, {b.t}<span>Pergunta {i + 1} de {PASSOS[k].length}</span></p>
             <h1 ref={titulo} tabIndex={-1}>{texto(passo.t, p)}</h1>
             <p className="diz">{texto(passo.diz, p)}</p>
             <div className="andamento" aria-hidden="true"><i style={{ width: `${((i + 1) / PASSOS[k].length) * 100}%` }} /></div>

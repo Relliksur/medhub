@@ -29,7 +29,7 @@ export default function Novo({ conta }) {
       <main className="pagina estreita">
         <h1>Por onde você quer começar?</h1>
         {guia && <div className="para-quem"><div className="campo"><label htmlFor="nm">Plano de qual médico?</label><input id="nm" autoFocus maxLength={120} autoComplete="off" placeholder="Dr. João Lima" value={med.medico} onChange={(e) => setMed({ ...med, medico: e.target.value })} /></div><div className="campo"><label htmlFor="es">Especialidade e cidade</label><input id="es" maxLength={120} autoComplete="off" placeholder="Ortopedia, Campinas" value={med.esp} onChange={(e) => setMed({ ...med, esp: e.target.value })} /></div></div>}
-        <button type="button" className="do-zero" disabled={criando} onClick={() => criar({})}><b>Do zero</b><span>Você escolhe a patologia, responde perguntas curtas e eu sugiro o resto a partir disso.</span></button>
+        <button type="button" className="do-zero" disabled={criando} onClick={() => criar({})}><b>Do zero</b><span>Você responde perguntas abertas, com as suas palavras, e eu organizo tudo no plano, no roteiro e no documento.</span></button>
         <h2>Ou a partir de um modelo</h2>
         <p className="fraco">O plano já vem rascunhado. Cada campo fica marcado para você confirmar ou trocar. Os valores são ilustrativos.</p>
         <ul className="modelos">{MODELOS.map((m) => <li key={m.id}><button type="button" disabled={criando} onClick={() => criar({ modelo: m.id })}><b>{m.t}</b><span>{m.d}</span></button></li>)}</ul>

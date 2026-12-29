@@ -24,7 +24,7 @@ export default function Planos({ conta }) {
           <section className="vazio">
             <Arcos prontos={0} />
             <h2>Seu primeiro plano começa com uma pergunta</h2>
-            <p>Você responde a uma pergunta por vez. O Continuum sugere os textos, faz as contas e desenha o plano ao lado enquanto você avança. São 7 blocos de perguntas curtas, e dá para parar e voltar quando quiser.</p>
+            <p>Você responde a uma pergunta por vez. O Continuum organiza as suas respostas, faz as contas e desenha o plano ao lado enquanto você avança. São 7 blocos, e dá para parar e voltar quando quiser.</p>
             <div className="acoes"><a className="bt cheio" href="#/novo">Começar meu plano</a><a className="bt" href="#/exemplo">Ver um plano pronto</a></div>
           </section>
         )}

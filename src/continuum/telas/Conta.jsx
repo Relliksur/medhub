@@ -1,11 +1,10 @@
 import React, { useState } from 'react';
 import { api } from '../api';
 import { limparRascunhos } from '../usePlano';
-import { avisar, Janela, MenuGeral, Topo, ir } from '../partes/base';
+import { avisar, Janela, MenuGeral, mudaTema, temaAtual, Topo, ir } from '../partes/base';
 import { Numero } from '../partes/Campos';
 
 const REF = [['consulta', 'Consulta avulsa', 'R$'], ['hora', 'Sua hora', 'R$'], ['imp', 'Impostos', '%'], ['taxa', 'Taxa da maquininha', '%'], ['parcelas', 'Parcelas no cartão', 'vezes'], ['desc', 'Desconto à vista', '%']];
-const temaAtual = () => document.documentElement.dataset.tema || 'auto';
 
 export default function Conta({ conta, aoMudar }) {
   const [f, setF] = useState({ name: conta.name, specialty: conta.specialty, config: conta.config });
@@ -19,7 +18,7 @@ export default function Conta({ conta, aoMudar }) {
   const trocar = faz('senha', async () => { await api('POST', '/eu/senha', s); setS({ atual: '', nova: '' }); avisar('Senha trocada. Os outros aparelhos foram desconectados.'); });
   const sair = async () => { try { await api('POST', '/sair', {}); } catch { avisar('Não consegui sair. Confira a internet.'); return; } limparRascunhos(); aoMudar(null); ir('entrar'); };
   const apagar = faz('excluir', async () => { await api('POST', '/eu/excluir', { senha }); limparRascunhos(); aoMudar(null); ir('entrar'); avisar('Conta excluída'); });
-  const mudaTema = (t) => { setTema(t); if (t === 'auto') delete document.documentElement.dataset.tema; else document.documentElement.dataset.tema = t; try { localStorage.setItem('ct.tema', t); } catch { /* vale só agora */ } };
+  const escolheTema = (t) => { setTema(t); mudaTema(t); };
   return (
     <>
       <Topo><MenuGeral atual="conta" /></Topo>
@@ -36,7 +35,7 @@ export default function Conta({ conta, aoMudar }) {
           {erro.dados && <p className="alerta" role="alert">{erro.dados}</p>}
           <button className="bt cheio">Salvar</button>
         </form>
-        <fieldset className="campo escolha"><legend>Aparência</legend>{[['auto', 'Igual ao aparelho'], ['claro', 'Clara'], ['escuro', 'Escura']].map(([k, t]) => <label key={k} className={tema === k ? 'on' : ''}><input type="radio" name="tema" checked={tema === k} onChange={() => mudaTema(k)} />{t}</label>)}</fieldset>
+        <fieldset className="campo escolha"><legend>Aparência</legend>{[['auto', 'Igual ao aparelho'], ['claro', 'Clara'], ['escuro', 'Escura']].map(([k, t]) => <label key={k} className={tema === k ? 'on' : ''}><input type="radio" name="tema" checked={tema === k} onChange={() => escolheTema(k)} />{t}</label>)}</fieldset>
         <form onSubmit={trocar}>
           <h2>Trocar a senha</h2>
           <input type="text" autoComplete="username" value={conta.email} readOnly hidden />

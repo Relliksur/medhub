@@ -34,16 +34,24 @@ Onboarding (facilitador):
 Regras do método (decisões do dono, valem mais que a especificação original):
 - A promessa é o trato: o que o paciente vai voltar a viver (`promessa.frase`). Sem nota, sem semanas, sem garantia e sem kit de boas-vindas. `avisoTrato` acusa número no trato.
 - O paciente pode contar com o médico o plano inteiro (`entre.conte`). Consultas: quantas precisar. O número de consultas existe só para o custo e nunca aparece para o paciente.
-- Existe um combinado para crise fora do horário (`entre.intercorrencia`), e o check-in semanal é da secretária.
+- Existe um combinado para crise fora do horário (`crise`, em quatro respostas), e o check-in semanal é da secretária.
 - Paciente que vai exigir muito é caso complexo: a faixa começa mais alto.
 - Nunca comparar o preço do plano com o gasto do paciente.
 - Campos antigos (`promessa.resultado`, `promessa.prazo`, `jornada.intervalo`, `pilha.garantia`, `pilha.bonus`) continuam guardados, mas não aparecem.
 
 Blocos e perguntas:
-- Os 7 blocos do Canvas não saem: Patologia e paciente, Plano, Conexão, Entregas, Parceiros, Custos, Receita. A ordem de preencher e as perguntas podem mudar (`BLOCOS` em `plano.js`, `PASSOS` em `passos.js`).
-- Uma pergunta curta por tela, começando pela patologia (`pat.nome`). As opções de toque por tema ficam em `engine/repertorio.js`. O id de cada passo é único: é por ele que `comentar` acha o comentário.
-- O retrato do paciente (`perfilDe`) sai das respostas; `paciente.perfil` só existe se a pessoa quiser escrever do jeito dela.
-- Tratamento: `habitos`, `parceiros` e `procs`, com nível de evidência (`evid`, sempre dado pelo médico), periodicidade, resultado esperado e `caso: 'complexo'` para o que não entra no caso simples.
-- Custos: a mesma lista ganha valor nos blocos Parceiros e Custos ou na tela Números. O que é só do caso complexo fica fora do custo do simples e entra em `pisoC`; se o topo da faixa não cobre, o sistema avisa.
-- Entregáveis: `engine/documento.js` monta o documento e o checklist; o roteiro vem do `motor.js`. O PDF junta os três.
-- Planos da versão anterior (`rxv` menor que 4): nada some; só o primeiro bloco volta a ficar em aberto, porque pede a patologia. O antigo `calc.insumos` vira a primeira linha de `procs`.
+- O Canvas é o modelo do produto, como o Business Model Canvas é o de um negócio. São 7 blocos: Patologia, Paciente, Plano, Entregas, Parceiros, Custos, Receita (`BLOCOS` em `plano.js`, `PASSOS` em `passos.js`).
+- Técnica de consulta e de venda (conexão, dois caminhos, faixa, fechamento) não é pergunta: o roteiro escreve sozinho com as respostas. Quem fecha e o nome da secretária ficam na tela do roteiro.
+- Perguntas abertas e específicas, sem listas de opções para somar na resposta. Quem trava abre um exemplo (`exemplo` em `repertorio.js`). O motor tira o miolo da frase por regra (`nucleo`, `itens` em `motor.js`); resposta longa vira espaço entre parênteses na fala, com o texto inteiro como lembrete.
+- De 1 a 4 patologias (`pats`). Não perguntar quantidade nem origem de pacientes: isso é captação.
+- Sem nível de evidência científica. O plano lista procedimentos e profissionais indicados, com o resultado esperado.
+- Um plano tem uma duração. Outra duração é outro plano (`outraDuracao` copia e ajusta consultas e sessões).
+
+Custo e preço:
+- Cada linha de `parceiros`, `procs` e `custos` tem o caso simples e o complexo (campo com `C` no fim; em branco vale o do simples).
+- Margem é sobre o preço: preço = custo / (1 - margem - impostos), sempre para cima, terminado em 997. O padrão é 60% (custou 10, cobra 30). O honorário do médico é custo, pago antes do lucro.
+- O complexo é o maior entre o que ele custa com a mesma margem e a folga mínima. `seComplicar` diz se o valor do caso simples paga um caso que complicou.
+
+Entregáveis: `engine/documento.js` monta o documento e o checklist; o roteiro vem do `motor.js`. O PDF junta os três.
+
+Planos de versões anteriores (`rxv` menor que 5): `deAntes`, em `plano.js`, muda o texto de lugar sem perder nada e troca a margem antiga pela porcentagem equivalente, para o preço não mudar sozinho.

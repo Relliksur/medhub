@@ -1,7 +1,7 @@
 // As 31 perguntas do Raio-X (especificação, seção 10.2; a 4 e a 6 trocadas a pedido do dono do método): [bloco, pergunta, fator, correção].
 // Fatores: R resultado dos sonhos · P probabilidade percebida · T tempo até o resultado · E esforço.
 export const PERGUNTAS = [
-['paciente','O plano trata uma patologia só, e está claro quem é o paciente que tem isso.','R','Escolha uma patologia e responda quem é o paciente, a idade e o que ele já tentou.'],
+['patologia','Está claro o que o plano trata, e quem é o paciente que tem isso.','R','Diga as patologias e descreva o paciente: idade, trabalho, momento de vida.'],
 ['paciente','Esse paciente tem dor forte e já paga particular por saúde.','R','Escolha um público que sente o problema todo dia e já cuida da saúde no particular.'],
 ['paciente','A queixa principal recebe nota de 0 a 10 na primeira consulta.','P','Registre a nota na primeira consulta: é o ponto de partida da melhora.'],
 ['paciente','Você sabe o que esse paciente deixou de fazer por causa do problema.','R','Pergunte o que ele parou de viver e do que sente falta: é aí que está o valor do plano.'],
@@ -25,10 +25,10 @@ export const PERGUNTAS = [
 ['entregas','A equipe conhece os sinais de desengajamento e o que fazer.','P','Defina os sinais e a ação em até 48h.'],
 ['parceiros','Os parceiros estão definidos, com valor por sessão e pagamento no fim do mês, contra nota.','','Feche quem, valor por sessão e forma de pagamento.'],
 ['custos','O custo por caso está calculado, com impostos e a margem que sobra.','','Nunca diga um preço que você não calculou.'],
-['receita','Existe uma faixa, do caso mais simples ao mais complexo, com valor-alvo calculado, sem desconto.','R','Calcule a faixa e o valor-alvo. Nunca dê desconto no plano.'],
+['receita','Existe uma faixa, do caso mais simples ao mais complexo, com margem calculada, sem desconto.','R','Calcule a faixa com uma margem que aguente imprevisto. Nunca dê desconto no plano.'],
 ['receita','O parcelado já inclui a taxa da maquininha.','','Embuta a taxa no parcelado.'],
 ['receita','Existe contrato com regras de desistência.','P','Contrato com desistência e interrupção, revisado por advogado.'],
-['conexao','Você mesmo apresenta o plano, na consulta, com roteiro.','','Use o roteiro e ensaie antes.'],
-['conexao','Você mostra os dois caminhos: o atendimento comum e o plano.','P','Isso conduz, em vez de convencer.'],
-['conexao','A renovação é proposta antes da última consulta.','','Proponha a próxima fase com os resultados em mãos.'],
-['conexao','Você acompanha oferta, entrada no plano, adesão e renovação toda semana.','','Preencha o Painel toda semana.']];
+['receita','Você mesmo apresenta o plano, na consulta, com roteiro.','','Use o roteiro e ensaie antes.'],
+['receita','Você mostra os dois caminhos: o atendimento comum e o plano.','P','Isso conduz, em vez de convencer.'],
+['receita','A renovação é proposta antes da última consulta.','','Proponha a próxima fase com os resultados em mãos.'],
+['receita','Você acompanha oferta, entrada no plano, adesão e renovação toda semana.','','Preencha o Painel toda semana.']];

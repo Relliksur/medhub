@@ -1,14 +1,15 @@
 // Campos da conversa: texto com sugestões do motor, números com unidade, controles e listas.
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Check, Plus, Sparkles, X } from 'lucide-react';
-import { avisoCFM, avisoNome, avisoTecnico, avisoTrato, brl, brl2, calcular, dec1, NICHO, num, pega, perfilDe, tem, EVIDENCIA, VAZIO } from '../engine/plano';
+import { avisoCFM, avisoNome, avisoTecnico, avisoTrato, brl, brl2, calcular, dec1, MAX_PATS, NICHO, num, pega, tem, VAZIO } from '../engine/plano';
 import { documento } from '../engine/documento';
 import { indiceDoPasso } from '../engine/passos';
 import { economias, enxugar, valorPercebido } from '../engine/balanca';
+import { exemplo, exemplosDePats } from '../engine/repertorio';
 import { avisar } from './base';
-import { ANALOGIAS, frase, habitosSug, obstaculosSug, parceirosSug, procsSug, sugerir } from '../engine/motor';
+import { ANALOGIAS, custosSug, frase, parceirosSug, procsSug, sugerir } from '../engine/motor';
 
-const CFM = ['promessa.frase', 'promessa.nome', 'promessa.secretaria', 'entre.conte', 'entre.intercorrencia'];
+const CFM = ['promessa.frase', 'promessa.nome', 'promessa.secretaria', 'entre.conte', 'crise.avisa', 'crise.ps'];
 
 export function AreaTexto({ value, onChange, min = 2, ...x }) {
   const ref = useRef(null);
@@ -26,36 +27,27 @@ export function Numero({ value, onChange, un, id, ph, ...x }) {
   );
 }
 
-// Junta ou tira um pedaço da lista separada por vírgulas ("Dorme mal, falta ao trabalho").
-const pedacos = (v) => v.split(',').map((s) => frase(s)).filter(Boolean);
-const iguais = (a, b) => a.toLowerCase() === b.toLowerCase();
-function alterna(v, parte) {
-  const l = pedacos(v);
-  const n = l.some((x) => iguais(x, parte)) ? l.filter((x) => !iguais(x, parte)) : [...l, parte];
-  return n.map((s, i) => (i ? s[0].toLowerCase() + s.slice(1) : s[0].toUpperCase() + s.slice(1))).join(', ');
+// Quem trava numa pergunta aberta abre um exemplo de boa resposta. É para ler e escrever do seu jeito.
+function Exemplo({ p, f }) {
+  const t = f.ex && exemplo(p, f.c);
+  return t ? <details className="exemplo"><summary>Ver um exemplo de resposta</summary><p>{t}</p></details> : null;
 }
-
+// Rascunhos que o sistema escreve com o que já foi respondido.
 function Sugestoes({ p, f, valor, usar }) {
-  const { textos, partes } = sugerir(p, f.c);
   const [aberto, setAberto] = useState(false);
-  const opcoes = textos.filter((t) => frase(t) !== frase(valor));
-  if (partes.length && f.uma) return <div className="partes" role="group" aria-label="Escolha uma">{partes.map((x) => { const on = iguais(frase(valor), x); return <button key={x} type="button" className={`parte ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => usar(on ? '' : x)}>{on && <Check size={14} />}{x}</button>; })}</div>;
-  if (partes.length) {
-    const tem_ = pedacos(valor);
-    return <div className="partes" role="group" aria-label="Toque para somar">{partes.map((x) => { const on = tem_.some((y) => iguais(y, x)); return <button key={x} type="button" className={`parte ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => usar(alterna(valor, x))}>{on ? <Check size={14} /> : <Plus size={14} />}{x}</button>; })}</div>;
-  }
   if (f.banco) {
     return (
-      <details className="banco"><summary>Ver {ANALOGIAS.length} analogias prontas</summary>
+      <details className="banco"><summary>Ver {ANALOGIAS.length} comparações prontas</summary>
         <ul>{ANALOGIAS.map(([q, a]) => <li key={q}><button type="button" onClick={() => usar(tem(valor) && !valor.includes(a) ? `${valor.trim()}\n${a}` : a)}><small>{q}</small>{a}</button></li>)}</ul>
       </details>
     );
   }
+  const opcoes = sugerir(p, f.c).filter((t) => frase(t) !== frase(valor));
   if (!opcoes.length) return null;
   if (tem(valor) && !aberto) return <button type="button" className="mais-sug" onClick={() => setAberto(true)}><Sparkles size={14} />Ver outra sugestão</button>;
   return (
     <div className="sugs">
-      <p><Sparkles size={14} />{opcoes.length > 1 ? 'Escolha uma e ajuste do seu jeito' : 'Escrevi com base no que você já contou'}</p>
+      <p><Sparkles size={14} />{opcoes.length > 1 ? 'Escolha uma e ajuste do seu jeito' : 'Escrevi um rascunho. Ajuste do seu jeito'}</p>
       {opcoes.slice(0, 3).map((t) => <button key={t} type="button" className="sug" onClick={() => { usar(t); setAberto(false); }}><span>{t}</span><b>Usar</b></button>)}
     </div>
   );
@@ -64,20 +56,13 @@ function Sugestoes({ p, f, valor, usar }) {
 export function Campo({ p, f, mudar, definir }) {
   const id = useId();
   if (f.se && !f.se(p)) return null;
-  const esp = { nicho: Nicho, pilha: Pilha, parceiros: ListaValores, procs: ListaValores, cuidado: ListaCuidado, retrato: Retrato, dinheiro: Dinheiro, economia: Economia, custos: Custos }[f.tipo];
+  const esp = { pats: Pats, duracao: Duracao, nicho: Nicho, cuidado: ListaCuidado, parceiros: ListaValores, procs: ListaValores, custos: ListaValores, retrato: Retrato, preco: Preco, dinheiro: Dinheiro }[f.tipo];
   if (esp) { const E = esp; return <E p={p} mudar={mudar} definir={definir} c={f.c} />; }
   const v = pega(p, f.c) ?? '';
   const m = (x) => mudar(f.c, x);
   const aConfirmar = p.confirmar.includes(f.c);
   const aviso = (CFM.includes(f.c) ? avisoCFM(v) : null) ?? (f.c === 'promessa.frase' ? avisoTrato(v) : null) ?? (f.c === 'promessa.nome' ? avisoNome(v) : null) ?? (f.simples ? avisoTecnico(v) : null);
   const desc = aviso ? `${id}-a` : f.ajuda ? `${id}-j` : undefined;
-  if (f.tipo === 'range') {
-    const n = num(v);
-    return <div className="campo"><label htmlFor={id}>{f.r}<output>{f.fmt === 'x' ? `${dec1(n)}x` : `${n}%`}</output></label><input id={id} type="range" min={f.min} max={f.max} step={f.passo} value={n} onChange={(e) => m(e.target.value)} aria-valuetext={f.fmt === 'x' ? `${dec1(n)} vezes` : `${n} por cento`} /></div>;
-  }
-  if (f.tipo === 'sel') {
-    return <fieldset className="campo escolha"><legend>{f.r}</legend>{f.op.map(([k, t]) => <label key={k} className={v === k ? 'on' : ''}><input type="radio" name={id} checked={v === k} onChange={() => m(k)} />{t}</label>)}</fieldset>;
-  }
   return (
     <div className={`campo ${f.tipo === 'n' ? 'curto' : ''}`}>
       <label htmlFor={id}>{f.r}{f.opc && <small>opcional</small>}
@@ -89,7 +74,7 @@ export function Campo({ p, f, mudar, definir }) {
       {aConfirmar && <button type="button" className="confirma" onClick={() => m(v)}><Check size={14} />Está certo assim</button>}
       {f.ajuda && <p id={`${id}-j`} className="ajuda">{f.ajuda}</p>}
       {aviso && <p id={`${id}-a`} className="alerta" role="status">{aviso.texto}</p>}
-      {f.tipo !== 'n' && <Sugestoes p={p} f={f} valor={v} usar={m} />}
+      {f.tipo !== 'n' && <><Exemplo p={p} f={f} /><Sugestoes p={p} f={f} valor={v} usar={m} /></>}
     </div>
   );
 }
@@ -107,34 +92,42 @@ function useFocoNovo(n) {
 }
 const SeloLista = ({ p, c, mudar }) => (p.confirmar.includes(c) ? <p className="confirma-lista"><span className="selo">Confirmar</span><button type="button" className="confirma" onClick={() => mudar(c, pega(p, c))}><Check size={14} />Está certo assim</button></p> : null);
 
-function Pilha({ p, mudar }) {
-  const itens = p.pilha.itens;
-  const m = (x) => mudar('pilha.itens', x.length ? x : [{ obs: '', ent: '' }]);
-  const ref = useFocoNovo(itens.length);
-  const vazio = (i) => !tem(i.obs) && !tem(i.ent);
+// As patologias do plano: de uma a quatro, cada uma na sua linha.
+function Pats({ p, mudar }) {
+  const l = p.pats;
+  const m = (x) => mudar('pats', x.length ? x : ['']);
+  const ref = useFocoNovo(l.length);
+  const ex = exemplosDePats(p);
   return (
     <div className="lista-ed">
-      <SeloLista p={p} c="pilha.itens" mudar={mudar} />
-      <ol ref={ref}>{itens.map((it, i) => (
-        <li key={i} className="par">
-          <AreaTexto min={1} aria-label={`Obstáculo ${i + 1}`} placeholder="O que atrapalha o paciente" value={it.obs} onChange={(v) => m(itens.map((x, j) => (j === i ? { ...x, obs: v } : x)))} />
-          <AreaTexto min={1} aria-label={`Item do plano que resolve o obstáculo ${i + 1}`} placeholder="O item do plano que resolve" value={it.ent} onChange={(v) => m(itens.map((x, j) => (j === i ? { ...x, ent: v } : x)))} />
-          <button type="button" className="tira" aria-label={`Remover o obstáculo ${i + 1}`} onClick={() => m(itens.filter((_, j) => j !== i))}><X size={16} /></button>
+      <SeloLista p={p} c="pats" mudar={mudar} />
+      <ol ref={ref}>{l.map((x, i) => (
+        <li key={i} className="solo">
+          <input aria-label={`Patologia ${i + 1}`} value={x} maxLength={120} placeholder={`Ex.: ${ex[i % ex.length]}`} onChange={(e) => m(l.map((y, j) => (j === i ? e.target.value : y)))} onKeyDown={(e) => { if (e.key === 'Enter' && x.trim() && i === l.length - 1 && l.length < MAX_PATS) { e.preventDefault(); m([...l, '']); } }} />
+          {l.length > 1 && <button type="button" className="tira" aria-label={`Remover ${x.trim() || `patologia ${i + 1}`}`} onClick={() => m(l.filter((_, j) => j !== i))}><X size={16} /></button>}
         </li>))}
       </ol>
-      <button type="button" className="bt" disabled={itens.length >= 30} onClick={() => m([...itens, { obs: '', ent: '' }])}><Plus size={16} />Obstáculo</button>
-      <div className="sugs">{obstaculosSug(p).length > 0 && <p><Sparkles size={14} />Obstáculos comuns nesse público</p>}
-        {obstaculosSug(p).map((s) => <button key={s.obs} type="button" className="sug" onClick={() => m([...itens.filter((x) => !vazio(x)), s])}><span><em>{s.obs}</em> {s.ent}</span><b>Somar</b></button>)}</div>
+      {l.length < MAX_PATS && <button type="button" className="bt" onClick={() => m([...l, ''])}><Plus size={16} />Outra patologia</button>}
+    </div>
+  );
+}
+// Quanto tempo dura este plano: os prazos comuns num toque, ou o número que a pessoa quiser.
+function Duracao({ p, mudar }) {
+  const v = p.jornada.meses;
+  return (
+    <div className="duracao">
+      <div className="tres" role="radiogroup" aria-label="Duração do plano">{['3', '4', '6', '12'].map((k) => <label key={k} className={v === k ? 'on v2' : ''}><input type="radio" name="duracao" checked={v === k} onChange={() => mudar('jornada.meses', k)} />{k} meses</label>)}</div>
+      <div className="campo curto"><label htmlFor="dur">Outro prazo</label><Numero id="dur" value={v} un="meses" onChange={(x) => mudar('jornada.meses', x)} /></div>
     </div>
   );
 }
 
-// Profissionais e procedimentos entram no bloco Plano, com evidência e resultado esperado (ListaCuidado),
-// e ganham valor nos blocos Parceiros e Custos e na tela Números (ListaValores). É a mesma lista.
+// Procedimentos e profissionais entram no Plano pelo nome e pelo resultado esperado (ListaCuidado) e
+// ganham quantidade e valor nos blocos Parceiros e Custos e na tela Números (ListaValores).
 const LISTAS = {
-  habitos: { quem: 'nome', um: 'Hábito', nome: 'O que ajuda', ph: 'Exercício físico, sono', como: 'O que você orienta', phComo: 'Treino de força 2 vezes por semana', phEspera: 'Menos dor, mais disposição', sug: habitosSug },
-  parceiros: { quem: 'quem', qtd: 'sessoes', um: 'Profissional', nome: 'Profissional', rQtd: 'Sessões', rVal: 'Por sessão', ph: 'Fisioterapeuta, nutricionista', phCada: 'A cada 15 dias', phEspera: 'Força e confiança para se mexer', total: 'Equipe, por paciente', soma: 'vParceiros', somaC: 'vParceirosC', sug: parceirosSug },
-  procs: { quem: 'nome', qtd: 'qtd', um: 'Procedimento', nome: 'Procedimento', rQtd: 'Quantos', rVal: 'Insumo de cada um', ph: 'Infiltração, bloqueio', phCada: 'A cada 6 meses', phEspera: 'Alívio para conseguir treinar', total: 'Procedimentos, por paciente', soma: 'vProcs', somaC: 'vProcsC', sug: procsSug },
+  parceiros: { quem: 'quem', qtd: 'sessoes', um: 'Profissional', rQtd: 'Sessões', rVal: 'Por sessão', ph: 'Fisioterapeuta', phEspera: 'Força e confiança para se mexer', soma: 'parc', total: 'Equipe', sug: parceirosSug },
+  procs: { quem: 'nome', qtd: 'qtd', um: 'Procedimento', rQtd: 'Quantos', rVal: 'Material de cada', ph: 'Infiltração', phEspera: 'Alívio para conseguir treinar', soma: 'procs', total: 'Procedimentos', sug: procsSug },
+  custos: { quem: 'nome', um: 'Custo', rVal: 'Valor', ph: 'Hospital', soma: 'outros', total: 'Outros custos', sug: custosSug },
 };
 function useLista({ p, mudar, c }) {
   const d = LISTAS[c];
@@ -145,54 +138,48 @@ function useLista({ p, mudar, c }) {
   const tira = (x, i) => <button type="button" className="tira" aria-label={`Remover ${x[d.quem].trim() || `${d.um.toLowerCase()} ${i + 1}`}`} onClick={() => m(l.filter((_, j) => j !== i))}><X size={16} /></button>;
   const mais = <button type="button" className="bt" disabled={l.length >= 30} onClick={() => m([...l, { ...VAZIO[c] }])}><Plus size={16} />{d.um}</button>;
   const sug = d.sug(p);
-  const chips = sug.length > 0 && <div className="partes" role="group" aria-label="Toque para somar">{sug.map((s) => <button key={s[d.quem]} type="button" className="parte" onClick={() => m([...l.filter((x) => tem(x[d.quem]) || tem(x.valor)), s])}><Plus size={14} />{s[d.quem]}</button>)}</div>;
+  const chips = sug.length > 0 && <div className="partes" role="group" aria-label={`Somar ${d.um.toLowerCase()}`}>{sug.map((s) => <button key={s[d.quem]} type="button" className="parte" onClick={() => m([...l.filter((x) => tem(x[d.quem]) || tem(x.valor)), s])}><Plus size={14} />{s[d.quem]}</button>)}</div>;
   return { d, l, ref, ed, tira, mais, chips };
 }
-// O tratamento: um cartão por item, com o que o médico sabe sobre ele.
 export function ListaCuidado({ p, mudar, c }) {
-  const { d, l, ref, ed, tira, mais, chips } = useLista({ p, mudar, c });
-  const id = useId();
+  const { d, l, ref, ed, tira, mais } = useLista({ p, mudar, c });
   return (
     <div className="lista-ed">
-      {chips}
       <SeloLista p={p} c={c} mudar={mudar} />
       <ol ref={ref}>{l.map((x, i) => (
         <li key={i} className="cuidado">
-          <label>{d.nome}<input value={x[d.quem]} maxLength={120} placeholder={d.ph} onChange={(e) => ed(i, d.quem)(e.target.value)} /></label>
+          <label>{d.um}<input value={x[d.quem]} maxLength={120} placeholder={d.ph} onChange={(e) => ed(i, d.quem)(e.target.value)} /></label>
+          <label>Resultado esperado<input value={x.espera} maxLength={300} placeholder={d.phEspera} onChange={(e) => ed(i, 'espera')(e.target.value)} /></label>
           {tira(x, i)}
-          {tem(x[d.quem]) && <div className="cuidado-d">
-            <fieldset><legend>Nível de evidência</legend><div className="tres">{Object.entries(EVIDENCIA).map(([k, t]) => <label key={k} className={x.evid === k ? 'on v2' : ''}><input type="radio" name={`${id}-ev${i}`} checked={x.evid === k} onChange={() => ed(i, 'evid')(k)} />{t}</label>)}</div></fieldset>
-            {d.qtd ? <>
-              <fieldset><legend>Para quem</legend><div className="tres">{[['', 'Todo paciente'], ['complexo', 'Só no caso complexo']].map(([k, t]) => <label key={k} className={x.caso === k ? 'on v2' : ''}><input type="radio" name={`${id}-cs${i}`} checked={x.caso === k} onChange={() => ed(i, 'caso')(k)} />{t}</label>)}</div></fieldset>
-              <label className="qtd">{d.rQtd}<Numero value={x[d.qtd]} onChange={ed(i, d.qtd)} ph="1" /></label>
-              <label className="cada">De quanto em quanto tempo<input value={x.cada} maxLength={120} placeholder={d.phCada} onChange={(e) => ed(i, 'cada')(e.target.value)} /></label>
-            </> : <label className="larga">{d.como}<input value={x.como} maxLength={300} placeholder={d.phComo} onChange={(e) => ed(i, 'como')(e.target.value)} /></label>}
-            <label className="larga">O que você espera disso<input value={x.espera} maxLength={300} placeholder={d.phEspera} onChange={(e) => ed(i, 'espera')(e.target.value)} /></label>
-          </div>}
         </li>))}
       </ol>
       {mais}
     </div>
   );
 }
+// Uma linha por item, com o caso simples e o complexo lado a lado. Complexo em branco vale o simples.
 export function ListaValores({ p, mudar, c }) {
   const { d, l, ref, ed, tira, mais, chips } = useLista({ p, mudar, c });
-  const conta = calcular(p);
+  const k = calcular(p);
+  const q = d.qtd ?? 'valor';
+  const un = d.qtd ? undefined : 'R$';
+  const conta = (x) => { const s = num(x[q]); const cx = tem(x[`${q}C`]) ? num(x[`${q}C`]) : s; const v = d.qtd ? num(x.valor) : 1; return [s * v, cx * v]; };
   return (
     <div className="lista-ed">
       <SeloLista p={p} c={c} mudar={mudar} />
-      <ol ref={ref}>{l.map((x, i) => (
-        <li key={i} className="trio">
-          <label>{d.nome}{x.caso === 'complexo' && <em className="so-c">só no complexo</em>}<input value={x[d.quem]} maxLength={120} placeholder={d.ph} onChange={(e) => ed(i, d.quem)(e.target.value)} /></label>
-          <label>{d.rQtd}<Numero value={x[d.qtd]} onChange={ed(i, d.qtd)} ph="1" /></label>
-          <label>{d.rVal}<Numero value={x.valor} onChange={ed(i, 'valor')} un="R$" ph="150" /></label>
-          <output className="linha-total">{num(x[d.qtd]) * num(x.valor) ? brl(num(x[d.qtd]) * num(x.valor)) : '—'}</output>
+      <ol ref={ref}>{l.map((x, i) => { const [a, b] = conta(x); return (
+        <li key={i} className={`valores ${d.qtd ? '' : 'custo'}`}>
+          <label className="nome">{d.um}<input value={x[d.quem]} maxLength={120} placeholder={d.ph} onChange={(e) => ed(i, d.quem)(e.target.value)} /></label>
           {tira(x, i)}
-        </li>))}
+          <label>{d.qtd ? `${d.rQtd}, simples` : 'Caso simples'}<Numero value={x[q]} onChange={ed(i, q)} un={un} ph="0" /></label>
+          <label>{d.qtd ? `${d.rQtd}, complexo` : 'Caso complexo'}<Numero value={x[`${q}C`]} onChange={ed(i, `${q}C`)} un={un} ph={x[q] || '0'} /></label>
+          {d.qtd && <label>{d.rVal}<Numero value={x.valor} onChange={ed(i, 'valor')} un="R$" ph="0" /></label>}
+          {d.qtd && <output>{a || b ? (b > a ? `${brl(a)} a ${brl(b)}` : brl(a)) : '—'}</output>}
+        </li>); })}
       </ol>
-      {conta[d.soma] > 0 && <p className="subtotal">{d.total} <b>{brl(conta[d.soma])}</b>{conta[d.somaC] > 0 && <small>e mais {brl(conta[d.somaC])} no caso complexo</small>}</p>}
+      {k.complexo[d.soma] > 0 && <p className="subtotal">{d.total}, por paciente <b>{k.complexo[d.soma] > k.simples[d.soma] ? `${brl(k.simples[d.soma])} no simples, ${brl(k.complexo[d.soma])} no complexo` : brl(k.simples[d.soma])}</b></p>}
       {mais}
-      {chips}
+      {c === 'custos' && chips}
     </div>
   );
 }
@@ -201,25 +188,52 @@ export function ListaValores({ p, mudar, c }) {
 function Retrato({ p, definir }) {
   const s = documento(p).find((x) => x.id === 'paciente');
   const vai = (id) => definir?.((x) => ({ ...x, passo: { ...x.passo, paciente: indiceDoPasso('paciente', id) } }));
-  const PASSO = { 'Faixa etária': 'idade', 'O problema, na voz dele': 'problema', 'Quanto incomoda': 'problema', 'Há quanto tempo': 'tempo', 'O que já tentou': 'tentou', 'Onde o convênio falha': 'convenio', 'Por que não resolveu': 'porque', 'O que deixou de fazer': 'vida', 'No dia a dia': 'vida', 'A dor por trás': 'dor', 'O sonho': 'desejo' };
+  const PASSO = { 'O problema, na voz dele': 'problema', 'Há quanto tempo': 'problema', 'O que já tentou': 'tentou', 'Por que não resolveu': 'tentou', 'O que deixou de fazer': 'vida', 'O que mais dói': 'vida', 'O que quer de volta': 'desejo' };
   return (
     <div className="retrato-p">
-      <p className="retrato-f">{perfilDe(p) ? `${perfilDe(p)}.` : 'Falta dizer quem é esse paciente e a idade dele.'}</p>
+      <p className="retrato-f">{s.intro || 'Falta dizer quem é esse paciente.'}</p>
       <dl>{s.pares.map(([r, v]) => <div key={r}><dt>{r}</dt><dd>{v}</dd></div>)}</dl>
       {s.falta.length > 0 && <p className="fraco">Ainda falta: {s.falta.map((r, i) => <React.Fragment key={r}>{i > 0 && ', '}<button type="button" className="lk" onClick={() => vai(PASSO[r])}>{r.toLowerCase()}</button></React.Fragment>)}.</p>}
     </div>
   );
 }
 
+// O preço: o custo, a margem e a folga do caso complexo. O resto é conta.
+function Controle({ id, r, v, un, min, max, passo, mudar, children }) {
+  return <div className="campo controle"><label htmlFor={id}>{r}<b>{dec1(v)}{un}</b></label><input id={id} type="range" min={min} max={max} step={passo} value={v} onChange={(e) => mudar(e.target.value)} style={{ '--p': `${((Math.min(max, Math.max(min, v)) - min) / (max - min)) * 100}%` }} /><p className="ajuda">{children}</p></div>;
+}
+export function Preco({ p, mudar }) {
+  const c = calcular(p);
+  const m = num(p.calc.margem);
+  if (!c.cons) return <p className="alerta">Falta o número de consultas, no bloco Custos. Sem ele não dá para calcular o valor.</p>;
+  return (
+    <div className="preco">
+      <Controle id="margem" r="Margem do plano" v={m} un="%" min={20} max={80} passo={1} mudar={(v) => mudar('calc.margem', v)}>De cada R$ 100 que o paciente paga, {brl(m)} são lucro. O resto paga os custos, o seu honorário e os impostos.</Controle>
+      <Dinheiro p={p} />
+      <Controle id="folga" r="Caso complexo: no mínimo, quanto a mais" v={num(p.calc.folga)} un="%" min={0} max={100} passo={5} mudar={(v) => mudar('calc.folga', v)}>{c.pisoC > c.piso ? 'O valor do complexo já sobe com as sessões e os custos a mais. Esta folga é o mínimo.' : 'Você não pôs sessão nem custo a mais no caso complexo. Por enquanto, ele sobe só por esta folga.'}</Controle>
+      <Gordura p={p} />
+    </div>
+  );
+}
+// E se o caso simples complicar no caminho? O que foi cobrado ainda paga?
+export function Gordura({ p }) {
+  const c = calcular(p);
+  if (!c.cons || c.pisoC <= c.piso) return null;
+  return <p className={`gordura ${c.seComplicar < 0 ? 'ruim' : ''}`}><b>Se o caso simples complicar</b>{c.seComplicar < 0 ? `Ele passa a custar ${brl(c.pisoC)}, e faltam ${brl(-c.seComplicar)}. Suba a margem.` : `Ele passa a custar ${brl(c.pisoC)}, e ainda sobram ${brl(c.seComplicar)} de lucro.`}</p>;
+}
+
 export function Dinheiro({ p }) {
   const c = calcular(p);
-  if (!c.cons) return <p className="alerta">Falta o número de consultas, no bloco Plano. Sem ele não dá para calcular o valor.</p>;
+  if (!c.cons) return <p className="alerta">Falta o número de consultas, no bloco Custos. Sem ele não dá para calcular o valor.</p>;
   return (
     <div className="dinheiro">
-      <div className="faixa"><span><small>Caso simples</small>{brl(c.X)}</span><strong><small>Valor-alvo</small>{brl(c.alvo)}</strong><span><small>Caso complexo</small>{brl(c.X2)}</span></div>
+      <div className="faixa"><strong><small>Caso simples</small>{brl(c.alvo)}</strong><strong><small>Caso complexo</small>{brl(c.X2)}</strong></div>
       <p className="faixa-fala">Na consulta você fala: <b>de {brl(c.alvo)} a {brl(c.X2)}</b></p>
-      {!c.cobreC && <p className="alerta">Entregar o caso complexo custa cerca de {brl(c.pisoC)}. O topo da faixa não paga isso depois dos impostos: suba o caso complexo.</p>}
-      <dl><div><dt>{c.n}x no cartão</dt><dd>{brl2(c.parcela)}</dd></div><div><dt>À vista</dt><dd>{brl(c.aVista)}</dd></div><div><dt>Sobra para você</dt><dd>{brl(c.sobra)}</dd></div></dl>
+      <table className="conta"><thead><tr><th /><th>Simples</th><th>Complexo</th></tr></thead><tbody>
+        <tr><th>Custo, com o seu honorário</th><td>{brl(c.piso)}</td><td>{brl(c.pisoC)}</td></tr>
+        <tr><th>Impostos</th><td>{brl(c.impostos)}</td><td>{brl(c.X2 - c.margemC - c.pisoC)}</td></tr>
+        <tr className="forte"><th>Lucro</th><td>{brl(c.margem)}</td><td>{brl(c.margemC)}</td></tr></tbody></table>
+      <dl><div><dt>{c.n}x no cartão, no simples</dt><dd>{brl2(c.parcela)}</dd></div><div><dt>À vista, no simples</dt><dd>{brl(c.aVista)}</dd></div></dl>
     </div>
   );
 }
@@ -247,7 +261,7 @@ export function Balanca({ p }) {
   return (
     <div className="balanca">
       <div><p><b>Valor percebido</b><em>{v.pontos} de {v.total}</em></p><div className="pontos" aria-hidden="true">{v.itens.map((x) => <i key={x.t} className={x.ok ? 'on' : ''} />)}</div><small>{f ? `Falta: ${f.t.toLowerCase()}` : 'Tudo o que sustenta o valor está claro'}</small></div>
-      <div><p><b>Custo por paciente</b><em>{c.cons ? brl(c.piso) : '—'}</em></p><div className="peso" aria-hidden="true"><i style={{ width: `${c.cons && c.alvo ? Math.min(100, (c.piso / c.alvo) * 100) : 0}%` }} /></div><small>{c.cons ? `${Math.round((c.piso / c.alvo) * 100)}% do valor-alvo` : 'Aparece quando você definir as consultas'}</small></div>
+      <div><p><b>Custo por paciente</b><em>{c.cons ? brl(c.piso) : '—'}</em></p><div className="peso" aria-hidden="true"><i style={{ width: `${c.cons && c.alvo ? Math.min(100, (c.piso / c.alvo) * 100) : 0}%` }} /></div><small>{c.cons ? `${Math.round((c.piso / c.alvo) * 100)}% do valor` : 'Aparece quando você definir as consultas'}</small></div>
     </div>
   );
 }
@@ -256,13 +270,13 @@ export function Balanca({ p }) {
 export function Custos({ p }) {
   const c = calcular(p);
   if (!c.cons || !c.alvo) return <Dinheiro p={p} />;
-  const partes = [['Seu tempo', c.tempo, 'a'], ['Equipe', c.vParceiros, 'b'], ['Procedimentos e materiais', c.vInsumos, 'e'], ['Impostos', c.impostos, 'c'], ['Lucro do plano', Math.max(0, c.margem), 'd']];
+  const partes = [['Seu tempo', c.tempo, 'a'], ['Equipe', c.vParceiros, 'b'], ['Procedimentos e outros custos', c.vProcs + c.vOutros, 'e'], ['Impostos', c.impostos, 'c'], ['Lucro', Math.max(0, c.margem), 'd']];
   return (
     <div className="rateio">
       <div className="barra" aria-hidden="true">{partes.map(([t, v, k]) => <i key={t} className={k} style={{ flexGrow: v }} />)}</div>
-      <dl>{partes.map(([t, v, k]) => <div key={t}><dt><i className={k} />{t}</dt><dd>{brl(v)}</dd></div>)}<div className="total"><dt>Valor-alvo</dt><dd>{brl(c.alvo)}</dd></div></dl>
-      {c.margem < 0 && <p className="alerta">O valor-alvo não paga o seu tempo. Suba a margem no bloco Receita.</p>}
-      <p className="sobra">Sobra para você <b>{brl(c.sobra)}</b><small>seu tempo mais o lucro do plano, por paciente</small></p>
+      <dl>{partes.map(([t, v, k]) => <div key={t}><dt><i className={k} />{t}</dt><dd>{brl(v)}</dd></div>)}<div className="total"><dt>Valor no caso simples</dt><dd>{brl(c.alvo)}</dd></div></dl>
+      {c.margem < 0 && <p className="alerta">O valor não paga o seu tempo. Suba a margem no bloco Receita.</p>}
+      <p className="sobra">Sobra para você <b>{brl(c.sobra)}</b><small>o seu honorário mais o lucro, por paciente</small></p>
     </div>
   );
 }

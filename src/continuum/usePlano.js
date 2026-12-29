@@ -66,6 +66,7 @@ export function usePlano(id) {
     setPlano(null); setErro(null); setConflito(null); setEstado('salvo');
     Promise.resolve(pendentes.get(id)).then(() => api('GET', `/planos/${id}`)).then((x) => {
       if (!vivo) return;
+      x.data = normalizar(x.data); // durante uma publicação, o servidor pode responder no formato anterior
       s.data = x.data; s.rev = x.rev;
       setInfo({ mine: x.mine, dono: x.dono, mentor: x.mentor, convite: x.convite });
       const rasc = le(id);

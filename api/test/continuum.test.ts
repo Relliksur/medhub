@@ -124,7 +124,7 @@ test("salvar: guarda, resume para a lista e não deixa uma aba apagar a outra", 
   const s = await b.put(`/planos/${p.id}`, { data: p.data, rev: 1 });
   assert.equal(s.body.rev, 2);
   const [l] = (await b.get("/planos")).body;
-  assert.equal(l.name, "Programa Leveza");
+  assert.equal(l.name, "Programa Leveza, 6 meses");
   assert.equal(l.done, 1);
   assert.ok(l.price > 0 && l.price % 1000 === 997);
   assert.equal(l.data, undefined); // a lista não carrega os planos inteiros
@@ -227,13 +227,13 @@ test("convite: facilitador monta, o médico cria a conta e o plano passa para el
   const tok = (l: string) => /convite\/(\S+)/.exec(l)![1];
   assert.equal((await m.get(`/convites/${tok(c1.link)}`)).status, 400);
   const v = (await m.get(`/convites/${tok(c2.link)}`)).body;
-  assert.deepEqual([v.email, v.de, v.plano, v.medico, v.temConta], ["beto@x.com", "Rubens", "Método Volta ao Jogo", "Dr. Beto", false]);
+  assert.deepEqual([v.email, v.de, v.plano, v.medico, v.temConta], ["beto@x.com", "Rubens", "Método Volta ao Jogo, 6 meses", "Dr. Beto", false]);
   assert.equal((await m.post(`/convites/${tok(c2.link)}`, { name: "Dr. Beto", password: "123" })).status, 400); // senha fraca não gasta o convite
   const a = await m.post(`/convites/${tok(c2.link)}`, { name: "Dr. Beto", password: PW });
   assert.equal(a.status, 200);
   assert.equal(a.body.plano, p.id);
   assert.equal((await m.post(`/convites/${tok(c2.link)}`, {})).status, 400); // uma vez só
-  assert.deepEqual((await m.get("/planos")).body.map((q: any) => [q.name, q.mine]), [["Método Volta ao Jogo", true]]);
+  assert.deepEqual((await m.get("/planos")).body.map((q: any) => [q.name, q.mine]), [["Método Volta ao Jogo, 6 meses", true]]);
   assert.deepEqual((await f.get("/planos")).body.map((q: any) => [q.dono, q.mine]), [["Dr. Beto", false]]);
   assert.equal((await m.get(`/planos/${p.id}`)).body.mentor, "Rubens");
   assert.equal((await x.get(`/planos/${p.id}`)).status, 404);

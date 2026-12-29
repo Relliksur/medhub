@@ -142,7 +142,7 @@ export const GERAL = { id: 'geral', t: 'Geral', medida: 'sintoma principal',
 const limpo = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 // Descobre o tema pelo modelo escolhido ou pelo que a pessoa já escreveu (o que ela escreveu manda).
 export function temaDe(p) {
-  for (const parte of [p.pat?.nome, `${p.paciente.quem ?? ''} ${p.paciente.perfil}`, `${p.paciente.patologias} ${p.problema.queixa}`]) {
+  for (const parte of [p.pats?.join(' '), `${p.paciente.quem ?? ''} ${p.paciente.perfil}`, `${p.paciente.patologias} ${p.problema.queixa}`]) {
     const txt = limpo(parte);
     const achou = TEMAS.map((t) => [t, txt.match(new RegExp(t.kw.source, 'g'))?.length ?? 0]).filter((x) => x[1]).sort((a, b) => b[1] - a[1] || (b[0].id === p.modelo) - (a[0].id === p.modelo))[0];
     if (achou) return achou[0];
