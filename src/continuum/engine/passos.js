@@ -82,12 +82,12 @@ export const PASSOS = {
       ta('trat.complexo', 'O caso complexo', 'O que faz você pensar: esse vai dar trabalho', EX),
       ta('trat.muda', 'E se um caso simples complicar no meio do plano?', 'Eu reavalio o plano e o valor com o paciente...')] },
     { id: 'equipe', t: (p) => `Quem e o que entra no plano de ${meses(p)}?`, diz: (p) => `Quantas sessões em ${meses(p)} no caso simples e no complexo, e quanto você paga por cada uma. Quem recebe pacientes de você não gasta para captá-los: negocie. Se for só você, siga em frente.`, f: [
-      { c: 'parceiros', r: 'Profissionais', tipo: 'parceiros' }, { c: 'procs', r: 'Procedimentos com custo de material', tipo: 'procs' }, antigo('parcPag', 'Como você paga')] },
+      { c: 'parceiros', r: 'Profissionais', tipo: 'parceiros' }, { c: 'procs', r: 'Procedimentos e exames', tipo: 'procs' }, antigo('parcPag', 'Como você paga')] },
   ],
   custos: [
     { id: 'seutempo', t: (p) => `Quanto custa entregar ${meses(p)} de plano?`, diz: 'O seu honorário também é custo: ele é pago antes do lucro. O número de consultas é só para esta conta. Para o paciente, são quantas ele precisar.', f: [
       n('jornada.consultas', 'Consultas no caso simples', '6', 'consultas'), n('jornada.consultasC', 'Consultas no caso complexo', '9', 'consultas'), n('calc.consulta', 'Quanto vale a sua consulta', '500', 'R$'), n('calc.hora', 'Quanto vale a sua hora', '500', 'R$'),
-      n('calc.minCheck', 'Seu tempo por paciente, por semana, fora da consulta', '3', 'minutos'), n('calc.desloc', 'Ida e volta de cada visita', '60', 'minutos', { se: atendeEmCasa, opc: true }), n('calc.imp', 'Impostos sobre o que você recebe', '8', '%'),
+      n('calc.minCheck', 'Seu tempo por paciente, por semana, com prontuário e recados', '3', 'minutos'), n('calc.desloc', 'Ida e volta de cada visita', '60', 'minutos', { se: atendeEmCasa, opc: true }), n('calc.imp', 'Impostos sobre o que você recebe', '8', '%'),
       { c: 'custos', r: 'O que mais sai do bolso, por paciente', tipo: 'custos' }] },
   ],
   receita: [
@@ -101,4 +101,5 @@ export const indiceDoPasso = (bloco, id) => Math.max(0, PASSOS[bloco].findIndex(
 // O que ficou em branco: [{ bloco, passo, r }]. Bloco concluído não quer dizer bloco completo.
 const vazio = (p, f) => !f.opc && (!f.se || f.se(p)) && ['ta', 't', 'n', 'escolha'].includes(f.tipo) && !tem(pega(p, f.c));
 export const vazioNoPasso = (p, s) => s.f.some((f) => vazio(p, f));
-export const pendencias = (p) => Object.entries(PASSOS).flatMap(([bloco, l]) => l.flatMap((s) => s.f.filter((f) => vazio(p, f)).map((f) => ({ bloco, passo: s.id, r: texto(f.r, p) }))));
+// Fora da lista o que a pessoa dispensou: `todas` traz também as dispensadas.
+export const pendencias = (p, todas) => Object.entries(PASSOS).flatMap(([bloco, l]) => l.flatMap((s) => s.f.filter((f) => vazio(p, f)).map((f) => ({ id: `vazio:${f.c}`, bloco, passo: s.id, r: texto(f.r, p) })))).filter((x) => todas || !(p.recusados.includes(x.id) || (x.id === 'vazio:trat.muda' && p.recusados.includes('complicar'))));

@@ -1,7 +1,7 @@
 // As duas forças de um plano: o valor que o paciente percebe (blocos 1 a 4) e o custo de entregar
 // (blocos 5 e 6). O valor vem da resolução do problema na vida da pessoa. O sistema NUNCA compara
 // o preço do plano com o que o paciente gasta: decisão do método, não reintroduzir.
-import { avisoTrato, brl, calcular, dec1, num, pega, separaCausas, tem, troca } from './plano.js';
+import { avisoTrato, brl, calcular, dec1, num, pega, separaCausas, slug, tem, troca } from './plano.js';
 import { PASSOS } from './passos.js';
 
 const tamanho = (p, c, n) => String(pega(p, c) ?? '').trim().length >= n;
@@ -35,7 +35,7 @@ export function valorPercebido(p) {
   const pendente = (bloco, passo) => PASSOS[bloco].find((x) => x.id === passo).f.some((f) => p.confirmar.includes(f.c));
   const l = FORCAS.map(([bloco, passo, t, falta, ok]) => {
     const espera = !!ok(p) && pendente(bloco, passo);
-    return { bloco, passo, t, falta: espera ? `Confirme o texto que veio do modelo: ${t.toLowerCase()}.` : falta, ok: !!ok(p) && !espera };
+    return { id: `valor:${slug(t)}`, bloco, passo, t, falta: espera ? `Confirme o texto que veio do modelo: ${t.toLowerCase()}.` : falta, ok: !!ok(p) && !espera };
   });
   return { itens: l, pontos: l.filter((x) => x.ok).length, total: l.length, faltam: l.filter((x) => !x.ok) };
 }
@@ -43,20 +43,23 @@ export function valorPercebido(p) {
 // ---------- custo: onde dá para enxugar sem mexer no resultado ----------
 export const MIN_CHECK = 3; // a secretária organiza e o médico vê só os alertas
 // Cada item: { id, bloco, passo, texto, economia (R$ por paciente), aplicar? }. Sem `aplicar`, a decisão é clínica ou de negociação.
-export function economias(p) {
+// O que a pessoa recusou sai da lista; `todas` traz também as recusadas.
+export function economias(p, todas) {
   const c = calcular(p);
   const l = [];
   const min = num(p.calc.minCheck);
-  if (min > MIN_CHECK && c.vCheckins) l.push({ id: 'checkin', bloco: 'custos', passo: 'seutempo', texto: `Deixe a secretária organizar o check-in e veja só os alertas: de ${min} para ${MIN_CHECK} minutos seus por semana.`, economia: c.vCheckins * (1 - MIN_CHECK / min), aplicar: (x) => troca(x, 'calc.minCheck', String(MIN_CHECK)) });
-  if (c.cons > c.meses + 1) l.push({ id: 'consulta', bloco: 'custos', passo: 'seutempo', texto: `São ${c.cons} consultas previstas em ${c.meses} meses. Se esse paciente costuma precisar de menos, preveja uma a menos: o check-in da secretária cobre.`, economia: num(p.calc.consulta), aplicar: (x) => troca(x, 'jornada.consultas', String(c.cons - 1)) });
+  // muito tempo é prontuário e atualização: a secretária adianta e o médico confere, cai pela metade, não para o mínimo
+  const novo = min > 10 ? Math.max(5, Math.round(min / 10) * 5) : MIN_CHECK;
+  if (min > novo && c.vCheckins) l.push({ id: 'eco:checkin', bloco: 'custos', passo: 'seutempo', texto: min > 10 ? `Passe para a secretária o preenchimento e a atualização dos pacientes, e só confira: de ${min} para ${novo} minutos seus por semana. Se ela cobrar por isso, ponha em outros custos.` : `Deixe a secretária organizar o check-in e veja só os alertas: de ${min} para ${novo} minutos seus por semana.`, economia: c.vCheckins * (1 - novo / min), aplicar: (x) => troca(x, 'calc.minCheck', String(novo)) });
+  if (c.cons > c.meses + 1) l.push({ id: 'eco:consulta', bloco: 'custos', passo: 'seutempo', texto: `São ${c.cons} consultas previstas em ${c.meses} meses. Se esse paciente costuma precisar de menos, preveja uma a menos: o check-in da secretária cobre.`, economia: num(p.calc.consulta), aplicar: (x) => troca(x, 'jornada.consultas', String(c.cons - 1)) });
   p.parceiros.forEach((x, i) => {
     const s = num(x.sessoes); const v = num(x.valor);
     if (!tem(x.quem) || !s || !v) return;
-    if (s >= 6) { const n = Math.max(1, Math.round(s / 4)); l.push({ id: `sessoes-${i}`, bloco: 'parceiros', passo: 'equipe', texto: `${x.quem.trim()}: troque ${n} das ${s} sessões por encontro em grupo ou exercícios em vídeo.`, economia: n * v, aplicar: (y) => troca(y, 'parceiros', y.parceiros.map((z, j) => (j === i ? { ...z, sessoes: String(s - n) } : z))) }); }
+    if (s >= 6) { const n = Math.max(1, Math.round(s / 4)); l.push({ id: `eco:sessoes-${slug(x.quem)}`, bloco: 'parceiros', passo: 'equipe', texto: `${x.quem.trim()}: troque ${n} das ${s} sessões por encontro em grupo ou exercícios em vídeo.`, economia: n * v, aplicar: (y) => troca(y, 'parceiros', y.parceiros.map((z, j) => (j === i ? { ...z, sessoes: String(s - n) } : z))) }); }
   });
-  if (c.vParceiros) l.push({ id: 'parceria', bloco: 'parceiros', passo: 'equipe', texto: 'Negocie um valor de parceria: cada 10% a menos por sessão já aparece aqui. Você entrega o paciente pronto, o parceiro não gasta para captar.', economia: c.vParceiros * 0.1 });
-  if (c.vProcs > c.piso * 0.15 && p.procs.some((x) => num(x.qtd) && num(x.valor) && (!tem(x.qtdC) || num(x.qtdC) <= num(x.qtd)))) l.push({ id: 'insumos', bloco: 'parceiros', passo: 'equipe', texto: 'Procedimento que nem todo paciente precisa: deixe zero no caso simples e conte só no complexo.', economia: c.vProcs });
-  return l.filter((x) => x.economia >= 1).sort((a, b) => b.economia - a.economia);
+  if (c.vParceiros) l.push({ id: 'eco:parceria', bloco: 'parceiros', passo: 'equipe', texto: 'Negocie um valor de parceria: cada 10% a menos por sessão já aparece aqui. Você entrega o paciente pronto, o parceiro não gasta para captar.', economia: c.vParceiros * 0.1 });
+  if (c.vProcs > c.piso * 0.15 && p.procs.some((x) => num(x.qtd) && num(x.valor) && (!tem(x.qtdC) || num(x.qtdC) <= num(x.qtd)))) l.push({ id: 'eco:insumos', bloco: 'parceiros', passo: 'equipe', texto: 'Procedimento que nem todo paciente precisa: deixe zero no caso simples e conte só no complexo.', economia: c.vProcs });
+  return l.filter((x) => x.economia >= 1 && (todas || !p.recusados.includes(x.id))).sort((a, b) => b.economia - a.economia);
 }
 // Corta o custo e mantém o valor do plano: a margem sobe até o valor-alvo voltar ao que era.
 export function enxugar(p, e) {
@@ -66,5 +69,5 @@ export function enxugar(p, e) {
   const depois = calcular(q);
   const mais = depois.sobra - antes.sobra;
   const [m0, m1] = [num(p.calc.margem), num(q.calc.margem)];
-  return { p: q, recado: `Custo caiu ${brl(antes.piso - depois.piso)}. ${m1 > m0 ? `Mantive o valor do plano, e a margem foi de ${dec1(m0)}% para ${dec1(m1)}%. ` : ''}${mais > 1 ? `Sobram ${brl(mais)} a mais para você.` : 'Você recebe o mesmo, com menos horas suas.'}` };
+  return { p: q, recado: `Custo caiu ${brl(antes.piso - depois.piso)}. ${m1 > m0 ? `Mantive o valor do caso simples, e a margem foi de ${dec1(m0)}% para ${dec1(m1)}%. ${depois.X2 !== antes.X2 ? `O caso complexo foi de ${brl(antes.X2)} para ${brl(depois.X2)}. ` : ''}` : ''}${mais > 1 ? `Sobram ${brl(mais)} a mais para você.` : 'Você recebe o mesmo, com menos horas suas.'}` };
 }

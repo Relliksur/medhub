@@ -63,3 +63,9 @@ Planos de versões anteriores (`rxv` menor que 5): `deAntes`, em `plano.js`, mud
 O PDF: `telas/Apresentacao.jsx` monta páginas de 1920 x 1080 com as respostas e o navegador imprime ("Baixar em PDF"). Página sem resposta some, e texto longo encolhe até caber. O texto é o da pessoa, com maiúscula, ponto final e acento corrigidos por regra (`acentos` em `motor.js`); não há IA reescrevendo. A folha do paciente continua em A4.
 
 Versão 6 do formato: `deCinco` converte planos da versão 5 sem mudar o preço. A margem mostrada cai porque passa a contar o desconto à vista, que antes saía dela.
+
+## Sugestões que a pessoa recusa
+
+`diagnostico`, `economias` e `pendencias` devolvem itens com `id` estável. O que a pessoa recusa, dispensa ou já aplicou vai para `plano.recusados` e some da lista; passar `true` como segundo argumento traz tudo de novo. O id de avisos sobre uma lista (`procs:`, `equipe:`, `custos:`) leva os nomes: se entrar um item novo sem valor, o aviso volta.
+
+Procedimento sem quantidade e sem valor já está no honorário (`noHonorario`) e aparece como incluído. Zero escrito é que não entra.

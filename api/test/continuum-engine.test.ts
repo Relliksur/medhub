@@ -409,7 +409,7 @@ test("balança: valor percebido aponta o que falta; economia corta custo e mant�
     const a = P.calcular(p), d = P.calcular(B.enxugar(p, e).p);
     assert.ok(d.piso < a.piso && d.alvo >= a.alvo && d.sobra >= a.sobra - 0.01, e.id);
   }
-  assert.equal(B.economias(p)[0].id, "checkin");
+  assert.equal(B.economias(p)[0].id, "eco:checkin");
   const m = P.planoDeModelo("coluna");
   assert.ok(B.valorPercebido(m).pontos <= 1, "modelo sem confirmar não conta");
   assert.equal(B.valorPercebido({ ...m, confirmar: [] }).pontos, B.valorPercebido(p).total);
@@ -445,4 +445,38 @@ test("três jeitos de fechar, configurados no roteiro, e aviso de linguagem téc
   const passo9 = M.roteiro(p)[8];
   assert.equal(passo9.t, "Metodologia");
   assert.match(JSON.stringify(passo9.falas), /7 causas que andam juntas/);
+});
+
+test("o que a pessoa recusa sai da lista, fica gravado e volta se ela quiser", async () => {
+  // @ts-ignore
+  const B = await import("../../src/continuum/engine/balanca.js");
+  const p = P.planoVazio();
+  p.jornada = { ...p.jornada, meses: "3", consultas: "3", consultasC: "12" };
+  Object.assign(p.calc, { consulta: "1000", hora: "1000", minCheck: "30", margem: "12" });
+  p.parceiros = [{ ...P.VAZIO.parceiros, quem: "Fisioterapeuta", sessoes: "24", sessoesC: "36", valor: "150" }, { ...P.VAZIO.parceiros, quem: "Enfermeiro", sessoes: "6", sessoesC: "12", valor: "180" }];
+  const eco = B.economias(p);
+  const enf = eco.find((e: any) => /Enfermeiro/.test(e.texto));
+  p.recusados = [enf.id, "complicar"];
+  const q = P.normalizar(JSON.parse(JSON.stringify(p)));
+  assert.deepEqual(q.recusados, [enf.id, "complicar"]);
+  assert.ok(!B.economias(q).some((e: any) => /Enfermeiro/.test(e.texto)));
+  assert.ok(B.economias(q).some((e: any) => /Fisioterapeuta/.test(e.texto)), "só sai a recusada");
+  assert.ok(B.economias(q, true).some((e: any) => e.id === enf.id));
+  assert.ok(!M.diagnostico(q).some((x: any) => /complicar/.test(x.texto)));
+  assert.ok(M.diagnostico(q, true).some((x: any) => /complicar/.test(x.texto)));
+  assert.ok(!/faltam/i.test(M.comentar(q, "preco").texto));
+  for (const x of M.diagnostico(P.planoVazio())) assert.match(x.id, /^[a-z0-9:.-]{2,160}$/i, x.id);
+  assert.equal(new Set(M.diagnostico(p, true).map((x: any) => x.id)).size, M.diagnostico(p, true).length);
+  assert.deepEqual(P.normalizar({ ...q, recusados: ["<b>", 3, "ok-1", "ok-1"] }).recusados, ["ok-1"]);
+  // 30 minutos é prontuário: cai pela metade com a secretária, não para 3
+  assert.equal(P.calcular(B.enxugar(p, eco.find((e: any) => e.id === "eco:checkin")).p).semanas, 13);
+  assert.equal(B.enxugar(p, eco.find((e: any) => e.id === "eco:checkin")).p.calc.minCheck, "15");
+});
+
+test("procedimento em branco já está no honorário; pela metade, avisa", () => {
+  const p = P.planoVazio();
+  p.procs = [{ ...P.VAZIO.procs, nome: "Ultrassom à beira-leito" }];
+  assert.ok(!M.diagnostico(p).some((x: any) => /Ultrassom/i.test(x.texto)));
+  p.procs = [{ ...P.VAZIO.procs, nome: "Ultrassom à beira-leito", qtd: "2" }];
+  assert.ok(M.diagnostico(p).some((x: any) => /Ultrassom/i.test(x.texto)));
 });

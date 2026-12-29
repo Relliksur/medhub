@@ -2,7 +2,7 @@
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Check, Plus, Sparkles, X } from 'lucide-react';
 import { api } from '../api';
-import { avisoCFM, avisoNome, avisoTecnico, avisoTrato, brl, brl2, calcular, dec1, margemMax, margens, MAX_PATS, NICHO, num, pega, semEquipe, tem, VAZIO } from '../engine/plano';
+import { avisoCFM, avisoNome, avisoTecnico, avisoTrato, brl, brl2, calcular, dec1, margemMax, margens, MAX_PATS, NICHO, num, pega, semEquipe, tem, VAZIO, noHonorario } from '../engine/plano';
 import { texto } from '../engine/passos';
 import { economias, enxugar, valorPercebido } from '../engine/balanca';
 import { exemplo, exemplosDePats } from '../engine/repertorio';
@@ -189,7 +189,7 @@ export function ListaValores({ p, mudar, c }) {
           <label>{d.qtd ? `${d.rQtd}, simples` : 'Caso simples'}<Numero value={x[q]} onChange={ed(i, q)} un={un} ph="0" /></label>
           <label>{d.qtd ? `${d.rQtd}, complexo` : 'Caso complexo'}<Numero value={x[`${q}C`]} onChange={ed(i, `${q}C`)} un={un} ph={x[q] || '0'} /></label>
           {d.qtd && <label>{d.rVal}<Numero value={x.valor} onChange={ed(i, 'valor')} un="R$" ph="0" /></label>}
-          {d.qtd && <output>{a || b ? (b > a ? `${brl(a)} a ${brl(b)}` : brl(a)) : '—'}</output>}
+          {d.qtd && <output>{a || b ? (b > a ? `${brl(a)} a ${brl(b)}` : brl(a)) : c === 'procs' && noHonorario(x) ? 'Já está no seu honorário' : '—'}</output>}
         </li>); })}
       </ol>
       {k.complexo[d.soma] > 0 && <p className="subtotal">{d.total}, por paciente <b>{k.complexo[d.soma] > k.simples[d.soma] ? `${brl(k.simples[d.soma])} no simples, ${brl(k.complexo[d.soma])} no complexo` : brl(k.simples[d.soma])}</b></p>}
@@ -215,16 +215,8 @@ export function Preco({ p, mudar }) {
       <Controle id="imp" r="Impostos" v={num(p.calc.imp)} un="%" min={0} max={35} passo={0.5} mudar={(v) => mudar('calc.imp', v)}>{num(p.calc.imp) ? `${brl(c.impostos)} no caso simples e ${brl(c.impostosC)} no complexo. Confirme a porcentagem com o seu contador.` : 'Sem imposto na conta, o valor sai menor do que deveria. Confirme com o seu contador.'}</Controle>
       <Dinheiro p={p} />
       {c.pisoC <= c.piso && <Controle id="folga" r="Caso complexo: quanto a mais" v={num(p.calc.folga)} un="%" min={0} max={100} passo={5} mudar={(v) => mudar('calc.folga', v)}>Você ainda não pôs sessão nem custo a mais no caso complexo. Quando puser, a mesma margem calcula o valor dele e este ajuste some.</Controle>}
-      <Gordura p={p} />
     </div>
   );
-}
-// E se o caso simples complicar no caminho? O que foi cobrado ainda paga?
-export function Gordura({ p }) {
-  const c = calcular(p);
-  if (!c.cons || c.pisoC <= c.piso) return null;
-  const falta = c.seComplicar < 0;
-  return <p className={`gordura ${falta && !tem(p.trat.muda) ? 'ruim' : ''}`}><b>Se um caso simples complicar</b>{`Ele passa a custar ${brl(c.pisoC)}`}{falta ? `, ${brl(-c.seComplicar)} a mais do que entra. ${tem(p.trat.muda) ? `Vale o que você combinou: ${frase(p.trat.muda).replace(/^./, (x) => x.toLowerCase())}.` : 'Combine com o paciente que o plano e o valor são reavaliados, ou suba a margem.'}` : `, e ainda sobram ${brl(c.seComplicar)} além do seu honorário.`}</p>;
 }
 // O mesmo plano com menos gente, lado a lado: para quem já tem fisio pelo convênio, ou quer só o médico.
 export function SemEquipe({ p, meu }) {
@@ -266,16 +258,24 @@ export function Dinheiro({ p }) {
 }
 
 // Onde cortar custo. Aplicar corta e mantém o valor do plano: a margem sobe junto.
+// Tira a sugestão da lista deste plano. Fica guardado com o plano, e dá para trazer de volta.
+export const recusar = (definir, id) => definir((x) => ({ ...x, recusados: [...x.recusados.filter((y) => y !== id), id] }));
+export function ForaDaLista({ ids, definir }) {
+  if (!ids.length || !definir) return null;
+  return <p className="fora-lista">{ids.length > 1 ? `${ids.length} sugestões fora da lista.` : 'Uma sugestão fora da lista.'} <button type="button" className="lk" onClick={() => definir((x) => ({ ...x, recusados: x.recusados.filter((y) => !ids.includes(y)) }))}>Mostrar de novo</button></p>;
+}
 export function Economia({ p, definir, irAo }) {
   const c = calcular(p);
   const l = economias(p);
   if (!c.cons) return <Dinheiro p={p} />;
-  const aplica = (e) => { const r = enxugar(p, e); definir(() => r.p); avisar(r.recado); };
+  const fora = economias(p, true).map((e) => e.id).filter((x) => p.recusados.includes(x));
+  const aplica = (e) => { const r = enxugar(p, e); definir(() => r.p); recusar(definir, e.id); avisar(r.recado); };
   return (
     <div className="economia">
       <p className="subtotal">Custo de entregar, por paciente <b>{brl(c.piso)}</b></p>
-      {l.length ? <ul>{l.map((e) => <li key={e.id}><p>{e.texto}</p><b>até {brl(e.economia)}</b>{e.aplicar && definir ? <button type="button" className="bt mini" onClick={() => aplica(e)}>Aplicar</button> : irAo && <button type="button" className="lk" onClick={() => irAo(e.bloco, e.passo)}>Rever</button>}</li>)}</ul>
-        : <p>Não achei mais nada para cortar. O que ficou é o que ajuda o paciente a ficar bem.</p>}
+      {l.length ? <ul>{l.map((e, i) => <li key={e.id + i}><p>{e.texto}</p><b>até {brl(e.economia)}</b><div className="decide">{e.aplicar && definir ? <button type="button" className="bt mini" onClick={() => aplica(e)}>Aplicar</button> : irAo && <button type="button" className="bt mini" onClick={() => irAo(e.bloco, e.passo)}>Rever</button>}{definir && <button type="button" className="bt mini fino" onClick={() => recusar(definir, e.id)}>Recusar</button>}</div></li>)}</ul>
+        : <p>Não há mais nada para cortar. O que ficou é o que ajuda o paciente a ficar bem.</p>}
+      <ForaDaLista ids={fora} definir={definir} />
     </div>
   );
 }
@@ -284,10 +284,10 @@ export function Economia({ p, definir, irAo }) {
 export function Balanca({ p }) {
   const v = valorPercebido(p);
   const c = calcular(p);
-  const f = v.faltam[0];
+  const f = v.faltam.find((x) => !p.recusados.includes(x.id));
   return (
     <div className="balanca">
-      <div><p><b>Valor percebido</b><em>{v.pontos} de {v.total}</em></p><div className="pontos" aria-hidden="true">{v.itens.map((x) => <i key={x.t} className={x.ok ? 'on' : ''} />)}</div><small>{f ? `Falta: ${f.t.toLowerCase()}` : 'Tudo o que sustenta o valor está claro'}</small></div>
+      <div><p><b>Valor percebido</b><em>{v.pontos} de {v.total}</em></p><div className="pontos" aria-hidden="true">{v.itens.map((x) => <i key={x.t} className={x.ok ? 'on' : ''} />)}</div><small>{f ? `Falta: ${f.t.toLowerCase()}` : v.faltam.length ? 'O que falta você decidiu deixar de fora' : 'Tudo o que sustenta o valor está claro'}</small></div>
       <div><p><b>Custo por paciente</b><em>{c.cons ? brl(c.piso) : '—'}</em></p><div className="peso" aria-hidden="true"><i style={{ width: `${c.cons && c.alvo ? Math.min(100, (c.piso / c.alvo) * 100) : 0}%` }} /></div><small>{c.cons ? `${Math.round((c.piso / c.alvo) * 100)}% do valor` : 'Aparece quando você definir as consultas'}</small></div>
     </div>
   );

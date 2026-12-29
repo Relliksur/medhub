@@ -1,7 +1,7 @@
 // A "inteligência" do Continuum: a partir do que já foi respondido, propõe os próximos textos,
 // comenta cada resposta, monta a linha do tempo, o roteiro e o diagnóstico do plano.
 // Tudo por regra, sem serviço externo: não custa por uso e responde na hora.
-import { atendeEmCasa, avisoCFM, avisoNome, avisoTecnico, avisoTrato, BLOCOS, brl, brl2, calcular, daFamilia, dec1, INDICADORES, num, patDe, pega, perfilDe, r997, raioX, RETENCAO, tem, VAZIO } from './plano.js';
+import { atendeEmCasa, avisoCFM, avisoNome, avisoTecnico, avisoTrato, BLOCOS, brl, brl2, calcular, daFamilia, dec1, INDICADORES, num, patDe, pega, perfilDe, r997, raioX, RETENCAO, tem, VAZIO, noHonorario, slug } from './plano.js';
 import { temaDe } from './temas.js';
 import { causasDe, economias, valorPercebido } from './balanca.js';
 
@@ -141,7 +141,7 @@ const CUSTOS = ['Hospital', 'Medicação', 'Material', 'Exames', 'Locomoção', 
 export const custosSug = (p) => CUSTOS.filter((n) => !p.custos.some((x) => frase(x.nome).toLowerCase() === n.toLowerCase())).map((nome) => ({ ...VAZIO.custos, nome }));
 // linhas com nome, mas sem conta: quantidade nos dois casos zerada, ou sem valor
 const semConta = (l, nome, q) => l.filter((x) => tem(x[nome]) && !(Math.max(num(x[q]), num(x[`${q}C`])) * num(x.valor))).map((x) => frase(x[nome]));
-const semPreco = (p) => ({ equipe: semConta(p.parceiros, 'quem', 'sessoes'), procs: semConta(p.procs, 'nome', 'qtd'), custos: p.custos.filter((x) => tem(x.nome) && !num(x.valor) && !num(x.valorC)).map((x) => frase(x.nome)) });
+const semPreco = (p) => ({ equipe: semConta(p.parceiros, 'quem', 'sessoes'), procs: semConta(p.procs.filter((x) => !noHonorario(x)), 'nome', 'qtd'), custos: p.custos.filter((x) => tem(x.nome) && !num(x.valor) && !num(x.valorC)).map((x) => frase(x.nome)) });
 
 // Banco de analogias (seção 8.9): [quando usar, texto]. Falam de caminho e de meta, nunca de garantia de chegada.
 export const ANALOGIAS = [
@@ -178,7 +178,7 @@ export function comentar(p, passo) {
     case 'crise': return /24 ?h|24 horas/i.test(`${p.entre.horario} ${p.crise.msg} ${p.crise.avisa}`) ? at('Você prometeu 24 horas. Quem atende de madrugada e nas suas férias? Só ofereça o que dá para cumprir.') : ['msg', 'avisa', 'responde', 'ps'].every((k) => tem(p.crise[k])) ? ok(`Fica assim: “${criseFala(p)}”`) : at('Todo paciente vai perguntar o que fazer numa crise. Deixe as quatro respostas prontas.');
     case 'equipe': { const f = [...semPreco(p).equipe, ...semPreco(p).procs]; return f.length ? at(`Falta quantidade ou valor de ${lista(f)}. Sem isso o custo sai menor do que é.`) : ((a, b) => (a || b ? ok(`Isso custa ${brl(a)} no caso simples${b > a ? ` e ${brl(b)} no complexo` : ''}.`) : null))(c.vParceiros + c.vProcs, c.complexo.parc + c.complexo.procs); }
     case 'seutempo': return !c.cons ? at('Falta quantas consultas você imagina. O paciente não vê esse número, mas o seu custo depende dele.') : !num(p.calc.imp) ? at('Imposto zerado? Confira com o seu contador, porque ele sai do valor do plano.') : ok(`Este plano custa ${brl(c.piso)} no caso simples${c.pisoC > c.piso ? ` e ${brl(c.pisoC)} no complexo` : ''}. O seu honorário, de ${brl(c.tempo)}${c.complexo.tempo > c.tempo ? ` a ${brl(c.complexo.tempo)}` : ''}, já está aí dentro.`);
-    case 'preco': return !c.cons ? at('Falta o número de consultas, no bloco Custos.') : c.seComplicar < 0 && !tem(p.trat.muda) ? at(`Se um caso simples complicar, faltam ${brl(-c.seComplicar)}. Combine a reavaliação no bloco Parceiros, ou suba a margem.`) : !num(p.calc.margem) ? ok(`Sem margem, o plano paga os custos e o seu honorário, de ${brl(c.tempo)}. Não sobra para imprevisto.`) : c.seComplicar < 0 ? ok('Se um caso simples complicar, vale o que você combinou: o plano e o valor são reavaliados.') : ok(`Se um caso simples complicar, ainda sobram ${brl(c.seComplicar)} além do seu honorário.`);
+    case 'preco': return !c.cons ? at('Falta o número de consultas, no bloco Custos.') : c.seComplicar < 0 && !tem(p.trat.muda) && !p.recusados.includes('complicar') ? at(`Se um caso simples complicar, faltam ${brl(-c.seComplicar)}. Combine a reavaliação no bloco Parceiros, ou suba a margem.`) : !num(p.calc.margem) ? ok(`Sem margem, o plano paga os custos e o seu honorário, de ${brl(c.tempo)}. Não sobra para imprevisto.`) : c.seComplicar < 0 && !tem(p.trat.muda) ? ok(`No caso simples, sobram ${brl(c.margem)} além do seu honorário, no pagamento à vista.`) : c.seComplicar < 0 ? ok('Se um caso simples complicar, vale o que você combinou: o plano e o valor são reavaliados.') : ok(`Se um caso simples complicar, ainda sobram ${brl(c.seComplicar)} além do seu honorário.`);
     case 'pagamento': return c.alvo ? ok(`Em ${c.n}x fica ${brl2(c.parcela)} por mês. Só fale das parcelas depois que ele responder ao valor.`) : null;
     default: return null;
   }
@@ -186,25 +186,27 @@ export function comentar(p, passo) {
 
 // ---------- diagnóstico: o que eu mudaria antes de oferecer ----------
 // [bloco, texto]. Só o que os próprios números e textos do plano mostram.
-export function diagnostico(p) {
+// Cada item tem um id estável: o que a pessoa recusou não volta, a não ser que o conteúdo mude.
+export function diagnostico(p, todas) {
   const c = calcular(p);
   const d = [];
-  const add = (bloco, passo, texto) => d.push({ bloco, passo, texto });
+  const add = (id, bloco, passo, texto) => { if (todas || !p.recusados.includes(id)) d.push({ id, bloco, passo, texto }); };
+  const nomes = (k, l) => `${k}:${l.map((x) => slug(x).slice(0, 24)).join('.')}`.slice(0, 160);
   for (const [k, nomeCampo, bl, passo] of [['promessa.frase', 'no trato', 'plano', 'promessa'], ['promessa.nome', 'no nome', 'plano', 'promessa'], ['entre.conte', 'na fala “conte comigo”', 'entregas', 'incluso']]) {
     const a = avisoCFM(pega(p, k));
-    if (a) add(bl, passo, `Há a palavra “${a.palavra}” ${nomeCampo}. ${a.texto}`);
+    if (a) add(`cfm:${k}:${slug(a.palavra)}`, bl, passo, `Há a palavra “${a.palavra}” ${nomeCampo}. ${a.texto}`);
   }
-  for (const [k, passo] of [['promessa.como', 'explicacao'], ['promessa.frase', 'promessa'], ['conexao.analogias', 'explicacao']]) { const t = avisoTecnico(pega(p, k)); if (t) add('plano', passo, t.texto); }
-  if (avisoNome(p.promessa.nome)) add('plano', 'promessa', avisoNome(p.promessa.nome).texto);
-  if (p.paciente.nicho.filter(Boolean).length < 3) add('paciente', 'quem', 'O público marca menos de 3 dos 4 critérios. Vale afunilar antes de oferecer.');
-  for (const f of valorPercebido(p).faltam) add(f.bloco, f.passo, f.falta);
-  if (!c.cons) add('custos', 'seutempo', 'Falta quantas consultas você imagina. Sem isso não dá para calcular o valor.');
-  else if (c.seComplicar < 0 && !tem(p.trat.muda)) add('parceiros', 'casos', `Se um caso simples complicar, ele custa ${brl(c.pisoC)} e o valor cobrado não paga. Combine com o paciente que o plano e o valor são reavaliados.`);
+  for (const [k, passo] of [['promessa.como', 'explicacao'], ['promessa.frase', 'promessa'], ['conexao.analogias', 'explicacao']]) { const t = avisoTecnico(pega(p, k)); if (t) add(`tecnico:${k}`, 'plano', passo, t.texto); }
+  if (avisoNome(p.promessa.nome)) add(`nome:${slug(p.promessa.nome)}`, 'plano', 'promessa', avisoNome(p.promessa.nome).texto);
+  if (p.paciente.nicho.filter(Boolean).length < 3) add('nicho', 'paciente', 'quem', 'O público marca menos de 3 dos 4 critérios. Vale afunilar antes de oferecer.');
+  for (const f of valorPercebido(p).faltam) add(f.id, f.bloco, f.passo, f.falta);
+  if (!c.cons) add('consultas', 'custos', 'seutempo', 'Falta quantas consultas você imagina. Sem isso não dá para calcular o valor.');
+  else if (c.seComplicar < 0 && !tem(p.trat.muda)) add('complicar', 'parceiros', 'casos', `Se um caso simples complicar, ele custa ${brl(c.pisoC)} e o valor cobrado não paga. Combine com o paciente que o plano e o valor são reavaliados.`);
   const sp = semPreco(p);
-  if (sp.equipe.length) add('parceiros', 'equipe', `Falta quantidade ou valor de ${lista(sp.equipe)}. O custo do plano está saindo menor do que é.`);
-  if (sp.procs.length) add('parceiros', 'equipe', `Falta quantidade ou material de ${lista(sp.procs)}. O custo do plano está saindo menor do que é.`);
-  if (sp.custos.length) add('custos', 'seutempo', `Falta o valor de ${lista(sp.custos)}.`);
-  if (!tem(p.entre.quando)) add('entregas', 'incluso', 'O check-in está sem dia e horário.');
+  if (sp.equipe.length) add(nomes('equipe', sp.equipe), 'parceiros', 'equipe', `Falta quantidade ou valor de ${lista(sp.equipe)}. O custo do plano está saindo menor do que é.`);
+  if (sp.procs.length) add(nomes('procs', sp.procs), 'parceiros', 'equipe', `Falta quantidade ou material de ${lista(sp.procs)}. O custo do plano está saindo menor do que é.`);
+  if (sp.custos.length) add(nomes('custos', sp.custos), 'custos', 'seutempo', `Falta o valor de ${lista(sp.custos)}.`);
+  if (!tem(p.entre.quando)) add('dia-checkin', 'entregas', 'incluso', 'O check-in está sem dia e horário.');
   return d;
 }
 

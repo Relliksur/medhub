@@ -52,6 +52,9 @@ export function troca(o, caminho, valor) {
   return base;
 }
 export const tem = (v) => v != null && String(v).trim() !== '';
+export const slug = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'item';
+// Procedimento sem quantidade e sem valor já está no honorário. Zero escrito é que não entra.
+export const noHonorario = (x) => tem(x.nome) && !tem(x.qtd) && !tem(x.qtdC) && !tem(x.valor);
 
 // Uma linha em branco de cada lista. Quantidade em dobro: caso simples e caso complexo (em branco = igual ao simples).
 export const VAZIO = {
@@ -107,6 +110,7 @@ export function planoVazio(config = {}, meta = {}) {
     ret: {}, // checklist de retenção: "grupo-item" -> true
     semanas: {}, // painel: "2027-W02" -> { eleg, ofertas, ... }
     confirmar: [], // campos que vieram de um modelo e ainda não foram validados
+    recusados: [], // sugestões e avisos que a pessoa dispensou neste plano (ids)
     done: {}, // blocos concluídos
     passo: {}, // último passo aberto de cada bloco
     atual: 'patologia', // bloco em que a pessoa parou
@@ -163,6 +167,7 @@ export function normalizar(entrada, config, meta) {
     }
   }
   if (Array.isArray(e.confirmar)) p.confirmar = (e.rxv === 6 ? e.confirmar : p.confirmar).filter((c) => typeof c === 'string' && c.length < 60).slice(0, 80);
+  if (Array.isArray(e.recusados)) p.recusados = [...new Set(e.recusados.filter((x) => typeof x === 'string' && /^[a-z0-9:.-]{2,160}$/i.test(x)))].slice(-200);
   for (const b of BLOCOS) {
     if (e.done?.[b.k]) p.done[b.k] = true;
     const passo = Number(e.passo?.[b.k]);
@@ -483,7 +488,7 @@ export function outraDuracao(p, meses) {
 // O mesmo plano com menos gente: para a família que já tem fisio, ou quer só o médico.
 export function semEquipe(p, fora) {
   const fica = (l, k) => { const r = l.filter((x) => !fora.includes(x[k])); return r.length ? r : [{ ...VAZIO[k === 'quem' ? 'parceiros' : 'procs'] }]; };
-  return { ...structuredClone(p), parceiros: fica(p.parceiros, 'quem'), procs: fica(p.procs, 'nome'), rx: {}, ret: {}, semanas: {}, tarefas: {}, treino: {}, atual: 'receita', passo: {} };
+  return { ...structuredClone(p), parceiros: fica(p.parceiros, 'quem'), procs: fica(p.procs, 'nome'), recusados: [...p.recusados], rx: {}, ret: {}, semanas: {}, tarefas: {}, treino: {}, atual: 'receita', passo: {} };
 }
 
 // ---------- resumo que o servidor grava junto do plano (lista "Meus planos") ----------

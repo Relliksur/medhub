@@ -1,6 +1,6 @@
 // Os entregáveis do médico: o documento do plano, explicado etapa por etapa, e o checklist para
 // tirar o plano do papel. O roteiro da consulta vem do motor. Tudo sai das respostas da conversa.
-import { atendeEmCasa, brl, brl2, calcular, daFamilia, dec1, num, ONDE, patDe, perfilDe, tem } from './plano.js';
+import { atendeEmCasa, brl, brl2, calcular, daFamilia, dec1, num, ONDE, patDe, perfilDe, tem, slug } from './plano.js';
 import { causasDe } from './balanca.js';
 import { analogiaFalas, conteFala, criseFala, falaCompleta, frase, lerFases, maius, minus, secretariaFala, semSemana } from './motor.js';
 
@@ -44,7 +44,7 @@ export function documento(p) {
       ['Seu honorário', brl(c.simples.tempo), brl(c.complexo.tempo)], ...(c.vDesloc ? [['Dele, em deslocamento', brl(c.vDesloc * c.cons), brl(c.vDesloc * c.consC)]] : []), ...eq.filter((x) => cx(x, 'sessoes') * num(x.valor)).map((x) => [frase(x.quem), R(num(x.sessoes) * num(x.valor)), R(cx(x, 'sessoes') * num(x.valor))]), ...pr.filter((x) => cx(x, 'qtd') * num(x.valor)).map((x) => [frase(x.nome), R(num(x.qtd) * num(x.valor)), R(cx(x, 'qtd') * num(x.valor))]),
       ...outros.map((x) => [frase(x.nome), R(num(x.valor)), R(cx(x, 'valor'))]), ['Total', brl(c.piso), brl(c.pisoC)]] }] : [] },
     { id: 'receita', bloco: 'receita', t: 'O valor do plano', pares: c.cons ? [
-      ['Faixa que você fala', `${brl(c.alvo)} a ${brl(c.X2)}`], ['Margem', `${dec1(num(p.calc.margem))}%, já com o desconto à vista`], ['No cartão', `${c.n}x de ${brl2(c.parcela)}`], ['À vista', brl(c.aVista)], ['Sobra além do seu honorário', brl(c.margem)], ['Se um caso simples complicar', falaCompleta(p.trat.muda) || (c.seComplicar < 0 ? `Faltam ${brl(-c.seComplicar)}. Combine a reavaliação do plano e do valor` : `Ainda sobram ${brl(c.seComplicar)}`)], ['Como pagar a equipe', frase(p.parcPag), true]] : [['Valor do plano', '']] },
+      ['Faixa que você fala', `${brl(c.alvo)} a ${brl(c.X2)}`], ['Margem', `${dec1(num(p.calc.margem))}%, já com o desconto à vista`], ['No cartão', `${c.n}x de ${brl2(c.parcela)}`], ['À vista', brl(c.aVista)], ['Sobra além do seu honorário', brl(c.margem)], ['Se um caso simples complicar', falaCompleta(p.trat.muda), true], ['Como pagar a equipe', frase(p.parcPag), true]] : [['Valor do plano', '']] },
   ];
   return s.map((x) => ({ tabelas: [], etapas: [], intro: '', ...x, falta: x.pares.filter(([, v, opc]) => !v && !opc).map(([r]) => r), pares: x.pares.filter(([, v]) => v).map(([r, v]) => [r, v]) }));
 }
@@ -52,7 +52,6 @@ export function documento(p) {
 export const documentoTexto = (p) => documento(p).map((s) => [s.t.toUpperCase(), s.intro, ...s.pares.map(([r, v]) => `${r}: ${v}`), ...s.etapas.map(([n, t]) => `${n}: ${t}`), ...s.tabelas.flatMap((t) => [t.t, ...t.l.map((l) => l.filter(Boolean).join(' | '))])].filter(Boolean).join('\n')).join('\n\n');
 
 // ---------- checklist: o que precisa estar resolvido para o plano acontecer ----------
-const slug = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'item';
 export function checklist(p) {
   const c = calcular(p);
   const pat = patDe(p);
