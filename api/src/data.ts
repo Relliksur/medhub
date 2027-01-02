@@ -250,11 +250,18 @@ export class DataService {
     this.who(actor);
     if (!Array.isArray(items) || items.length === 0) throw badRequest("items_required", "Envie uma lista de registros");
     if (items.length > 5000) throw badRequest("too_many", "No máximo 5000 registros por chamada");
+    for (const it of items) if (!it || typeof it.id !== "string") throw badRequest("id_required", "Cada item precisa de id");
+    // uma leitura só para o lote inteiro: o D1 limita as consultas por requisição
+    const rows = await this.select(entity, buildWhere(entity, { id: { $in: items.map((it) => it.id) } }), `"id" ASC`, MAX_LIMIT, 0);
+    const byId = new Map(rows.map((r) => [r.id, r]));
     const plans = [];
+    const cache: HoldingCache = new Map();
     for (const it of items) {
-      if (!it || typeof it.id !== "string") throw badRequest("id_required", "Cada item precisa de id");
-      const existing = await this.visible(actor, entity, it.id);
-      plans.push(await this.planUpdate(actor, entity, existing, it));
+      const existing = byId.get(it.id);
+      if (!existing || !this.can(actor, entity, "read", existing)) throw notFound();
+      const plan = await this.planUpdate(actor, entity, existing, it, cache);
+      byId.set(it.id, plan.record); // o mesmo id duas vezes no lote: o segundo parte do primeiro
+      plans.push(plan);
     }
     for (let i = 0; i < plans.length; i += CHUNK) await this.db.batch(plans.slice(i, i + CHUNK).map((p) => p.stmt));
     return plans.map((p) => p.record);

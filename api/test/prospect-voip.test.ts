@@ -68,10 +68,10 @@ test("central genérica: ligação sem atender entra no histórico, no respiro e
   useClock();
   const t = await mk();
   const { key, secret } = await genericSetup(t);
-  const lead = await t.b.entities.ProspectLead.create({ clinic_id: "C1", name: "Ana", whatsapp: "wa.me/5554996445385", phase: "whatsapp", touch_count: 2 });
-  const item = await t.b.entities.CallQueueItem.create({ clinic_id: "C1", lead_id: lead.id, name: "Ana", wa: "5554996445385", status: "ativo", attempts: 0, next_date: "2026-11-16", next_block: "9h", priority: 1 });
+  const lead = await t.b.entities.ProspectLead.create({ clinic_id: "C1", name: "Ana", whatsapp: "wa.me/5554990000001", phase: "whatsapp", touch_count: 2 });
+  const item = await t.b.entities.CallQueueItem.create({ clinic_id: "C1", lead_id: lead.id, name: "Ana", wa: "5554990000001", status: "ativo", attempts: 0, next_date: "2026-11-16", next_block: "9h", priority: 1 });
 
-  const p = await signed(secret, { event: "call.ended", id: "c-1", direction: "outbound", to: "+55 54 99644-5385", status: "no-answer", duration: 0 });
+  const p = await signed(secret, { event: "call.ended", id: "c-1", direction: "outbound", to: "+55 54 99000-0001", status: "no-answer", duration: 0 });
   const bad = await t.call("POST", `/functions/voip?k=${key}`, undefined, { "x-rubrocrm-signature": "sha256=00" }, p.raw);
   assert.equal(bad.status, 403);
   assert.equal((await t.b.entities.CallLog.filter({})).length, 0);
@@ -146,14 +146,14 @@ test("Twilio: assinatura é conferida, TwiML liga para o lead e o resultado vem 
   assert.match(calls[0].url, new RegExp(`/Accounts/${SID}.json$`));
   assert.equal(test1.account.status, "connected");
 
-  const dial: any = await (await t.fn("voip_dial", { to: "(54) 99644-5385", queue_id: "Q1" })).json();
+  const dial: any = await (await t.fn("voip_dial", { to: "(54) 99000-0001", queue_id: "Q1" })).json();
   assert.equal(dial.ok, true);
   const dialCall = calls.find((c) => c.url.endsWith("/Calls.json"))!;
   const form = new URLSearchParams(dialCall.init.body as URLSearchParams);
   assert.equal(form.get("To"), "+5511999990000");
   assert.equal(form.get("From"), "+551140041234");
   const twimlUrl = new URL(form.get("Url")!);
-  assert.equal(twimlUrl.searchParams.get("lead"), "5554996445385");
+  assert.equal(twimlUrl.searchParams.get("lead"), "5554990000001");
   assert.equal(twimlUrl.searchParams.get("twiml"), "1");
 
   // o Twilio busca o TwiML (assinado com o Auth Token)
@@ -167,7 +167,7 @@ test("Twilio: assinatura é conferida, TwiML liga para o lead e o resultado vem 
   assert.equal(tw.status, 200);
   const xmlBody = await tw.text();
   assert.match(xmlBody, /<Dial callerId="\+551140041234"/);
-  assert.match(xmlBody, /<Number>\+5554996445385<\/Number>/);
+  assert.match(xmlBody, /<Number>\+5554990000001<\/Number>/);
   assert.match(xmlBody, /dialed=1/);
 
   // fim da perna do lead: ninguém atendeu

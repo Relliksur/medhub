@@ -85,12 +85,12 @@ test("liga o lead ao contato do CRM pelo Instagram e pelo telefone", () => {
 
 test("fila/agenda acham o lead mesmo com o telefone escrito de outro jeito (sem o 9)", () => {
   const out = convertFunil({
-    leads: [lead({ id: "wa-555496445385", handle: undefined }), lead({ id: "x" })] as any,
-    fila: [{ id: "wa-5554996445385", leadId: "wa-5554996445385", nome: "N", prioridade: 1 }, { id: "x", leadId: "x" }],
-    agenda: [{ id: "g1", data: "2026-11-05", leadId: "wa-5554996445385", hora: "10:00" }],
+    leads: [lead({ id: "wa-555490000001", handle: undefined }), lead({ id: "x" })] as any,
+    fila: [{ id: "wa-5554990000001", leadId: "wa-5554990000001", nome: "N", prioridade: 1 }, { id: "x", leadId: "x" }],
+    agenda: [{ id: "g1", data: "2026-11-05", leadId: "wa-5554990000001", hora: "10:00" }],
   } as any, { clinics: CL, now: NOW });
-  assert.equal(out.find((x) => x.entity === "CallQueueItem")!.records[0].lead_id, "wa-555496445385");
-  assert.equal(out.find((x) => x.entity === "AgendaEvent")!.records[0].lead_id, "wa-555496445385");
+  assert.equal(out.find((x) => x.entity === "CallQueueItem")!.records[0].lead_id, "wa-555490000001");
+  assert.equal(out.find((x) => x.entity === "AgendaEvent")!.records[0].lead_id, "wa-555490000001");
 });
 
 test("importação completa: valida, é repetível e o SQL recria tudo", async () => {

@@ -3,6 +3,7 @@
 import { base44 } from '@/api/base44Client';
 import { afterAnswer, afterNoAnswer, last8, loadOf, pickSlot, stageAfterOutcome, canMoveSend } from '@/lib/calls';
 import { addDays, phaseAfter, today } from '@/lib/prospect';
+import { antes, efeito } from '@/lib/acoes';
 
 const E = () => base44.entities;
 const nowHm = () => new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', hour12: false });
@@ -44,6 +45,101 @@ export async function logTalk({ lead, channel, direction, text, type, user, acco
   const phase = direction === 'out' && channel === 'instagram' ? phaseAfter(lead.phase, kind) : lead.phase;
   const patch = { ...(phase !== lead.phase ? { phase } : {}), ...(direction === 'out' && channel === 'whatsapp' && lead.sdr_stage === 'novo' ? { sdr_stage: 'cadencia' } : {}) };
   if (Object.keys(patch).length) await E().ProspectLead.update(lead.id, patch);
+}
+
+// ---------- o que aconteceu (fila do dia e assistente) ----------
+// o servidor recalcula estes campos a partir dos toques e só avança: para desfazer é preciso devolvê-los à mão
+const RESUMO = ['last_interaction', 'touch_count', 'last_out_date', 'last_in_date', 'last_speaker', 'sdr_last_speech_date', 'sdr_last_speaker'];
+const FIM = ['realizado', 'cancelado', 'reagendado'];
+
+/** Grava uma ação e devolve { lead, desfazer }. Se algo falhar no meio, desfaz o que já tinha gravado. */
+export async function aplicar(acao, { user, clinicId }) {
+  if (acao.tipo === 'novo') {
+    const ja = acao.dados.sdr_phone ? await findLeadByPhone(clinicId, acao.dados.sdr_phone) : null;
+    if (ja) throw new Error(`Esse telefone já é de ${ja.full_name || ja.name || 'outra ficha'}.`);
+    const l = await E().ProspectLead.create({ clinic_id: clinicId, source_type: 'manual', phase: 'sdr', sdr_stage: 'novo', sdr_entry_date: today(), ...acao.dados });
+    return { lead: l, desfazer: () => E().ProspectLead.delete(l.id) };
+  }
+  // sempre sobre a ficha de agora, não a que estava na tela
+  const lead = (await E().ProspectLead.filter({ id: acao.lead.id }, undefined, 1))[0];
+  if (!lead) throw new Error('Esta ficha não existe mais.');
+  const ef = efeito({ ...acao, lead });
+  const by = whoOf(user);
+  const volta = [];
+  const desfazer = async () => {
+    while (volta.length) await volta.pop()();
+    await E().ProspectLead.update(lead.id, { ...antes(lead, ef.patch), ...Object.fromEntries(RESUMO.map((k) => [k, lead[k] ?? null])) });
+  };
+  try {
+    if (ef.toque) {
+      const { lead: dela, ...t } = ef.toque;
+      const criado = await E().ProspectTouch.create({ clinic_id: lead.clinic_id, lead_id: lead.id, date: today(), time: nowHm(), ...t, text: t.text || undefined, account: t.channel === 'instagram' ? lead.accounts?.[0] : undefined, by_who: dela ? 'lead' : by.who, by_label: dela ? undefined : by.label });
+      volta.push(() => E().ProspectTouch.delete(criado.id));
+    }
+    if (Object.keys(ef.patch).length) await E().ProspectLead.update(lead.id, ef.patch);
+    if (ef.fecha) {
+      const abertos = (await E().AgendaEvent.filter({ lead_id: lead.id, kind: 'reuniao' }, '-date', 20)).filter((e) => !FIM.includes(e.status) && (ef.fecha.todos || e.date <= today()));
+      for (const e of abertos) {
+        await E().AgendaEvent.update(e.id, { status: ef.fecha.status });
+        volta.push(() => E().AgendaEvent.update(e.id, { status: e.status }));
+      }
+    }
+    if (ef.evento) {
+      const ev = await E().AgendaEvent.create({ clinic_id: lead.clinic_id, lead_id: lead.id, ...ef.evento });
+      volta.push(() => E().AgendaEvent.delete(ev.id));
+    }
+  } catch (e) { await desfazer().catch(() => {}); throw e; }
+  return { lead, desfazer };
+}
+
+// ---------- faxina (vários de uma vez) ----------
+const PEDACO = 200; // fichas por registro de "como estava"
+/** 30 fichas por chamada: cabe no limite de consultas por requisição do D1 em qualquer plano. */
+async function gravaEmPedacos(l, passo) {
+  for (let i = 0; i < l.length; i += 30) { const p = l.slice(i, i + 30); await E().ProspectLead.bulkUpdate(p); passo?.(p.length); }
+}
+
+/** Guarda como cada ficha estava ANTES de gravar; é o que permite desfazer por 7 dias, mesmo se a tela fechar no meio. */
+export async function aplicarLote({ clinicId, grava, volta, titulo, onProgress, user }) {
+  const chave = new Date().toISOString();
+  const partes = []; for (let i = 0; i < grava.length; i += PEDACO) partes.push(i);
+  const notas = [];
+  for (const i of partes) notas.push(await E().OpsNote.create({ clinic_id: clinicId, collection: 'faxina', doc_id: `${chave}|${String(i / PEDACO).padStart(3, '0')}`, data: { titulo, total: grava.length, por: whoOf(user).label, volta: volta.slice(i, i + PEDACO), feito: false } }));
+  let ok = 0;
+  for (const [k, i] of partes.entries()) {
+    await gravaEmPedacos(grava.slice(i, i + PEDACO), (n) => onProgress?.(ok += n));
+    await E().OpsNote.update(notas[k].id, { data: { ...notas[k].data, feito: true } });
+  }
+  return chave;
+}
+
+/** Lotes dos últimos 7 dias que ainda podem ser desfeitos, do mais novo ao mais antigo. */
+export async function lotesFeitos(clinicIds) {
+  const desde = new Date(Date.now() - 7 * 864e5).toISOString();
+  const notas = await E().OpsNote.filter({ clinic_id: { $in: clinicIds }, collection: 'faxina', doc_id: { $gte: desde } }, '-doc_id', 200, 0, ['id', 'doc_id', 'data', 'updated_date']);
+  const por = new Map();
+  for (const n of notas) {
+    if (!n.data?.volta || n.data.desfeito) continue;
+    const quando = n.doc_id.split('|')[0];
+    const l = por.get(quando) || { quando, titulo: n.data.titulo, total: n.data.total, por: n.data.por, inteiro: true, partes: [] };
+    l.partes.push(n); l.inteiro = l.inteiro && !!n.data.feito;
+    por.set(quando, l);
+  }
+  return [...por.values()];
+}
+
+/** Quem foi mexido depois do lote fica como está: devolve quantas fichas foram puladas por isso. */
+export async function desfazerLote(l) {
+  let pulou = 0;
+  for (const p of l.partes) {
+    const ids = p.data.volta.map((v) => v.id);
+    const agora = new Map((await E().ProspectLead.filter({ id: { $in: ids } }, undefined, ids.length, 0, ['id', 'updated_date'])).map((x) => [x.id, x.updated_date]));
+    const volta = p.data.volta.filter((v) => agora.has(v.id) && (!p.data.feito || agora.get(v.id) <= p.updated_date)); // lote que parou no meio volta inteiro
+    pulou += ids.length - volta.length;
+    await gravaEmPedacos(volta);
+    await E().OpsNote.update(p.id, { data: { ...p.data, desfeito: true } });
+  }
+  return pulou;
 }
 
 // ---------- fila de ligações ----------

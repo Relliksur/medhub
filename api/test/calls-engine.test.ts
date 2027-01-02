@@ -10,9 +10,9 @@ const calls = resolveConfig(null).calls;
 const owners = resolveConfig(null).agenda.owners;
 
 test("telefone: com e sem o 9 e com/sem 55 são o mesmo número", () => {
-  assert.ok(C.samePhone("+55 54 99644-5385", "555496445385"));
-  assert.ok(C.samePhone("5554996445385", "(54) 9644-5385"));
-  assert.ok(!C.samePhone("5554996445385", "5554996445386"));
+  assert.ok(C.samePhone("+55 54 99000-0001", "555490000001"));
+  assert.ok(C.samePhone("5554990000001", "(54) 9000-0001"));
+  assert.ok(!C.samePhone("5554990000001", "5554990000002"));
   assert.equal(C.last8("123"), "");
 });
 

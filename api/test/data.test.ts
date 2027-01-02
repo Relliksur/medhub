@@ -277,6 +277,16 @@ test("lote: bulkCreate/bulkUpdate são tudo-ou-nada", async () => {
   assert.ok((await svc.list(a, "Task", { query: { status: "completed" } })).length === 0); // primeiro item também não foi aplicado
   const upd = await svc.bulkUpdate(a, "Task", [{ id: made[0].id, status: "completed" }, { id: made[1].id, status: "completed" }]);
   assert.equal(upd.length, 2);
+  // a mesma ficha duas vezes: a segunda parte do resultado da primeira
+  const id = String(made[0].id);
+  await svc.bulkUpdate(a, "Task", [{ id, title: "novo" }, { id, status: "pending" }]);
+  const t = await svc.get(a, "Task", id);
+  assert.deepEqual([t.title, t.status], ["novo", "pending"]);
+  // ficha de outra empresa ou que não existe: nada é gravado e a existência não vaza
+  const alheia = await svc.create(actors[ID.outsider], "Task", { title: "x", clinic_id: ID.C, due_date: "2026-12-01" });
+  assert.equal(await status(svc.bulkUpdate(a, "Task", [{ id, title: "não" }, { id: String(alheia.id), title: "não" }])), 404);
+  assert.equal(await status(svc.bulkUpdate(a, "Task", [{ id: "nada", title: "não" }])), 404);
+  assert.equal((await svc.get(a, "Task", id)).title, "novo");
 });
 
 test("papel de serviço ignora RLS e permite importar preservando ids e datas", async () => {

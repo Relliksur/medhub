@@ -2,6 +2,7 @@
 // Funções puras, testadas em api/test/sdr-engine.test.ts.
 
 import { addDays, bandOf, today } from './prospect.js';
+import { adiado } from './acoes.js';
 import { isBusinessDay } from './calls.js';
 import { lintMessage } from './prospect-templates.js';
 
@@ -39,12 +40,20 @@ export function parseRevenueK(text) {
  */
 export function sdrNext(l, hoje = today()) {
   if (!l?.sdr_stage || SDR_DONE.includes(l.sdr_stage)) return null;
+  const a = adiado(l); // dia combinado de voltar
+  if (!a) return passoSdr(l, hoje);
+  if (a.ate > hoje) return null;
+  const s = passoSdr(l, hoje);
+  return { kind: !s || s.kind === 'fi' ? 'cad' : s.kind, action: a.acao || s?.action || 'Voltar a falar', due: s?.kind === 'reuniao' ? s.due : a.ate };
+}
+
+function passoSdr(l, hoje) {
+  if (l.sdr_stage === 'agendado' && l.sdr_meeting_date && l.sdr_meeting_date < hoje) return { kind: 'reuniao', action: 'Reunião passou: compareceu ou no-show?', due: l.sdr_meeting_date };
   if (l.sdr_last_speaker === 'lead') return { kind: 'resp', action: 'Responder (ele falou por último)', due: l.sdr_last_speech_date || hoje };
   if (l.sdr_stage === 'agendado' && l.sdr_meeting_date) {
-    if (l.sdr_meeting_date < hoje) return { kind: 'reuniao', action: 'Reunião passou: compareceu ou no-show?', due: l.sdr_meeting_date };
     return l.sdr_meeting_date === hoje ? { kind: 'reuniao', action: 'Reunião hoje: confirmar e lembrar', due: hoje } : null;
   }
-  if (l.sdr_stage === 'novo') return { kind: 'novo', action: l.sdr_next_action || 'Primeiro contato (ligar)', due: l.sdr_entry_date || hoje };
+  if (l.sdr_stage === 'novo') return { kind: 'novo', action: l.sdr_next_action || 'Primeiro contato (ligar)', due: l.sdr_next_date || l.sdr_entry_date || String(l.created_date || '').slice(0, 10) || hoje };
   const due = l.sdr_next_date || (l.sdr_stage === 'follow-infinito' && l.sdr_last_speech_date ? addDays(l.sdr_last_speech_date, 30) : null);
   if (!due || due > hoje) return null;
   return { kind: l.sdr_stage === 'follow-infinito' ? 'fi' : 'cad', action: l.sdr_next_action || (l.sdr_stage === 'follow-infinito' ? 'Toque leve (follow infinito)' : 'Próximo toque da cadência'), due };

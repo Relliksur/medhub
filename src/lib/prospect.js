@@ -1,6 +1,7 @@
 // Módulo Prospecção: regras da sequência, metas e rótulos (portado do Funil de Prospecção Médica).
 // Funções puras: não guardam estado e não falam com o servidor.
 import { DEFAULT_CONFIG } from './prospect-defaults.js';
+import { adiado } from './acoes.js';
 
 export const PHASES = [
   { id: 'encontrado', nome: 'Perfis mapeados', tone: 'cold' },
@@ -52,6 +53,13 @@ export const fmtDate = (d) => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}${d.slice(
  * kind: resp (ele falou por último) · fu (follow vencendo) · fila (ativar) · wpp (passar ao SDR) · inf (follow infinito)
  */
 export function nextStep(l, hoje = today(), cfg = null) {
+  const s = passoIg(l, hoje, cfg);
+  if (!l || FINAL_PHASES.includes(l.phase) || l.phase === 'sdr') return s;
+  const a = adiado(l); // dia combinado de voltar manda na sequência
+  return a ? { kind: !s || ['inf', 'fila'].includes(s.kind) ? 'fu' : s.kind, action: a.acao || s?.action || 'Voltar a falar', due: a.ate } : s;
+}
+
+function passoIg(l, hoje, cfg) {
   if (!l || FINAL_PHASES.includes(l.phase) || l.phase === 'sdr') return null;
   if (l.phase === 'whatsapp') return { kind: 'wpp', action: 'Passar para o SDR (ligar e agendar)', due: l.next_date || hoje };
   if (l.phase === 'encontrado' || l.phase === 'validado') return { kind: 'fila', action: 'Enviar ativação', due: hoje };
