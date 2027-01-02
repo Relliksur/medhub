@@ -42,7 +42,7 @@ Uma pessoa = uma ficha, com abas por módulo contratado: Visão geral, Social, A
 
 | Antes | Agora |
 |---|---|
-| Dashboard | Início (ainda o painel antigo) |
+| Dashboard | Hoje (`src/pages/Home.jsx`): fila do dia, uma pessoa por vez |
 | Pacientes, CRM & Vendas, Prospecção | Social, Atendimento, Vendas, Pós-vendas |
 | Atendimento (caixa de conversas) | Conversas |
 | Agenda | Agenda |
@@ -54,4 +54,14 @@ Uma pessoa = uma ficha, com abas por módulo contratado: Visão geral, Social, A
 
 - O quadro carrega até 5.000 fichas por empresa de uma vez (como a tela antiga da Prospecção). Para uso diário, o próximo passo é carregar por coluna no servidor.
 - Quem tem papel de usuário não vê os botões de etapa nem Configurações, mas a regra do servidor para atualizar a empresa (herdada do sistema antigo) permite a qualquer membro da holding. Restringir a administradores precisa de uma trava nova em `api/src/guards.ts`.
-- O Início ainda é o painel antigo, e as notificações do topo foram retiradas por não terem função.
+- As notificações do topo foram retiradas por não terem função.
+
+## Dia a dia (jan/2027)
+
+- **Hoje** (`/`): até 25 pessoas, uma por vez, na ordem: reunião de hoje, reunião sem resultado, perto de fechar, responder, conversa, primeiro contato, cadência, follow do Instagram. O que passou de 15 dias sai da fila e vai para a Faxina. Regras em `src/lib/fila.js`.
+- **O que aconteceu?** (Ctrl J, "Contar" no celular): texto ou ditado do navegador vira ações por regra (`src/lib/assistente.js`), sem IA paga. Nada é gravado sem confirmação, e nome ambíguo exige escolher a pessoa.
+- **Ações** (`src/lib/acoes.js`): todo resultado (fila, assistente) passa por `efeito()`, que devolve o que muda na ficha, o toque e o compromisso. `aplicar()` grava e devolve o `desfazer`.
+- **Voltar depois**: `sdr_extra.adiado = { ate, em, acao, viu }` manda na próxima ação até o dia escolhido; perde a validade se a pessoa falar antes ou se alguém remarcar por fora. A cota do dia (25) desconta o que já foi resolvido neste aparelho.
+- **Faxina** (`/faxina`): grupos do que parou, resolvidos em lote. Cada lote guarda como as fichas estavam em `OpsNote` (coleção `faxina`) e pode ser desfeito por 7 dias; fichas mexidas depois do lote não são sobrescritas.
+- **Fila por etapa** (`/fila?m=atendimento&e=novo`): botão "Trabalhar esta etapa" no quadro. A explicação de cada etapa fica em `PASSO` (`src/lib/flow.js`).
+- **Instalável**: `public/manifest.webmanifest` permite pôr o CRM na tela inicial do celular e é a base do app da Play Store (TWA).

@@ -47,6 +47,19 @@ export const MODULES = {
       col('renovacao', 'Renovação'), col('encerrado', 'Encerrado', 'side')],
   },
 };
+/** O que é cada etapa e quando a pessoa sai dela, em uma linha. */
+export const PASSO = {
+  social: {
+    mapeados: 'Perfis encontrados. Confira se é o médico certo; se for, vai para ICP validado.', icp: 'Já é o perfil certo. Envie a primeira mensagem para começar.', ativacao: 'Recebeu a primeira mensagem. Quando responder, comece a entender o momento dele.',
+    mapeamento: 'Está conversando. Entenda a rotina e o problema; depois, mostre o caminho.', direcionamento: 'Já viu o caminho. Falta pedir o WhatsApp.',
+  },
+  atendimento: {
+    novo: 'Tem telefone e ninguém falou ainda. O primeiro passo é ligar.', cadencia: 'Já recebeu contato e não respondeu. Siga tentando, em dias e horários diferentes.', conversando: 'Está respondendo. O objetivo é marcar a ligação ou a reunião.',
+    ligacao: 'Tem hora combinada para ligar. Ligue e saia com a reunião marcada.', agendado: 'Tem reunião marcada. Confirme antes e, depois, diga como foi.',
+  },
+  vendas: { posreuniao: 'Fez a reunião. Falta dizer o que decidiu e quando retomar.', negociacao: 'Está pensando. Retome no dia combinado e tire a dúvida que falta.', contrato: 'Recebeu o contrato. Acompanhe até assinar.' },
+  pos: { onboarding: 'Acabou de comprar. Dê as boas-vindas e combine os primeiros passos.', implementacao: 'Está colocando em prática. Acompanhe o que travou.', acompanhamento: 'Segue bem. Mantenha contato e registre a evolução.', risco: 'Sumiu ou reclamou. Fale com essa pessoa primeiro.', renovacao: 'O prazo está acabando. Proponha o próximo passo.' },
+};
 export const COLUMN = Object.fromEntries(MODULE_ORDER.map((m) => [m, Object.fromEntries(MODULES[m].columns.map((c) => [c.id, c]))]));
 
 const SOCIAL_COL = {
@@ -315,25 +328,4 @@ export function toCsv(items, mods = MODULES) {
   const head = ['Nome', 'Especialidade e cidade', 'Origem', 'Etapa', 'Telefone', 'Instagram'];
   const rows = items.map((it) => [it.title, it.sub, it.src, (mods[it.module].byCol?.[it.col] || COLUMN[it.module][it.col]).nome, it.raw.sdr_phone || it.raw.whatsapp || '', it.raw.handle ? `@${it.raw.handle}` : it.raw.instagram || '']);
   return [head, ...rows].map((r) => r.map(q).join(';')).join('\n');
-}
-
-/**
- * O trabalho do dia a partir das fichas: quem espera resposta, follow-ups vencidos, indicados e novos sem contato e
- * reuniões que passaram sem desfecho. Usado no Início.
- */
-export function workQueues(leads, { cfg = null, hoje = today() } = {}) {
-  const q = { responder: [], follow: [], novos: [], desfecho: [] };
-  for (const l of leads || []) {
-    const inSdr = l.phase === 'sdr' || (!!l.sdr_stage && (!l.phase || l.phase === 'whatsapp'));
-    const s = inSdr ? sdrNext({ ...l, sdr_stage: l.sdr_stage || 'novo' }, hoje) : nextStep(l, hoje, cfg);
-    if (!s || !s.due || s.due > hoje) continue;
-    const row = { lead: l, action: s.action, due: s.due, days: dayDiff(hoje, s.due), wa: inSdr };
-    if (s.kind === 'resp') q.responder.push(row);
-    else if (s.kind === 'novo' || s.kind === 'wpp') q.novos.push(row);
-    else if (s.kind === 'reuniao') { if (s.due < hoje) q.desfecho.push(row); }
-    else if (['fu', 'cad'].includes(s.kind)) q.follow.push(row);
-  }
-  const recent = (a, b) => b.due.localeCompare(a.due);
-  for (const k of Object.keys(q)) q[k].sort(recent);
-  return q;
 }

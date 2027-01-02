@@ -192,25 +192,6 @@ test("ficha sem fase ou com fase antiga continua visível no quadro", async () =
   assert.deepEqual(placement({ phase: "reativacao" }, {}), { module: "social", col: "ativacao" });
 });
 
-test("filas do Início: responder, follow, primeiro contato e reunião sem desfecho", async () => {
-  const { workQueues } = F;
-  const hoje = "2026-12-23";
-  const q = workQueues([
-    { id: "a", phase: "mapeamento", last_out_date: "2026-12-20", last_in_date: "2026-12-22", last_speaker: "lead" },
-    { id: "b", phase: "ativacao", last_out_date: "2026-12-20", last_speaker: "us" },
-    { id: "c", phase: null, sdr_stage: "novo", sdr_entry_date: "2026-12-22" },
-    { id: "d", phase: "sdr", sdr_stage: "agendado", sdr_meeting_date: "2026-12-20" },
-    { id: "e", phase: "sdr", sdr_stage: "agendado", sdr_meeting_date: "2026-12-23" },
-    { id: "f", phase: "descartado", last_speaker: "lead" },
-    { id: "g", phase: "sdr", sdr_stage: "conversando", sdr_last_speaker: "lead", sdr_last_speech_date: "2026-12-23" },
-  ], { hoje });
-  const ids = (k: string) => (q as any)[k].map((x: any) => x.lead.id);
-  assert.deepEqual(ids("responder"), ["g", "a"]);
-  assert.deepEqual(ids("follow"), ["b"]);
-  assert.deepEqual(ids("novos"), ["c"]);
-  assert.deepEqual(ids("desfecho"), ["d"]);
-});
-
 test("diário das conversas vira blocos legíveis na ordem do dia", async () => {
   assert.equal(humanize("check0831"), "Verificação das 08:31");
   const r = readDiary({ data: "2026-12-23", fechamento: { hora: "18:40", ligacoes: "3" }, check0931: { hora: "09:32", leads: "nada de lead" }, lote: { hora: "08:40", semWhatsApp: ["A", "B"] }, envios: { x: { nome: "Dr. X", texto: "Oi / tudo bem?", status: "enviado" } } });

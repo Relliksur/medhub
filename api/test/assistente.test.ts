@@ -102,6 +102,26 @@ test("lead novo e abrir telas", () => {
   assert.deepEqual(ler(""), { acoes: [], duvidas: [], ir: null });
 });
 
+test("quem não está nas fichas vira pergunta e nunca cai na pessoa anterior", () => {
+  for (const [t, n] of [["A Ana não atendeu. Zulmira respondeu", 1], ["A Ana não atendeu e a Zulmira respondeu", 1], ["A Ana não atendeu. Falei com o Zenóbio", 1], ["a Ana não atendeu. zulmira prates não veio", 1], ["Zulmira respondeu e a Ana não atendeu", 1]] as [string, number][]) {
+    const r = ler(t); assert.deepEqual([r.acoes.length, r.acoes[0]?.lead.id, r.acoes[0]?.tipo, r.duvidas.length], [1, "ana", "nao-atendeu", n], t);
+  }
+  assert.equal(ler("Zulmira respondeu", { pessoa: leads[1] }).acoes.length, 0);
+  for (const t of ["Liguei para a Ana. Não atendeu", "Falei com a Ana. Pediu para ligar na quinta", "A Ana respondeu. Ela quer saber mais", "A Ana compareceu. Vai pensar com o marido", "Falei com a Ana. A secretária pediu para ligar na sexta", "A Ana respondeu no Instagram. Mandei a proposta", "Falei com a Ana. Ficou de ver a agenda"]) assert.equal(ler(t).acoes.length + ler(t).duvidas.length, 1, t);
+});
+
+test("aberto pela ficha: frase sem nome é daquela pessoa", () => {
+  eh("Não atendeu. Ligar amanhã", { id: "bruno", tipo: "nao-atendeu", data: "2026-12-30", acao: "Ligar" }, { pessoa: leads[1] });
+  eh("A Carla respondeu", { id: "carla" }, { pessoa: leads[1] });
+});
+
+test("pessoa e tipo escolhidos à mão", () => {
+  const bruno = leads[1];
+  const a = A.acaoPara("A Fernanda não atendeu", bruno, { hoje: HOJE }); assert.deepEqual([a.lead.id, a.tipo, a.incerto], ["bruno", "nao-atendeu", false]);
+  assert.equal(A.acaoPara("xis", bruno, { hoje: HOJE }), null);
+  const r = A.acaoPara("sexta às 10h", bruno, { tipo: "reuniao", hoje: HOJE }); assert.deepEqual([r.data, r.hora], ["2027-01-01", "10:00"]);
+});
+
 test("4 mil fichas: índice e leitura em menos de meio segundo", () => {
   const muitos = Array.from({ length: 4000 }, (_, i) => ({ id: `l${i}`, full_name: `Dr. Nome${i % 500} Sobrenome${i}`, phase: "ativacao" }));
   const t = Date.now(); const idx = A.indice([...muitos, ...leads]);

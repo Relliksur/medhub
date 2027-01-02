@@ -12,8 +12,8 @@ import { applyProposal, errMsg } from '@/lib/prospect-actions';
 
 const sel = 'native-select';
 const KINDS = { reuniao: 'Reunião', ligacao: 'Ligação', interno: 'Interno', pessoal: 'Pessoal', bloqueio: 'Bloqueio' };
-const STATUS = { confirmado: 'Confirmado', pendente: 'Pendente', realizado: 'Realizado', cancelado: 'Cancelado', reagendado: 'Reagendado' };
-const TONE = { confirmado: 'bg-success/10 text-success', pendente: 'bg-warning/10 text-warning', realizado: 'bg-muted text-foreground/80', cancelado: 'bg-muted text-muted-foreground/70 line-through', reagendado: 'bg-muted text-muted-foreground/70' };
+const STATUS = { confirmado: 'Confirmado', pendente: 'Pendente', realizado: 'Realizado', cancelado: 'Cancelado', reagendado: 'Reagendado', 'no-show': 'Não veio' };
+const TONE = { confirmado: 'bg-success/10 text-success', pendente: 'bg-warning/10 text-warning', realizado: 'bg-muted text-foreground/80', cancelado: 'bg-muted text-muted-foreground/70 line-through', reagendado: 'bg-muted text-muted-foreground/70', 'no-show': 'bg-destructive/10 text-destructive' };
 const addMin = (hm, n) => { const [h, m] = hm.split(':').map(Number); const t = h * 60 + m + n; return `${String(Math.floor(t / 60) % 24).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
 
 export default function AgendaTab({ clinicId, scopeIds = [clinicId], cfg, leads = [], onOpenLead }) {

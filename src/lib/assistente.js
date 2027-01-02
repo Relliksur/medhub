@@ -173,10 +173,21 @@ export function detectar(frase, { lead = null, hoje = today() } = {}) {
 export function frases(texto) {
   return String(texto || '').replace(/(?<![@\w.])(dra?|sra?|prof|Dra?|Sra?|Prof|DRA?)\.(?:\s|(?=\p{Lu}))/gu, '$1 ').split(/(?<=[!?;])\s+|\.(?=\s|$)|[;\n]+/).map((s) => s.trim().replace(/[!?;]+$/, '').trim()).filter(Boolean);
 }
+const VERBO3 = /^(nao|ja|ainda|me|so|tambem|vai|quer|respondeu|atendeu|veio|compareceu|apareceu|fechou|assinou|comprou|pagou|pediu|disse|falou|faltou|desistiu|recusou|remarcou|marcou|agendou|retornou|mandou|chamou|ficou|deu|topou|aceitou|participou|sumiu)\b/;
+const ABRE = new Set(['ele', 'ela', 'eles', 'elas', 'nao', 'ja', 'mas', 'e', 'ai', 'depois', 'entao', 'agora', 'ontem', 'hoje', 'amanha', 'tambem', 'ainda', 'so', 'que', 'quem', 'ninguem', 'alguem', 'pessoal', 'esposa', 'marido', 'secretaria', 'secretario', 'mae', 'pai', 'filho', 'filha', 'socio', 'socia', 'paciente', 'equipe', 'pessoa', 'cliente', 'mesmo', 'mesma', 'gente', 'inclusive', 'porem', 'hora', 'parece', 'acho', 'casa']);
+const ehVerbo = (w) => VERBO3.test(w) || /(ei|ou|eu|iu|ar|er|ir|ando|endo|indo|amos|aram|eram)$/.test(w);
+/** A frase fala de alguém que não está nas fichas? ("Zulmira respondeu", "falei com o Zenóbio") Então não pode cair na pessoa anterior. */
+export function desconhecido(s) {
+  const ps = palavras(s).filter((x) => !TITULO.has(x.t)); let k = 0;
+  while (ps[k] && ['e', 'mas', 'ja', 'o', 'a'].includes(ps[k].t)) k++;
+  const nome = (x) => x && x.t.length > 2 && !/^\d/.test(x.t) && !COMUM.has(x.t) && !ABRE.has(x.t) && !LIGA.has(x.t);
+  if (nome(ps[k]) && !ehVerbo(ps[k].t)) for (let j = k + 1; j <= k + 3 && ps[j]; j++) { if (VERBO3.test(ps[j].t)) return true; if (!nome(ps[j]) && !LIGA.has(ps[j].t)) break; }
+  return ps.some((x, i) => i > 0 && nome(x) && !ehVerbo(x.t) && /^\p{Lu}\p{Ll}/u.test(s.slice(x.i, x.f)) && (/^(com|para|pra|pro)$/.test(ps[i - 1].t) || (/^(o|a)$/.test(ps[i - 1].t) && /^(com|para|pra)$/.test(ps[i - 2]?.t || ''))));
+}
 /** "Falei com a Ana e o Bruno não atendeu" são duas coisas; "Ana e Bruno não atenderam" é uma só. */
 function oracoes(frase, idx, hoje) {
   const ped = frase.split(/(\s+e\s+|,\s*(?:e\s+|mas\s+|ja\s+|já\s+)?|\s+mas\s+|\s+já\s+)/i);
-  const tem = (s) => pessoasEm(s, idx).length > 0 && !!detectar(s, { hoje });
+  const tem = (s) => (pessoasEm(s, idx).length > 0 || desconhecido(s)) && !!detectar(s, { hoje });
   const out = []; let cur = ped[0];
   for (let i = 1; i < ped.length; i += 2) {
     if (tem(ped[i + 1]) && tem(cur)) { out.push(cur); cur = ped[i + 1]; } else cur += ped[i] + ped[i + 1];
@@ -211,18 +222,41 @@ function diaDe(frase, tipo, hoje) {
   return k === undefined ? null : lerData(t.slice(k), hoje);
 }
 
+/** Junta o que a frase diz (dia, hora, produto, valor, o que fazer depois) numa ação pronta para conferir. */
+function monta(frase, d, p, { hoje, produtos = [], closer = '' }) {
+  const a = { ...d, lead: p.lead, outros: p.outros || [], incerto: !!p.incerto, frase, texto: frase };
+  if (d.tipo === 'nota') return { ...a, texto: frase.replace(/^(por favor\s+)?(anot\S+|observa\S+|obs|nota|registr\S+)\s*(a[ií](?=[\s:])\s*)?(que\b\s*)?:?\s*/i, '') };
+  const data = diaDe(frase, d.tipo, hoje);
+  if (data && !['fechou', 'nao-quis'].includes(d.resultado)) a.data = data;
+  if (d.tipo === 'reuniao') { a.hora = lerHora(frase); if (closer) a.closer = closer; return a; }
+  if (d.tipo === 'compareceu') {
+    const pr = produtos.find((x) => norm(frase).includes(norm(x))); const v = lerValor(frase);
+    if (pr) a.produto = pr;
+    if (v) a.valor = v;
+  }
+  const m = norm(frase).match(FUTURO);
+  if (m && a.data) a.acao = d.tipo === 'faltou' ? 'Chamar para remarcar' : FAZER[m[1]];
+  return a;
+}
+/** A mesma frase, com a pessoa (e, se preciso, o tipo) escolhida à mão. null = não deu para entender o que aconteceu. */
+export function acaoPara(frase, lead, { tipo = '', hoje = today(), produtos = [] } = {}) {
+  const d = tipo ? { tipo, ...(tipo === 'compareceu' ? { resultado: 'negociacao' } : {}) } : detectar(frase, { lead, hoje });
+  return d ? monta(frase, d, { lead }, { hoje, produtos }) : null;
+}
+
 /**
  * Lê o texto inteiro. `closers` = nomes de quem faz a reunião (não são leads nesta frase).
+ * `pessoa` = ficha de onde o assistente foi aberto: vale para as frases sem nome.
  * Devolve { acoes, duvidas: [{ frase, motivo }], ir: { lead } | { path } | null }.
  */
-export function entender(texto, { leads = [], idx = indice(leads), hoje = today(), produtos = [], closers = [] } = {}) {
+export function entender(texto, { leads = [], idx = indice(leads), hoje = today(), produtos = [], closers = [], pessoa = null } = {}) {
   const acoes = []; const duvidas = []; let ir = null;
   const ors = [];
   for (const f of frases(texto)) {
     if (NOVO.test(semAcento(f)) || ABRIR.test(norm(f))) { ors.push(f); continue; }
     for (const o of oracoes(f, idx, hoje)) {
       // frase sem nome continua falando da mesma pessoa
-      const solta = ors.length > 0 && !pessoasEm(o, idx).length && !NOVO.test(semAcento(ors[ors.length - 1]));
+      const solta = ors.length > 0 && !pessoasEm(o, idx).length && !desconhecido(o) && !NOVO.test(semAcento(ors[ors.length - 1]));
       if (solta) ors[ors.length - 1] += `. ${o}`; else ors.push(o);
     }
   }
@@ -247,27 +281,12 @@ export function entender(texto, { leads = [], idx = indice(leads), hoje = today(
       const c = quem.findIndex((q) => new RegExp(`\\bcom (o |a )?(dra? )?${q.split(' ')[0].replace(/[^a-z0-9]/g, '')}\\b`).test(norm(frase)));
       if (c >= 0) { const q = quem[c].split(' ')[0]; const resto = ps.filter((p) => !norm(frase.slice(p.i, p.f)).replace(/^dra? /, '').startsWith(q)); if (resto.length) { closer = closers[c]; ps = resto; } }
     }
+    if (!ps.length && pessoa && !desconhecido(frase)) ps = [{ lead: pessoa }];
     if (!ps.length) { duvidas.push({ frase, motivo: 'Não achei essa pessoa. Escreva o nome como está na ficha.' }); continue; }
     const d = detectar(frase, { lead: ps[0].lead, hoje });
     if (!d) { duvidas.push({ frase, motivo: 'Não entendi o que aconteceu. Diga, por exemplo, "respondeu", "não atendeu" ou "marquei reunião".', lead: ps[0].lead }); continue; }
     const juntos = ps.length > 1 && /\w(ram|aram)\b/.test(norm(frase));
-    for (const p of juntos ? ps : ps.slice(0, 1)) {
-      const a = { ...d, lead: p.lead, outros: p.outros, incerto: p.incerto, frase, texto: frase };
-      if (d.tipo === 'nota') a.texto = frase.replace(/^(por favor\s+)?\S+\s*(a[ií]\s*)?(que\b\s*)?:?\s*/i, '');
-      else {
-        const data = diaDe(frase, d.tipo, hoje);
-        if (data) a.data = data;
-        if (d.tipo === 'reuniao') { a.hora = lerHora(frase); if (closer) a.closer = closer; }
-        if (d.tipo === 'compareceu') {
-          const pr = produtos.find((x) => norm(frase).includes(norm(x))); const v = lerValor(frase);
-          if (pr) a.produto = pr; if (v) a.valor = v;
-          if (['fechou', 'nao-quis'].includes(d.resultado)) delete a.data;
-        }
-        const m = norm(frase).match(FUTURO);
-        if (m && a.data && d.tipo !== 'reuniao') a.acao = d.tipo === 'faltou' ? 'Chamar para remarcar' : FAZER[m[1]];
-      }
-      acoes.push(a);
-    }
+    for (const p of juntos ? ps : ps.slice(0, 1)) acoes.push(monta(frase, d, p, { hoje, produtos, closer }));
   }
   return { acoes, duvidas, ir };
 }

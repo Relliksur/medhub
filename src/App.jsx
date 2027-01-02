@@ -32,6 +32,8 @@ const Analytics = lazy(() => import("@/pages/Analytics"));
 const Calls = lazy(() => import("@/pages/Calls"));
 const Library = lazy(() => import("@/pages/Library"));
 const Diary = lazy(() => import("@/pages/Diary"));
+const FilaPage = lazy(() => import("@/pages/Fila"));
+const Faxina = lazy(() => import("@/pages/Faxina"));
 const Flow = lazy(() => import("@/pages/Flow"));
 const ConfigHub = lazy(() => import("@/pages/ConfigHub"));
 const FlowSettings = lazy(() => import("@/pages/FlowSettings"));
@@ -95,6 +97,8 @@ const AuthenticatedApp = () => {
             <Route path="/ligacoes" element={<Calls />} />
             <Route path="/biblioteca" element={<Library />} />
             <Route path="/diario" element={<Diary />} />
+            <Route path="/fila" element={<FilaPage />} />
+            <Route path="/faxina" element={<Faxina />} />
           </Route>
           <Route path="/config" element={<Suspense fallback={null}><ConfigHub /></Suspense>} />
           <Route path="/config/fluxo" element={<Suspense fallback={null}><FlowSettings /></Suspense>} />

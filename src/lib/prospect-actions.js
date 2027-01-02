@@ -50,7 +50,7 @@ export async function logTalk({ lead, channel, direction, text, type, user, acco
 // ---------- o que aconteceu (fila do dia e assistente) ----------
 // o servidor recalcula estes campos a partir dos toques e só avança: para desfazer é preciso devolvê-los à mão
 const RESUMO = ['last_interaction', 'touch_count', 'last_out_date', 'last_in_date', 'last_speaker', 'sdr_last_speech_date', 'sdr_last_speaker'];
-const FIM = ['realizado', 'cancelado', 'reagendado'];
+const FIM = ['realizado', 'cancelado', 'reagendado', 'no-show'];
 
 /** Grava uma ação e devolve { lead, desfazer }. Se algo falhar no meio, desfaz o que já tinha gravado. */
 export async function aplicar(acao, { user, clinicId }) {
@@ -58,7 +58,7 @@ export async function aplicar(acao, { user, clinicId }) {
     const ja = acao.dados.sdr_phone ? await findLeadByPhone(clinicId, acao.dados.sdr_phone) : null;
     if (ja) throw new Error(`Esse telefone já é de ${ja.full_name || ja.name || 'outra ficha'}.`);
     const l = await E().ProspectLead.create({ clinic_id: clinicId, source_type: 'manual', phase: 'sdr', sdr_stage: 'novo', sdr_entry_date: today(), ...acao.dados });
-    return { lead: l, desfazer: () => E().ProspectLead.delete(l.id) };
+    return { lead: l, desfazer: () => E().ProspectLead.delete(l.id), resumo: 'Ficha criada' };
   }
   // sempre sobre a ficha de agora, não a que estava na tela
   const lead = (await E().ProspectLead.filter({ id: acao.lead.id }, undefined, 1))[0];
@@ -89,7 +89,7 @@ export async function aplicar(acao, { user, clinicId }) {
       volta.push(() => E().AgendaEvent.delete(ev.id));
     }
   } catch (e) { await desfazer().catch(() => {}); throw e; }
-  return { lead, desfazer };
+  return { lead, desfazer, resumo: ef.resumo };
 }
 
 // ---------- faxina (vários de uma vez) ----------

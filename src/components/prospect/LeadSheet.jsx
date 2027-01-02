@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ExternalLink, Instagram, Loader2, MessageCircle, PhoneCall, ShieldAlert } from 'lucide-react';
+import { ExternalLink, Instagram, Loader2, MessageCircle, MessageSquarePlus, PhoneCall, ShieldAlert } from 'lucide-react';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
+import { useAssistente } from '@/components/work/abrir';
 import { enqueueLead } from '@/lib/prospect-actions';
 import { accountsMap, fmtPhone, PHASES, PHASE, TOUCH_TYPES, TOUCH_NAME, fmtDate, igUrl, isBlockedLead, nextStep, phaseAfter, today, waUrl } from '@/lib/prospect';
 
@@ -19,6 +20,7 @@ export default function LeadSheet({ lead, menteeHandles, onClose, onChanged, cfg
   const { user } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const contar = useAssistente();
   const [full, setFull] = useState(null); // lead completo (a lista traz só um resumo)
   const [touches, setTouches] = useState(null);
   const [form, setForm] = useState({});
@@ -196,6 +198,7 @@ export default function LeadSheet({ lead, menteeHandles, onClose, onChanged, cfg
           </p>
           <div className="flex flex-wrap gap-2 pt-2.5">
             {!blocked && <Button size="sm" onClick={() => { onClose(); navigate(`/inbox?pessoa=${l.id}`); }}><MessageCircle className="h-4 w-4" />Conversar</Button>}
+            {contar && <Button size="sm" variant="outline" onClick={() => { onClose(); contar({ pessoa: l }); }}><MessageSquarePlus className="h-4 w-4" />O que aconteceu?</Button>}
             {phone && <Button size="sm" variant="outline" disabled={saving} onClick={toQueue}><PhoneCall className="h-4 w-4" />Pôr na fila de ligações</Button>}
             {l.phase !== 'sdr' && !l.sdr_stage && l.phase !== 'descartado' && <Button size="sm" variant="outline" disabled={saving} onClick={toSdr}>Passar para o Atendimento</Button>}
             {wa && <Button size="sm" variant="ghost" asChild><a href={wa} target="_blank" rel="noreferrer">Abrir WhatsApp<ExternalLink className="h-3.5 w-3.5" /></a></Button>}

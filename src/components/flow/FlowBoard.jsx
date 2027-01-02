@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { DragDropContext, Draggable, Droppable } from '@hello-pangea/dnd';
-import { ArrowRight, Clock, Download, Instagram, MoreHorizontal, Pencil, Phone, Plus, Trash2 } from 'lucide-react';
+import { ArrowRight, Clock, Download, Instagram, MoreHorizontal, Pencil, Phone, Play, Plus, Trash2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { dueText, isLate, sortByNext, toCsv } from '@/lib/flow';
@@ -111,6 +112,7 @@ export default function FlowBoard({ module, M, items, lic, showSide, canManage, 
                   )}
                 </div>
               </header>
+              {c.kind === 'open' && list.length > 0 && module !== 'pos' && <Link to={`/fila?m=${module}&e=${c.id}`} className="mb-2 flex items-center justify-center gap-1.5 rounded-lg bg-primary/10 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-primary/20"><Play className="h-3 w-3" />Trabalhar esta etapa</Link>}
               <Droppable droppableId={c.id}>
                 {(prov, snap) => (
                   <div ref={prov.innerRef} {...prov.droppableProps} className={cn('min-h-[100px] flex-1 space-y-2 overflow-y-auto rounded-lg p-1 transition-colors', snap.isDraggingOver && 'bg-primary/5', win && 'border border-dashed border-border')}>
